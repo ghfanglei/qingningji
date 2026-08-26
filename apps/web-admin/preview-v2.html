@@ -18,6 +18,7 @@
   <style>
     /* 统一管理中心：以中性底色承托内容，仅把青柠绿留给操作和状态。 */
     :root{background:#fafbf8}.side{background:#fff;border-right:1px solid #e4e9df}.side::before{content:"";display:block;width:36px;height:4px;margin:0 0 22px;border-radius:99px;background:#9edb23}.product{color:#6c7d69}.nav button:hover,.nav button.active{background:#f1f6ea}.main{background:#fafbf8}.card{border-left:0;box-shadow:0 8px 24px rgba(23,82,56,.055)}.card strong{color:#175238}.notice{background:#f0f6ec;color:#547054}.primary{box-shadow:0 5px 12px rgba(158,219,35,.2)}.legal a{color:#547054;text-decoration:none}
+    .top{margin-bottom:32px}.notice{margin:0 0 20px}.user-card{display:flex;align-items:center;width:100%;gap:10px;padding:12px 8px;margin-top:20px;border:0;border-radius:12px;background:transparent;color:#175238;text-align:left;font:inherit;cursor:pointer}.user-card:hover{background:#f1f6ea}.avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#dff0bf;color:#426b13;font-weight:700}.user-name{display:block;font-size:14px;font-weight:700}.user-role{display:block;margin-top:2px;color:#6a7e70;font-size:11px}.profile-dialog{width:min(420px,100%)}.logout{margin-right:auto;background:transparent;color:#a13e36;box-shadow:none}.logout:hover{background:#fff1ef}@media(max-width:720px){.shell{display:block}.side{display:block;position:sticky;top:0;z-index:3;padding:12px 16px;border-right:0;border-bottom:1px solid #e4e9df}.side::before,.side .product,.side .legal{display:none}.brand{display:inline-flex}.brand img{width:30px;height:30px}.nav{display:flex;overflow-x:auto;gap:4px;margin:12px -4px -4px}.nav button{flex:0 0 auto;padding:9px 11px;font-size:13px;white-space:nowrap}.user-card{position:absolute;right:12px;top:5px;width:auto;margin:0;padding:6px}.user-card .user-copy{display:none}.user-card .avatar{width:32px;height:32px}.main{padding:28px 18px}.top{margin-bottom:24px;align-items:start;flex-direction:column}.top h1{font-size:30px}.top .primary{width:100%}.grid{grid-template-columns:1fr}.table{overflow-x:auto}.row{min-width:440px;padding:15px 16px}.modal{padding:14px}.dialog{padding:22px}.toast{right:16px;bottom:16px;left:16px;text-align:center}}
   </style>
   <script>
     /* 母品牌首页不预设具体产品；产品名称在进入对应模块后再展示。 */
@@ -27,6 +28,27 @@
     unifyBrand();
     document.querySelectorAll('.legal').forEach(node => node.innerHTML = '© 2026 青柠集 · 长沙飞来石信息科技有限责任公司<br/><a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">湘ICP备2025149219号-2</a>');
     new MutationObserver(unifyBrand).observe(document.querySelector('#main'), { childList:true, subtree:true });
+
+    const side = document.querySelector('.side');
+    const legal = side.querySelector('.legal');
+    const savedName = localStorage.getItem('qingningji-preview-name') || '方磊';
+    const userCard = document.createElement('button');
+    userCard.id = 'profileButton';
+    userCard.className = 'user-card';
+    userCard.type = 'button';
+    userCard.innerHTML = `<span class="avatar">${savedName.slice(0, 1)}</span><span class="user-copy"><span class="user-name">${savedName}</span><span class="user-role">超级管理员 · 资料与退出</span></span>`;
+    legal.insertAdjacentElement('beforebegin', userCard);
+
+    const profileModal = document.createElement('div');
+    profileModal.className = 'modal';
+    profileModal.id = 'profileModal';
+    profileModal.innerHTML = `<form class="dialog profile-dialog" id="profileForm"><h2>个人资料</h2><label>显示名称</label><input id="profileName" required maxlength="20" value="${savedName}"/><label>登录身份</label><input value="超级管理员" disabled/><div class="actions"><button class="primary logout" type="button" id="logout">退出登录</button><button class="primary secondary" type="button" id="profileCancel">取消</button><button class="primary" type="submit">保存修改</button></div></form>`;
+    document.body.append(profileModal);
+    userCard.onclick = () => profileModal.classList.add('show');
+    document.querySelector('#profileCancel').onclick = () => profileModal.classList.remove('show');
+    profileModal.onclick = event => { if (event.target === profileModal) profileModal.classList.remove('show'); };
+    document.querySelector('#profileForm').onsubmit = event => { event.preventDefault(); const name = document.querySelector('#profileName').value.trim(); if (!name) return; localStorage.setItem('qingningji-preview-name', name); userCard.querySelector('.avatar').textContent = name.slice(0, 1); userCard.querySelector('.user-name').textContent = name; profileModal.classList.remove('show'); message('资料已保存到本地演示'); };
+    document.querySelector('#logout').onclick = () => { location.href = 'login-preview.html'; };
   </script>
 </body>
 </html>
