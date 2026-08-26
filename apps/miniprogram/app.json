@@ -1,5 +1,5 @@
 {
-  "pages": ["pages/claim/index", "pages/today/index", "pages/profile/index", "pages/beacon-poc/index"],
+  "pages": ["pages/claim/index", "pages/today/index", "pages/profile/index", "pages/beacon-poc/index", "pages/task-submit/index", "pages/quick-interaction/index"],
   "window": { "navigationStyle": "custom", "backgroundColor": "#F7FAF3", "backgroundTextStyle": "light" },
   "style": "v2",
   "sitemapLocation": "sitemap.json"
