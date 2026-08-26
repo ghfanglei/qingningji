@@ -18,6 +18,8 @@ type Binding = {
   used: boolean;
 };
 
+type RosterImportRow = { name: string; memberNo: string };
+
 export function createIdentityService(options: IdentityOptions) {
   const claims = new Map<string, string>();
   const bindings = new Map<string, Binding>();
@@ -25,6 +27,41 @@ export function createIdentityService(options: IdentityOptions) {
   const tokenGenerator = options.tokenGenerator ?? (() => crypto.randomUUID());
 
   return {
+    previewRosterImport(input: { organizationId: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
+      const existingKeys = new Set(
+        input.existingRoster
+          .filter((member) => member.organizationId === input.organizationId)
+          .map((member) => `${member.name.trim()}::${member.memberNo.trim()}`),
+      );
+      const seenKeys = new Set<string>();
+      const validRows: Array<{ name: string; memberNo: string; sourceRow: number }> = [];
+      const conflictRows: Array<{ name: string; memberNo: string; sourceRow: number; reason: string }> = [];
+      const invalidRows: Array<{ sourceRow: number; reason: string }> = [];
+
+      input.rows.forEach((row, index) => {
+        const name = row.name.trim();
+        const memberNo = row.memberNo.trim();
+        const sourceRow = index + 1;
+        if (!name || !memberNo) {
+          invalidRows.push({ sourceRow, reason: '姓名和成员编号均为必填项。' });
+          return;
+        }
+        const key = `${name}::${memberNo}`;
+        if (existingKeys.has(key)) {
+          conflictRows.push({ name, memberNo, sourceRow, reason: '该成员已存在于组织名册中。' });
+          return;
+        }
+        if (seenKeys.has(key)) {
+          conflictRows.push({ name, memberNo, sourceRow, reason: '导入文件内存在重复成员。' });
+          return;
+        }
+        seenKeys.add(key);
+        validRows.push({ name, memberNo, sourceRow });
+      });
+
+      return { validRows, conflictRows, invalidRows };
+    },
+
     claimMember(input: {
       userId: string;
       organizationId: string;

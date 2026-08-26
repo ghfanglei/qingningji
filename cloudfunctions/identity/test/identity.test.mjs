@@ -36,3 +36,21 @@ test('keeps a member profile change pending until an administrator reviews it', 
   assert.equal(request.status, 'pending');
   assert.equal(request.changes.name, '林青柠');
 });
+
+test('previews roster import rows before confirmation and separates duplicates from valid members', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const preview = service.previewRosterImport({
+    organizationId: 'org-1',
+    rows: [
+      { name: ' 林青 ', memberNo: ' 20260001 ' },
+      { name: '林青', memberNo: '20260001' },
+      { name: '', memberNo: '20260002' },
+      { name: '周柠', memberNo: '20260003' },
+    ],
+    existingRoster: [{ id: 'member-1', organizationId: 'org-1', name: '林青', memberNo: '20260001' }],
+  });
+
+  assert.deepEqual(preview.validRows, [{ name: '周柠', memberNo: '20260003', sourceRow: 4 }]);
+  assert.equal(preview.conflictRows.length, 2);
+  assert.deepEqual(preview.invalidRows, [{ sourceRow: 3, reason: '姓名和成员编号均为必填项。' }]);
+});
