@@ -16,3 +16,10 @@ test('reserves organization settings for the super administrator', () => {
   assert.equal(resolveRoute({ hasWebAccess: true, role: 'admin', permissions: ['member.manage'] }, '/settings'), 'no-access');
   assert.equal(resolveRoute({ hasWebAccess: true, role: 'super_admin', permissions: [] }, '/settings'), 'settings');
 });
+
+test('accepts a registered future module without changing the navigation resolver', () => {
+  const modules = [{ id: 'extensions', label: '功能扩展', path: '/extensions', permission: 'extension.manage' }];
+  const context = { hasWebAccess: true, role: 'admin', permissions: ['extension.manage'] };
+  assert.deepEqual(getNavigation(context, modules).map((item) => item.id), ['extensions']);
+  assert.equal(resolveRoute(context, '/extensions', modules), 'extensions');
+});

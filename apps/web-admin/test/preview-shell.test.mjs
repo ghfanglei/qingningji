@@ -16,3 +16,10 @@ test('preview gives every page a consistent content gap and keeps navigation usa
   assert.match(preview, /@media\(max-width:720px\)[\s\S]*\.side\{display:block/);
   assert.match(preview, /\.nav\{display:flex/);
 });
+
+test('preview renders navigation from an extensible module registry', () => {
+  assert.match(preview, /const moduleRegistry = \[/);
+  assert.match(preview, /function renderNavigation\(/);
+  assert.match(preview, /function addPreviewModule\(/);
+  assert.match(preview, /permission:/);
+});

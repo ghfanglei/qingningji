@@ -50,5 +50,41 @@
     document.querySelector('#profileForm').onsubmit = event => { event.preventDefault(); const name = document.querySelector('#profileName').value.trim(); if (!name) return; localStorage.setItem('qingningji-preview-name', name); userCard.querySelector('.avatar').textContent = name.slice(0, 1); userCard.querySelector('.user-name').textContent = name; profileModal.classList.remove('show'); message('资料已保存到本地演示'); };
     document.querySelector('#logout').onclick = () => { location.href = 'login-preview.html'; };
   </script>
+  <script>
+    /* 模块只在此处登记：增加未来能力时，不需要再改导航和页面切换逻辑。 */
+    const moduleRegistry = [
+      { id:'today', label:'今天', permission:'dashboard.view', title:'把现场的事，办得清楚一点。', action:'新建计划', actionType:'plan', body:'<div class="notice">从活动计划开始，现场签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>进行中</small><strong>暂无进行中的活动</strong><p>活动开始后，这里会显示签到与点名入口。</p></article><article class="card"><small>待处理</small><strong>0 项审核</strong><p>补签、请假和资料修改会集中在这里。</p></article></div>' },
+      { id:'activities', label:'活动', permission:'attendance.manage', title:'活动', action:'新建计划', actionType:'plan', body:'<div class="notice">复杂、有计划的活动在这里创建；现场临时活动由管理小程序发起。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div><div class="row"><span>每周主题活动</span><span>待排期</span><span><i class="tag">草稿</i></span></div></div>' },
+      { id:'tasks', label:'任务', permission:'task.manage', title:'任务', action:'新建任务', body:'<div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div><div class="row"><span>本周阅读反馈</span><span>周五 23:00</span><span><i class="tag">已发布</i></span></div></div>' },
+      { id:'members', label:'成员与群组', permission:'member.manage', title:'成员与群组', action:'导入名册', body:'<div class="notice">成员通过姓名和成员编号认领身份；群组关系有有效期。</div>' },
+      { id:'venues', label:'场地与设备', permission:'venue.manage', title:'场地与设备', action:'新建场地', body:'<div class="notice">超级管理员录入设备序列号；普通管理员将设备绑定到场地。</div>' },
+      { id:'data', label:'数据', permission:'export.manage', title:'数据', action:'生成导出', body:'<div class="notice">导出会按管理员授权范围自动收缩，并生成短时下载链接。</div>' },
+      { id:'settings', label:'组织与设置', permission:'organization.manage', title:'组织与设置', action:'查看申请', body:'<div class="notice">仅超级管理员可管理组织资料、授权和审计记录。</div>' },
+      { id:'extensions', label:'功能扩展', permission:'extension.manage', title:'功能扩展', action:'新增模块', body:'<div class="notice">在这里登记并启用新的工具模块。未来的产品能力以独立模块接入，不影响现有活动、任务和成员数据。</div>' },
+    ];
+    const previewPermissions = new Set(moduleRegistry.map(module => module.permission));
+    let activeModuleId = 'today';
+    function visibleModules() { return moduleRegistry.filter(module => previewPermissions.has(module.permission)); }
+    function renderNavigation() {
+      const nav = document.querySelector('#nav');
+      nav.innerHTML = visibleModules().map(module => `<button class="${module.id === activeModuleId ? 'active' : ''}" data-module="${module.id}">${module.label}</button>`).join('');
+      nav.onclick = event => { const id = event.target.dataset.module; if (id) renderModule(id); };
+    }
+    function renderModule(id) {
+      const module = moduleRegistry.find(item => item.id === id);
+      if (!module || !previewPermissions.has(module.permission)) return;
+      activeModuleId = id;
+      main.innerHTML = `<header class="top"><div><span class="eyebrow">统一管理中心</span><h1>${module.title}</h1></div><button class="primary" id="action">${module.action}</button></header>${module.body}`;
+      document.querySelector('#action').onclick = () => module.actionType === 'plan' ? modal.classList.add('show') : message(`${module.action}功能将在接入数据后启用`);
+      renderNavigation();
+    }
+    function addPreviewModule(module) {
+      if (!module?.id || moduleRegistry.some(item => item.id === module.id)) return false;
+      moduleRegistry.push(module);
+      renderNavigation();
+      return true;
+    }
+    renderModule(activeModuleId);
+  </script>
 </body>
 </html>
