@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { createTaskService } from '../src/index.ts';
+
+test('creates versions for an eligible member and flags permitted late submissions', () => {
+  const service = createTaskService({ now: () => '2026-09-01T10:00:00Z' });
+  const task = service.publish({ id: 'task-1', organizationId: 'org-1', dueAt: '2026-09-01T09:00:00Z', allowLate: true, participantIds: ['member-1'] });
+  const submission = service.submit({ taskId: task.id, memberProfileId: 'member-1', content: '我的链接' });
+  assert.equal(submission.version, 1);
+  assert.equal(submission.late, true);
+});
+
+test('rejects submissions from people outside the published participant snapshot', () => {
+  const service = createTaskService({ now: () => '2026-09-01T08:00:00Z' });
+  service.publish({ id: 'task-1', organizationId: 'org-1', dueAt: '2026-09-01T09:00:00Z', allowLate: false, participantIds: ['member-1'] });
+  assert.throws(() => service.submit({ taskId: 'task-1', memberProfileId: 'member-2', content: '我的链接' }), /participant/i);
+});
