@@ -17,7 +17,7 @@
   </script>
   <style>
     /* 统一管理中心：以中性底色承托内容，仅把青柠绿留给操作和状态。 */
-    :root{background:#fafbf8}.side{background:#fff;border-right:1px solid #e4e9df}.side::before{content:"";display:block;width:36px;height:4px;margin:0 0 22px;border-radius:99px;background:#9edb23}.product{color:#6c7d69}.nav button:hover,.nav button.active{background:#f1f6ea}.main{background:#fafbf8}.card{border-left:0;box-shadow:0 8px 24px rgba(23,82,56,.055)}.card strong{color:#175238}.notice{background:#f0f6ec;color:#547054}.primary{box-shadow:0 5px 12px rgba(158,219,35,.2)}
+    :root{background:#fafbf8}.side{background:#fff;border-right:1px solid #e4e9df}.side::before{content:"";display:block;width:36px;height:4px;margin:0 0 22px;border-radius:99px;background:#9edb23}.product{color:#6c7d69}.nav button:hover,.nav button.active{background:#f1f6ea}.main{background:#fafbf8}.card{border-left:0;box-shadow:0 8px 24px rgba(23,82,56,.055)}.card strong{color:#175238}.notice{background:#f0f6ec;color:#547054}.primary{box-shadow:0 5px 12px rgba(158,219,35,.2)}.legal a{color:#547054;text-decoration:none}
   </style>
   <script>
     /* 母品牌首页不预设具体产品；产品名称在进入对应模块后再展示。 */
@@ -25,6 +25,7 @@
       if (node.textContent.includes('青柠点到')) node.textContent = '统一管理中心';
     });
     unifyBrand();
+    document.querySelectorAll('.legal').forEach(node => node.innerHTML = '© 2026 青柠集 · 长沙飞来石信息科技有限责任公司<br/><a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">湘ICP备2025149219号-2</a>');
     new MutationObserver(unifyBrand).observe(document.querySelector('#main'), { childList:true, subtree:true });
   </script>
 </body>
