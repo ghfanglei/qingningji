@@ -16,3 +16,14 @@ test('rejects submissions from people outside the published participant snapshot
   service.publish({ id: 'task-1', organizationId: 'org-1', dueAt: '2026-09-01T09:00:00Z', allowLate: false, participantIds: ['member-1'] });
   assert.throws(() => service.submit({ taskId: 'task-1', memberProfileId: 'member-2', content: '我的链接' }), /participant/i);
 });
+
+test('returns a submission with member-visible feedback and allows a new version', () => {
+  const service = createTaskService({ now: () => '2026-09-01T08:00:00Z' });
+  service.publish({ id: 'task-1', organizationId: 'org-1', dueAt: '2026-09-01T09:00:00Z', allowLate: false, participantIds: ['member-1'] });
+  const first = service.submit({ taskId: 'task-1', memberProfileId: 'member-1', content: '初稿' });
+  const returned = service.returnForRework({ submissionId: first.id, memberVisibleFeedback: '请补充来源', reviewerUserId: 'admin-1' });
+  const second = service.submit({ taskId: 'task-1', memberProfileId: 'member-1', content: '修改稿' });
+  assert.equal(returned.status, 'returned');
+  assert.equal(returned.memberVisibleFeedback, '请补充来源');
+  assert.equal(second.version, 2);
+});
