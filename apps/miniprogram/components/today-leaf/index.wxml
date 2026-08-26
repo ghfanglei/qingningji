@@ -1,0 +1,1 @@
+<view class="leaf"><text>{{item.title}}</text><text>{{item.detail}}</text><button>{{item.action}}</button></view>

@@ -1,0 +1,1 @@
+<view class="page"><view class="brand">青柠点到</view><view class="title">我的资料</view><view class="card"><view>{{name}}</view><text>{{memberNo || '成员编号待加载'}}</text><text>{{organizationName}}</text></view><button class="primary" bindtap="requestChange">申请修改资料</button><view wx:if="{{changeStatus}}" class="hint">{{changeStatus}}</view></view>

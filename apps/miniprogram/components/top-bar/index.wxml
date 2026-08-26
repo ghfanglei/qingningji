@@ -1,0 +1,1 @@
+<view class="bar"><text>{{mode || '成员模式'}}</text><text>{{organizationName}}⌄</text><text>通知</text></view>

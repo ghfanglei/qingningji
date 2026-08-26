@@ -1,0 +1,6 @@
+{
+  "pages": ["pages/claim/index", "pages/today/index", "pages/profile/index"],
+  "window": { "navigationStyle": "custom", "backgroundColor": "#F7FAF3", "backgroundTextStyle": "light" },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
