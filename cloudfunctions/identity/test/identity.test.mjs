@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { createIdentityService } from '../src/index.ts';
+
+const roster = [
+  { id: 'member-1', organizationId: 'org-1', name: '林青', memberNo: '20260001' },
+];
+
+test('claims an unclaimed roster record only when name and member number both match', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const claim = service.claimMember({ userId: 'wx-user-1', organizationId: 'org-1', name: '林青', memberNo: '20260001', roster });
+
+  assert.equal(claim.memberProfileId, 'member-1');
+  assert.throws(
+    () => service.claimMember({ userId: 'wx-user-2', organizationId: 'org-1', name: '林青', memberNo: '20260001', roster }),
+    /already claimed/i,
+  );
+});
+
+test('binds a super administrator token once before its expiry', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z'), tokenGenerator: () => 'one-time-token' });
+  service.createSuperAdminBinding({ organizationId: 'org-1', expiresAt: '2026-09-01T08:10:00Z' });
+
+  assert.equal(service.consumeSuperAdminBinding({ token: 'one-time-token', userId: 'wx-super-1' }).role, 'super_admin');
+  assert.throws(
+    () => service.consumeSuperAdminBinding({ token: 'one-time-token', userId: 'wx-super-2' }),
+    /invalid or already used/i,
+  );
+});
+
+test('keeps a member profile change pending until an administrator reviews it', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const request = service.requestProfileChange({ memberProfileId: 'member-1', userId: 'wx-user-1', changes: { name: '林青柠' } });
+
+  assert.equal(request.status, 'pending');
+  assert.equal(request.changes.name, '林青柠');
+});
