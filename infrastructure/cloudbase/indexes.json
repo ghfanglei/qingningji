@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "indexes": [
+    { "collection": "memberProfiles", "keys": { "organizationId": 1, "memberNo": 1 }, "unique": true },
+    { "collection": "memberProfiles", "keys": { "organizationId": 1, "userId": 1 }, "unique": false },
+    { "collection": "groupMemberships", "keys": { "groupId": 1, "memberProfileId": 1, "startAt": 1 }, "unique": false },
+    { "collection": "groupMemberships", "keys": { "memberProfileId": 1, "endAt": 1 }, "unique": false },
+    { "collection": "roleGrants", "keys": { "userId": 1, "organizationId": 1, "status": 1, "endAt": 1 }, "unique": false },
+    { "collection": "activities", "keys": { "organizationId": 1, "status": 1, "startAt": 1 }, "unique": false },
+    { "collection": "activities", "keys": { "organizationId": 1, "groupIds": 1, "startAt": 1 }, "unique": false },
+    { "collection": "attendanceRecords", "keys": { "activityId": 1, "participantId": 1 }, "unique": true },
+    { "collection": "attendanceRecords", "keys": { "organizationId": 1, "finalStatus": 1, "updatedAt": -1 }, "unique": false },
+    { "collection": "tasks", "keys": { "organizationId": 1, "status": 1, "dueAt": 1 }, "unique": false },
+    { "collection": "taskParticipants", "keys": { "taskId": 1, "memberProfileId": 1 }, "unique": true },
+    { "collection": "taskParticipants", "keys": { "memberProfileId": 1, "status": 1 }, "unique": false },
+    { "collection": "notifications", "keys": { "userId": 1, "readAt": 1, "createdAt": -1 }, "unique": false },
+    { "collection": "auditLogs", "keys": { "organizationId": 1, "targetType": 1, "targetId": 1, "createdAt": -1 }, "unique": false }
+  ]
+}
