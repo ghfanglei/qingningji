@@ -6,7 +6,7 @@
 
 **Architecture:** Use one TypeScript monorepo. The native WeChat Mini Program handles member and on-site administrator workflows; a React/Vite Web app handles batch and configuration workflows. CloudBase cloud functions own every sensitive state transition, while CloudBase document database and private storage retain business records and attachments.
 
-**Tech Stack:** pnpm workspace, TypeScript, native WeChat Mini Program, React, Vite, Vitest, CloudBase cloud functions (Node.js/TypeScript), CloudBase document database, CloudBase private storage, CloudBase static hosting.
+**Tech Stack:** pnpm workspace, TypeScript, native WeChat Mini Program, React, Vite, CloudBase cloud functions (Node.js/TypeScript), CloudBase document database, CloudBase private storage, CloudBase static hosting. Domain and cloud-function tests use Vitest when package installation is available; during the current offline bootstrap, the dependency-free Node.js test runner plus `tsc` is used instead.
 
 ---
 

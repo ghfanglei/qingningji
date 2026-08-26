@@ -8,9 +8,5 @@
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
     "format:check": "pnpm -r --if-present format:check"
-  },
-  "devDependencies": {
-    "typescript": "^5.7.3",
-    "vitest": "^3.0.7"
   }
 }
