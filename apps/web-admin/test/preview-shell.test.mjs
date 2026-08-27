@@ -80,3 +80,13 @@ test('member import preview can preflight and confirm a clearly labelled local d
   assert.match(preview, /renderMemberWorkspace\(memberWorkspaceDemo\)/);
   assert.doesNotMatch(preview, /因此不会执行真实导入/);
 });
+
+test('activity and task modules create local demo records and render their own lists', () => {
+  assert.match(preview, /const activityDemo = \[/);
+  assert.match(preview, /const taskDemo = \[/);
+  assert.match(preview, /function renderActivityWorkspace\(/);
+  assert.match(preview, /function renderTaskWorkspace\(/);
+  assert.match(preview, /function showWorkItemModal\(/);
+  assert.match(preview, /活动计划已保存到本地演示/);
+  assert.match(preview, /任务已保存到本地演示/);
+});

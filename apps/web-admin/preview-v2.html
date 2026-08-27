@@ -139,11 +139,46 @@
       }
       return markup;
     }
+    const activityDemo = [
+      { id:'activity-1', name:'每周主题活动', group:'2026 秋季成员', time:'待排期', status:'草稿' },
+    ];
+    const taskDemo = [
+      { id:'task-1', name:'本周阅读反馈', group:'2026 秋季成员', time:'周五 23:00', status:'已发布' },
+    ];
+    function renderActivityWorkspace() {
+      const container = document.querySelector('#activityWorkspace');
+      if (!container) return;
+      const rows = activityDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>${escapeMemberText(item.group)}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
+      container.innerHTML = `<div class="notice">有计划的活动在这里创建；现场临时活动由管理小程序发起。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div>${rows}</div>`;
+    }
+    function renderTaskWorkspace() {
+      const container = document.querySelector('#taskWorkspace');
+      if (!container) return;
+      const rows = taskDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>${escapeMemberText(item.group)}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
+      container.innerHTML = `<div class="notice">任务可指定目标群组与截止时间；成员端后续会看到自己需要完成的内容。</div><div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div>${rows}</div>`;
+    }
+    function showWorkItemModal(kind) {
+      const isActivity = kind === 'activity';
+      const labels = isActivity ? { title:'新建活动计划', name:'活动名称', time:'活动时间', button:'保存活动' } : { title:'新建任务', name:'任务名称', time:'截止时间', button:'保存任务' };
+      const groupOptions = memberWorkspaceDemo.groups.map(group => `<option value="${escapeMemberText(group.name)}">${escapeMemberText(group.name)}</option>`).join('');
+      modal.innerHTML = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" placeholder="请输入${labels.name}"/><label>目标群组</label><select name="group">${groupOptions}</select><label>${labels.time}</label><input name="time" type="datetime-local"/><div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
+      modal.classList.add('show');
+      document.querySelector('#workItemCancel').onclick = () => modal.classList.remove('show');
+      document.querySelector('#workItemForm').onsubmit = event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const item = { id:`${kind}-${Date.now()}`, name:String(data.get('name')).trim(), group:String(data.get('group')), time:String(data.get('time')).replace('T', ' ') || '待排期', status:isActivity ? '草稿' : '已发布' };
+        (isActivity ? activityDemo : taskDemo).unshift(item);
+        modal.classList.remove('show');
+        if (isActivity) renderActivityWorkspace(); else renderTaskWorkspace();
+        message(isActivity ? '活动计划已保存到本地演示' : '任务已保存到本地演示');
+      };
+    }
     /* 模块只在此处登记：增加未来能力时，不需要再改导航和页面切换逻辑。 */
     const moduleRegistry = [
       { id:'today', label:'我的工作台', permission:'dashboard.view', title:'我的工作台', action:'新建计划', actionType:'plan', body:'<div class="notice">从我的活动计划开始，签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>进行中</small><strong>暂无进行中的活动</strong><p>活动开始后，这里会显示签到与点名入口。</p></article><article class="card"><small>待处理</small><strong>0 项审核</strong><p>补签、请假和资料修改会集中在这里。</p></article></div>' },
-      { id:'activities', label:'我的活动', permission:'attendance.manage', title:'我的活动', action:'新建计划', actionType:'plan', body:'<div class="notice">复杂、有计划的活动在这里创建；现场临时活动由管理小程序发起。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div><div class="row"><span>每周主题活动</span><span>待排期</span><span><i class="tag">草稿</i></span></div></div>' },
-      { id:'tasks', label:'我的任务', permission:'task.manage', title:'我的任务', action:'新建任务', body:'<div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div><div class="row"><span>本周阅读反馈</span><span>周五 23:00</span><span><i class="tag">已发布</i></span></div></div>' },
+      { id:'activities', label:'我的活动', permission:'attendance.manage', title:'我的活动', action:'新建计划', actionType:'activity', body:'<div id="activityWorkspace"></div>' },
+      { id:'tasks', label:'我的任务', permission:'task.manage', title:'我的任务', action:'新建任务', actionType:'task', body:'<div id="taskWorkspace"></div>' },
       { id:'members', label:'我的成员与群组', permission:'member.manage', title:'我的成员与群组', action:'导入名册', actionType:'roster', body:'<div id="memberWorkspace"></div>' },
       { id:'venues', label:'我的场地与设备', permission:'venue.manage', title:'我的场地与设备', action:'新建场地', body:'<div class="notice">这里显示分配给我的设备；超级管理员录入序列号，我在授权范围内绑定场地。</div>' },
       { id:'data', label:'我的数据与导出', permission:'export.manage', title:'我的数据与导出', action:'生成导出', body:'<div class="notice">仅导出我管理的成员、活动、签到和任务数据。</div>' },
@@ -163,7 +198,9 @@
       if (!module || !previewPermissions.has(module.permission)) return;
       activeModuleId = id;
       main.innerHTML = `<header class="top"><div><span class="eyebrow">统一管理中心</span><h1>${module.title}</h1></div><button class="primary" id="action">${module.action}</button></header>${module.body}`;
-      document.querySelector('#action').onclick = () => module.actionType === 'plan' ? modal.classList.add('show') : module.actionType === 'roster' ? showRosterImportModal() : message(`${module.action}功能将在接入数据后启用`);
+      document.querySelector('#action').onclick = () => module.actionType === 'plan' ? showWorkItemModal('activity') : module.actionType === 'activity' ? showWorkItemModal('activity') : module.actionType === 'task' ? showWorkItemModal('task') : module.actionType === 'roster' ? showRosterImportModal() : message(`${module.action}功能将在接入数据后启用`);
+      if (module.id === 'activities') renderActivityWorkspace();
+      if (module.id === 'tasks') renderTaskWorkspace();
       if (module.id === 'members') renderMemberWorkspace(memberWorkspaceDemo);
       renderNavigation();
     }
