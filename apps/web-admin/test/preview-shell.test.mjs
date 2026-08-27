@@ -34,6 +34,7 @@ test('member module exposes an interactive roster import preview', () => {
 });
 
 test('member module keeps group management in the current administrator import flow', () => {
+  assert.match(preview, /label:'我的成员与群组'/);
   assert.match(preview, /我的成员与群组/);
   assert.match(preview, /Excel 中填写群组列/);
   assert.match(preview, /我的群组/);
