@@ -96,3 +96,13 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /活动地点/);
   assert.match(preview, /name="location"/);
 });
+
+test('device inventory stays under organization permissions and activities can use only assigned devices', () => {
+  assert.match(preview, /const deviceAssignmentDemo = \[/);
+  assert.match(preview, /function assignedDevicesForCurrentAdmin\(/);
+  assert.match(preview, /签到设备（iBeacon）/);
+  assert.match(preview, /name="deviceId"/);
+  assert.match(preview, /设备授权/);
+  assert.match(preview, /超级管理员录入设备序列号并授权给管理员/);
+  assert.doesNotMatch(preview, /label:'场地与设备'/);
+});
