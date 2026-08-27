@@ -22,6 +22,10 @@ test('preview renders navigation from an extensible module registry', () => {
   assert.match(preview, /function renderNavigation\(/);
   assert.match(preview, /function addPreviewModule\(/);
   assert.match(preview, /permission:/);
+  assert.match(preview, /label:'我的工作台'/);
+  assert.match(preview, /label:'我的活动'/);
+  assert.match(preview, /label:'我的任务'/);
+  assert.match(preview, /label:'我的数据与导出'/);
 });
 
 test('member module exposes an interactive roster import preview', () => {
