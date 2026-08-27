@@ -104,6 +104,22 @@ export function createIdentityService(options: IdentityOptions) {
       return { createdMembers };
     },
 
+    listManagedMembers(input: { organizationId: string; managerId?: string }) {
+      return importedRoster
+        .filter((member) => member.organizationId === input.organizationId && member.managerId === input.managerId)
+        .map((member) => ({ ...member, groups: [...member.groups] }));
+    },
+
+    listManagedGroups(input: { organizationId: string; managerId?: string }) {
+      const counts = new Map<string, number>();
+      importedRoster
+        .filter((member) => member.organizationId === input.organizationId && member.managerId === input.managerId)
+        .forEach((member) => member.groups.forEach((group) => counts.set(group, (counts.get(group) ?? 0) + 1)));
+      return [...counts.entries()]
+        .map(([name, memberCount]) => ({ name, memberCount }))
+        .sort((left, right) => left.name.localeCompare(right.name, 'zh-CN'));
+    },
+
     claimMember(input: {
       userId: string;
       managerId?: string;

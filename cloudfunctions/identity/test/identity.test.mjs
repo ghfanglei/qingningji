@@ -140,3 +140,31 @@ test('does not expose an imported member to another administrator workspace', ()
     /not found/i,
   );
 });
+
+test('lists only the current administrator members and summarizes imported groups', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  service.confirmRosterImport({
+    organizationId: 'org-1',
+    managerId: 'manager-a',
+    rows: [
+      { name: '林青', memberNo: '20260001', groups: ['秋季成员', '项目小组 A'] },
+      { name: '周柠', memberNo: '20260002', groups: ['秋季成员'] },
+    ],
+    existingRoster: [],
+  });
+  service.confirmRosterImport({
+    organizationId: 'org-1',
+    managerId: 'manager-b',
+    rows: [{ name: '陈果', memberNo: '20260003', groups: ['其他群组'] }],
+    existingRoster: [],
+  });
+
+  assert.deepEqual(
+    service.listManagedMembers({ organizationId: 'org-1', managerId: 'manager-a' }).map((member) => member.name),
+    ['林青', '周柠'],
+  );
+  assert.deepEqual(
+    service.listManagedGroups({ organizationId: 'org-1', managerId: 'manager-a' }),
+    [{ name: '秋季成员', memberCount: 2 }, { name: '项目小组 A', memberCount: 1 }],
+  );
+});
