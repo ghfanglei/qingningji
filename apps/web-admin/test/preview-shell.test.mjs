@@ -22,10 +22,14 @@ test('preview renders navigation from an extensible module registry', () => {
   assert.match(preview, /function renderNavigation\(/);
   assert.match(preview, /function addPreviewModule\(/);
   assert.match(preview, /permission:/);
-  assert.match(preview, /label:'我的工作台'/);
-  assert.match(preview, /label:'我的活动'/);
-  assert.match(preview, /label:'我的任务'/);
-  assert.match(preview, /label:'我的数据与导出'/);
+  assert.match(preview, /label:'工作台'/);
+  assert.match(preview, /label:'活动管理'/);
+  assert.match(preview, /label:'任务管理'/);
+  assert.match(preview, /label:'成员名册'/);
+  assert.match(preview, /label:'场地与设备'/);
+  assert.match(preview, /label:'数据导出'/);
+  assert.match(preview, /label:'组织与权限'/);
+  assert.match(preview, /label:'功能中心'/);
 });
 
 test('member module uses Excel file selection instead of pasted roster rows', () => {
@@ -42,10 +46,10 @@ test('member module uses Excel file selection instead of pasted roster rows', ()
 });
 
 test('member module keeps group management in the current administrator import flow', () => {
-  assert.match(preview, /label:'我的成员与群组'/);
-  assert.match(preview, /我的成员与群组/);
+  assert.match(preview, /label:'成员名册'/);
+  assert.match(preview, /成员名册/);
   assert.match(preview, /Excel 中填写群组列/);
-  assert.match(preview, /我的群组/);
+  assert.match(preview, /群组汇总/);
   assert.doesNotMatch(preview, /添加成员到群组/);
 });
 
