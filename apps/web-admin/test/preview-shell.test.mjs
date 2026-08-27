@@ -54,3 +54,10 @@ test('member preview renders from member and group workspace data instead of a f
   assert.match(preview, /function renderMemberWorkspace\(/);
   assert.match(preview, /renderMemberWorkspace\(memberWorkspaceDemo\)/);
 });
+
+test('member workspace supports search, group filtering, and paged member rows', () => {
+  assert.match(preview, /id="memberSearch"/);
+  assert.match(preview, /memberPagination/);
+  assert.match(preview, /每页 10 人/);
+  assert.match(preview, /data-group-filter/);
+});
