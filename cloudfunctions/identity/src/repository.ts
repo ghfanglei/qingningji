@@ -38,6 +38,16 @@ export type StoredChangeLog = {
   operatedAt: string;
 };
 
+export type IdentityRepository = {
+  insertMembers(items: StoredMember[]): Promise<StoredMember[]>;
+  listMembers(scope: IdentityScope): Promise<StoredMember[]>;
+  claimMember(input: IdentityScope & { memberId: string; userId: string }): Promise<StoredMember | undefined>;
+  saveChangeRequest(request: StoredChangeRequest): Promise<StoredChangeRequest>;
+  listChangeRequests(scope: IdentityScope): Promise<StoredChangeRequest[]>;
+  saveChangeLog(log: StoredChangeLog): Promise<StoredChangeLog>;
+  listChangeLogs(scope: IdentityScope): Promise<StoredChangeLog[]>;
+};
+
 function cloneMember(member: StoredMember): StoredMember {
   return { ...member, groups: [...member.groups] };
 }
@@ -50,7 +60,7 @@ function cloneChangeLog(log: StoredChangeLog): StoredChangeLog {
   return { ...log, before: { ...log.before }, after: { ...log.after } };
 }
 
-export function createInMemoryIdentityRepository() {
+export function createInMemoryIdentityRepository(): IdentityRepository {
   const members = new Map<string, StoredMember>();
   const changeRequests = new Map<string, StoredChangeRequest>();
   const changeLogs = new Map<string, StoredChangeLog>();
