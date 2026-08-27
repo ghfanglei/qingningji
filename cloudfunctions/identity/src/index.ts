@@ -106,8 +106,10 @@ export function createIdentityService(options: IdentityOptions) {
       memberNo: string;
       roster: RosterMember[];
     }) {
-      const member = input.roster.find(
-        (candidate) => candidate.organizationId === input.organizationId && candidate.name === input.name && candidate.memberNo === input.memberNo,
+      const name = input.name.trim();
+      const memberNo = input.memberNo.trim();
+      const member = [...input.roster, ...importedRoster].find(
+        (candidate) => candidate.organizationId === input.organizationId && candidate.name.trim() === name && candidate.memberNo.trim() === memberNo,
       );
       if (!member) throw new Error('Member roster record was not found.');
       if (claims.has(member.id)) throw new Error('Member roster record is already claimed.');

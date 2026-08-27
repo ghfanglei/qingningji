@@ -84,3 +84,23 @@ test('confirms only a clean roster preview and prevents a second import from dup
     /cannot be confirmed/i,
   );
 });
+
+test('allows a member to claim a roster record created by a confirmed import', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  service.confirmRosterImport({
+    organizationId: 'org-1',
+    rows: [{ name: '周柠', memberNo: '20260003' }],
+    existingRoster: [],
+  });
+
+  assert.deepEqual(
+    service.claimMember({
+      userId: 'wx-user-2',
+      organizationId: 'org-1',
+      name: ' 周柠 ',
+      memberNo: ' 20260003 ',
+      roster: [],
+    }),
+    { memberProfileId: 'member-import-1', userId: 'wx-user-2' },
+  );
+});
