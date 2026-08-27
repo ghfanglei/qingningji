@@ -168,3 +168,35 @@ test('lists only the current administrator members and summarizes imported group
     [{ name: '秋季成员', memberCount: 2 }, { name: '项目小组 A', memberCount: 1 }],
   );
 });
+
+test('creates a member correction request only for the claimed member and keeps it in that administrator workspace', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const imported = service.confirmRosterImport({
+    organizationId: 'org-1',
+    managerId: 'manager-a',
+    rows: [{ name: '林青', memberNo: '20260001', groups: ['秋季成员'] }],
+    existingRoster: [],
+  });
+  const member = imported.createdMembers[0];
+  service.claimMember({ userId: 'wx-user-1', managerId: 'manager-a', organizationId: 'org-1', name: '林青', memberNo: '20260001', roster: [] });
+
+  const request = service.submitMemberChangeRequest({
+    organizationId: 'org-1',
+    managerId: 'manager-a',
+    memberProfileId: member.id,
+    userId: 'wx-user-1',
+    type: 'profile',
+    changes: { name: '林青柠' },
+    reason: '姓名录入有误',
+  });
+
+  assert.equal(request.status, 'pending');
+  assert.equal(request.before.name, '林青');
+  assert.equal(request.changes.name, '林青柠');
+  assert.deepEqual(service.listMemberChangeRequests({ organizationId: 'org-1', managerId: 'manager-a' }).map((item) => item.id), [request.id]);
+  assert.deepEqual(service.listMemberChangeRequests({ organizationId: 'org-1', managerId: 'manager-b' }), []);
+  assert.throws(
+    () => service.submitMemberChangeRequest({ organizationId: 'org-1', managerId: 'manager-a', memberProfileId: member.id, userId: 'wx-user-2', type: 'profile', changes: { name: '冒名者' }, reason: '测试' }),
+    /claimed member/i,
+  );
+});

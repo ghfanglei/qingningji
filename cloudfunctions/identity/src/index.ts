@@ -21,6 +21,20 @@ type Binding = {
 type RosterImportRow = { name: string; memberNo: string; groups?: string[] };
 type ImportedRosterMember = RosterMember & { managerId?: string; groups: string[] };
 type GroupMembership = { id: string; groupId: string; memberProfileId: string; startAt: string; endAt?: string; status: 'active' };
+type MemberChangeType = 'profile' | 'unbind';
+type MemberChangeRequest = {
+  id: string;
+  organizationId: string;
+  managerId?: string;
+  memberProfileId: string;
+  userId: string;
+  type: MemberChangeType;
+  before: { name: string; memberNo: string };
+  changes: Record<string, string>;
+  reason: string;
+  status: 'pending';
+  requestedAt: string;
+};
 
 function validateRosterImport(input: { organizationId: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
   const existingKeys = new Set(
@@ -62,9 +76,11 @@ export function createIdentityService(options: IdentityOptions) {
   const bindings = new Map<string, Binding>();
   const memberships: GroupMembership[] = [];
   const importedRoster: ImportedRosterMember[] = [];
+  const memberChangeRequests: MemberChangeRequest[] = [];
   let nextProfileChangeId = 1;
   let nextMembershipId = 1;
   let nextImportedMemberId = 1;
+  let nextMemberChangeRequestId = 1;
   const tokenGenerator = options.tokenGenerator ?? (() => crypto.randomUUID());
 
   return {
@@ -118,6 +134,52 @@ export function createIdentityService(options: IdentityOptions) {
       return [...counts.entries()]
         .map(([name, memberCount]) => ({ name, memberCount }))
         .sort((left, right) => left.name.localeCompare(right.name, 'zh-CN'));
+    },
+
+    submitMemberChangeRequest(input: {
+      organizationId: string;
+      managerId?: string;
+      memberProfileId: string;
+      userId: string;
+      type: MemberChangeType;
+      changes: Record<string, string>;
+      reason: string;
+    }) {
+      const member = importedRoster.find(
+        (candidate) => candidate.id === input.memberProfileId && candidate.organizationId === input.organizationId && candidate.managerId === input.managerId,
+      );
+      if (!member || claims.get(member.id) !== input.userId) throw new Error('Change requests can only be submitted by the claimed member.');
+      const reason = input.reason.trim();
+      if (!reason) throw new Error('A change reason is required.');
+      const changes = Object.fromEntries(
+        Object.entries(input.changes)
+          .filter(([field]) => input.type === 'profile' && (field === 'name' || field === 'memberNo'))
+          .map(([field, value]) => [field, value.trim()])
+          .filter(([, value]) => Boolean(value)),
+      );
+      if (input.type === 'profile' && Object.keys(changes).length === 0) throw new Error('Profile changes must include a name or member number.');
+      if (input.type === 'unbind' && Object.keys(input.changes).length > 0) throw new Error('Unbind requests cannot change profile fields.');
+      const request: MemberChangeRequest = {
+        id: `member-change-${nextMemberChangeRequestId++}`,
+        organizationId: input.organizationId,
+        managerId: input.managerId,
+        memberProfileId: member.id,
+        userId: input.userId,
+        type: input.type,
+        before: { name: member.name, memberNo: member.memberNo },
+        changes,
+        reason,
+        status: 'pending',
+        requestedAt: options.now().toISOString(),
+      };
+      memberChangeRequests.push(request);
+      return { ...request, before: { ...request.before }, changes: { ...request.changes } };
+    },
+
+    listMemberChangeRequests(input: { organizationId: string; managerId?: string }) {
+      return memberChangeRequests
+        .filter((request) => request.organizationId === input.organizationId && request.managerId === input.managerId)
+        .map((request) => ({ ...request, before: { ...request.before }, changes: { ...request.changes } }));
     },
 
     claimMember(input: {
