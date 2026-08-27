@@ -19,14 +19,32 @@ type Binding = {
 };
 
 type RosterImportRow = { name: string; memberNo: string };
+type GroupMembership = { id: string; groupId: string; memberProfileId: string; startAt: string; endAt?: string; status: 'active' };
 
 export function createIdentityService(options: IdentityOptions) {
   const claims = new Map<string, string>();
   const bindings = new Map<string, Binding>();
+  const memberships: GroupMembership[] = [];
   let nextProfileChangeId = 1;
+  let nextMembershipId = 1;
   const tokenGenerator = options.tokenGenerator ?? (() => crypto.randomUUID());
 
   return {
+    addGroupMembership(input: { groupId: string; memberProfileId: string; startAt: string; endAt?: string }) {
+      if (!input.groupId || !input.memberProfileId || !input.startAt) throw new Error('Group, member, and start date are required.');
+      if (input.endAt && input.endAt <= input.startAt) throw new Error('Membership end date must be later than the start date.');
+      const candidateEnd = input.endAt ?? '9999-12-31';
+      const overlaps = memberships.some((membership) => {
+        if (membership.groupId !== input.groupId || membership.memberProfileId !== input.memberProfileId) return false;
+        const existingEnd = membership.endAt ?? '9999-12-31';
+        return input.startAt < existingEnd && membership.startAt < candidateEnd;
+      });
+      if (overlaps) throw new Error('Group membership dates overlap with an existing relationship.');
+      const membership: GroupMembership = { id: `membership-${nextMembershipId++}`, ...input, status: 'active' };
+      memberships.push(membership);
+      return membership;
+    },
+
     previewRosterImport(input: { organizationId: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
       const existingKeys = new Set(
         input.existingRoster

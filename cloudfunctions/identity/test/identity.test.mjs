@@ -54,3 +54,18 @@ test('previews roster import rows before confirmation and separates duplicates f
   assert.equal(preview.conflictRows.length, 2);
   assert.deepEqual(preview.invalidRows, [{ sourceRow: 3, reason: '姓名和成员编号均为必填项。' }]);
 });
+
+test('keeps member group relationships time-bound and rejects overlapping memberships', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const first = service.addGroupMembership({ groupId: 'group-1', memberProfileId: 'member-1', startAt: '2026-09-01', endAt: '2026-10-01' });
+
+  assert.equal(first.status, 'active');
+  assert.throws(
+    () => service.addGroupMembership({ groupId: 'group-1', memberProfileId: 'member-1', startAt: '2026-09-15', endAt: '2026-11-01' }),
+    /overlap/i,
+  );
+  assert.equal(
+    service.addGroupMembership({ groupId: 'group-1', memberProfileId: 'member-1', startAt: '2026-10-01', endAt: '2026-12-01' }).id,
+    'membership-2',
+  );
+});
