@@ -82,6 +82,32 @@
       { memberId:'member-1', action:'资料修改已通过', detail:'成员编号 20260000 → 20260001', at:'2026-08-25 14:18' },
       { memberId:'member-2', action:'群组已调整', detail:'加入 项目小组 A', at:'2026-08-26 10:06' },
     ];
+    const rosterImportDemoRows = [
+      { name:'夏予', memberNo:'20260014', groups:['2026 秋季成员', '项目小组 C'] },
+      { name:'谢澄', memberNo:'20260015', groups:['2026 秋季成员', '项目小组 C'] },
+    ];
+    function summarizeDemoGroups() {
+      const counts = new Map();
+      memberWorkspaceDemo.members.forEach(member => member.groups.forEach(group => counts.set(group, (counts.get(group) || 0) + 1)));
+      return [...counts.entries()].map(([name, memberCount]) => ({ name, memberCount })).sort((a, b) => b.memberCount - a.memberCount || a.name.localeCompare(b.name, 'zh-CN'));
+    }
+    function previewDemoRosterImport() {
+      const memberNos = new Set(memberWorkspaceDemo.members.map(member => member.memberNo));
+      const newRows = rosterImportDemoRows.filter(row => !memberNos.has(row.memberNo));
+      return { newRows, skippedCount: rosterImportDemoRows.length - newRows.length, groupCount: new Set(newRows.flatMap(row => row.groups)).size };
+    }
+    function confirmDemoRosterImport() {
+      const result = previewDemoRosterImport();
+      if (!result.newRows.length) return message('这份本地演示名册已经导入过了');
+      memberWorkspaceDemo.members.push(...result.newRows.map(row => ({ ...row, id:`member-${row.memberNo}` })));
+      memberWorkspaceDemo.groups = summarizeDemoGroups();
+      memberWorkspaceState.query = '';
+      memberWorkspaceState.group = '';
+      memberWorkspaceState.page = 1;
+      rosterImportModal.classList.remove('show');
+      if (activeModuleId === 'members') renderMemberWorkspace(memberWorkspaceDemo);
+      message(`已导入 ${result.newRows.length} 名演示成员，群组已同步更新`);
+    }
     function escapeMemberText(value) { return String(value).replace(/[&<>'"]/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' })[character]); }
     function renderMemberWorkspace(workspace) {
       const allMembers = workspace.members ?? [];
@@ -171,8 +197,11 @@
     document.querySelector('#rosterPreview').onclick = () => {
       const file = document.querySelector('#rosterFile').files?.[0];
       if (!file) return;
-      document.querySelector('#importResult').innerHTML = `<b>${file.name}</b> 已选择。本地预览尚未接入 .xlsx 内容解析，因此不会执行真实导入。`;
+      const result = previewDemoRosterImport();
+      document.querySelector('#rosterConfirm').disabled = !result.newRows.length;
+      document.querySelector('#importResult').innerHTML = `<b>${file.name}</b> 已选择。<br/>本地演示名册预检：可新增 <b>${result.newRows.length}</b> 名成员，涉及 <b>${result.groupCount}</b> 个群组${result.skippedCount ? `；${result.skippedCount} 名已存在，将跳过。` : '。'}<br/><small>预览页使用本地演示名册验证流程；正式版会解析并校验上传的 Excel。</small>`;
     };
+    document.querySelector('#rosterConfirm').onclick = confirmDemoRosterImport;
     document.querySelector('#rosterCancel').onclick = () => rosterImportModal.classList.remove('show');
     rosterImportModal.onclick = event => { if (event.target === rosterImportModal) rosterImportModal.classList.remove('show'); };
 

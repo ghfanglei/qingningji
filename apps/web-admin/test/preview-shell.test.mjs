@@ -71,3 +71,12 @@ test('member workspace provides a review queue and a traceable member detail vie
   assert.match(preview, /变更记录/);
   assert.match(preview, /解除绑定/);
 });
+
+test('member import preview can preflight and confirm a clearly labelled local demo roster', () => {
+  assert.match(preview, /const rosterImportDemoRows = \[/);
+  assert.match(preview, /function previewDemoRosterImport\(/);
+  assert.match(preview, /function confirmDemoRosterImport\(/);
+  assert.match(preview, /本地演示名册/);
+  assert.match(preview, /renderMemberWorkspace\(memberWorkspaceDemo\)/);
+  assert.doesNotMatch(preview, /因此不会执行真实导入/);
+});
