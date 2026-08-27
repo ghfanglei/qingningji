@@ -22,6 +22,8 @@ export type StoredChangeRequest = {
   reason: string;
   status: 'pending' | 'approved' | 'rejected';
   requestedAt: string;
+  reviewedAt?: string;
+  reviewerId?: string;
 };
 
 export type StoredChangeLog = {
@@ -38,6 +40,19 @@ export type StoredChangeLog = {
   operatedAt: string;
 };
 
+type ReviewMemberChangeRequestInput = IdentityScope & {
+  requestId: string;
+  reviewerId: string;
+  decision: 'approved' | 'rejected';
+  logId: string;
+  operatedAt: string;
+};
+
+export type ReviewMemberChangeRequestResult =
+  | { kind: 'not_found' }
+  | { kind: 'already_reviewed' }
+  | { kind: 'reviewed'; request: StoredChangeRequest; log: StoredChangeLog };
+
 export type IdentityRepository = {
   insertMembers(items: StoredMember[]): Promise<StoredMember[]>;
   listMembers(scope: IdentityScope): Promise<StoredMember[]>;
@@ -46,6 +61,7 @@ export type IdentityRepository = {
   listChangeRequests(scope: IdentityScope): Promise<StoredChangeRequest[]>;
   saveChangeLog(log: StoredChangeLog): Promise<StoredChangeLog>;
   listChangeLogs(scope: IdentityScope): Promise<StoredChangeLog[]>;
+  reviewMemberChangeRequest(input: ReviewMemberChangeRequestInput): Promise<ReviewMemberChangeRequestResult>;
 };
 
 function cloneMember(member: StoredMember): StoredMember {
@@ -104,6 +120,41 @@ export function createInMemoryIdentityRepository(): IdentityRepository {
       return [...changeLogs.values()]
         .filter((log) => log.organizationId === scope.organizationId && log.managerId === scope.managerId)
         .map(cloneChangeLog);
+    },
+
+    async reviewMemberChangeRequest(input: ReviewMemberChangeRequestInput): Promise<ReviewMemberChangeRequestResult> {
+      const request = changeRequests.get(input.requestId);
+      if (!request || request.organizationId !== input.organizationId || request.managerId !== input.managerId) return { kind: 'not_found' };
+      if (request.status !== 'pending') return { kind: 'already_reviewed' };
+
+      const member = members.get(request.memberProfileId);
+      if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId) return { kind: 'not_found' };
+
+      const before = { name: member.name, memberNo: member.memberNo };
+      if (input.decision === 'approved' && request.type === 'profile') {
+        member.name = request.changes.name ?? member.name;
+        member.memberNo = request.changes.memberNo ?? member.memberNo;
+      }
+      if (input.decision === 'approved' && request.type === 'unbind') delete member.userId;
+
+      request.status = input.decision;
+      request.reviewerId = input.reviewerId;
+      request.reviewedAt = input.operatedAt;
+      const log: StoredChangeLog = {
+        id: input.logId,
+        organizationId: input.organizationId,
+        managerId: input.managerId,
+        memberProfileId: member.id,
+        requestId: request.id,
+        type: request.type,
+        action: input.decision,
+        before,
+        after: { name: member.name, memberNo: member.memberNo },
+        operatorId: input.reviewerId,
+        operatedAt: input.operatedAt,
+      };
+      changeLogs.set(log.id, cloneChangeLog(log));
+      return { kind: 'reviewed', request: cloneChangeRequest(request), log: cloneChangeLog(log) };
     },
   };
 }

@@ -1,4 +1,4 @@
-import type { IdentityRepository, IdentityScope, StoredMember } from './repository.ts';
+import type { IdentityRepository, IdentityScope, StoredChangeRequest, StoredMember } from './repository.ts';
 
 export type RosterRow = {
   name: string;
@@ -9,6 +9,7 @@ export type RosterRow = {
 type PersistentMemberServiceOptions = {
   repository: IdentityRepository;
   idGenerator: () => string;
+  now?: () => Date;
 };
 
 function normalizeGroups(groups: string[] | undefined): string[] {
@@ -20,7 +21,7 @@ function memberKey(member: Pick<StoredMember, 'name' | 'memberNo'>): string {
   return `${member.name}\u0000${member.memberNo}`;
 }
 
-export function createPersistentMemberService({ repository, idGenerator }: PersistentMemberServiceOptions) {
+export function createPersistentMemberService({ repository, idGenerator, now = () => new Date() }: PersistentMemberServiceOptions) {
   return {
     async importRoster({ scope, rows }: { scope: IdentityScope; rows: RosterRow[] }) {
       const existingMembers = await repository.listMembers(scope);
@@ -68,6 +69,71 @@ export function createPersistentMemberService({ repository, idGenerator }: Persi
       const claimed = await repository.claimMember({ ...scope, memberId: member.id, userId });
       if (!claimed) throw new Error('Member roster record is already claimed.');
       return { memberProfileId: claimed.id, userId: claimed.userId };
+    },
+
+    async submitMemberChangeRequest(input: {
+      scope: IdentityScope;
+      memberProfileId: string;
+      userId: string;
+      type: 'profile' | 'unbind';
+      changes: Record<string, string>;
+      reason: string;
+    }) {
+      const member = (await repository.listMembers(input.scope)).find((item) => item.id === input.memberProfileId);
+      if (!member || member.userId !== input.userId) throw new Error('Change requests can only be submitted by the claimed member.');
+
+      const reason = input.reason.trim();
+      if (!reason) throw new Error('A change reason is required.');
+      const changes = Object.fromEntries(
+        Object.entries(input.changes)
+          .filter(([field]) => input.type === 'profile' && (field === 'name' || field === 'memberNo'))
+          .map(([field, value]) => [field, value.trim()])
+          .filter(([, value]) => Boolean(value)),
+      );
+      if (input.type === 'profile' && Object.keys(changes).length === 0) throw new Error('Profile changes must include a name or member number.');
+      if (input.type === 'unbind' && Object.keys(input.changes).length > 0) throw new Error('Unbind requests cannot change profile fields.');
+
+      const request: StoredChangeRequest = {
+        id: idGenerator(),
+        organizationId: input.scope.organizationId,
+        managerId: input.scope.managerId,
+        memberProfileId: member.id,
+        userId: input.userId,
+        type: input.type,
+        before: { name: member.name, memberNo: member.memberNo },
+        changes,
+        reason,
+        status: 'pending',
+        requestedAt: now().toISOString(),
+      };
+      return repository.saveChangeRequest(request);
+    },
+
+    async listMemberChangeRequests(scope: IdentityScope) {
+      return repository.listChangeRequests(scope);
+    },
+
+    async reviewMemberChangeRequest(input: {
+      scope: IdentityScope;
+      requestId: string;
+      reviewerId: string;
+      decision: 'approved' | 'rejected';
+    }) {
+      const result = await repository.reviewMemberChangeRequest({
+        ...input.scope,
+        requestId: input.requestId,
+        reviewerId: input.reviewerId,
+        decision: input.decision,
+        logId: idGenerator(),
+        operatedAt: now().toISOString(),
+      });
+      if (result.kind === 'not_found') throw new Error('Change request was not found.');
+      if (result.kind === 'already_reviewed') throw new Error('Change request has already been reviewed.');
+      return result.request;
+    },
+
+    async listMemberChangeLogs(scope: IdentityScope) {
+      return repository.listChangeLogs(scope);
     },
   };
 }
