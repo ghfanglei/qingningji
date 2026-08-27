@@ -37,6 +37,19 @@ export function createPersistentIdentityCommandHandler(options: { service: Persi
           return options.service.listMemberChangeRequests(scope);
         case 'identity.member-change-logs':
           return options.service.listMemberChangeLogs(scope);
+        case 'identity.import-roster': {
+          if (!Array.isArray(request.input.rows)) throw new Error('Roster rows are required.');
+          const rows = request.input.rows.map((row) => {
+            if (!row || typeof row !== 'object') throw new Error('Roster rows must contain member data.');
+            const record = row as Record<string, unknown>;
+            if (typeof record.name !== 'string' || typeof record.memberNo !== 'string') throw new Error('Roster rows must contain a member name and number.');
+            if (record.groups !== undefined && (!Array.isArray(record.groups) || !record.groups.every((group) => typeof group === 'string'))) {
+              throw new Error('Roster groups must be text values.');
+            }
+            return { name: record.name, memberNo: record.memberNo, groups: record.groups as string[] | undefined };
+          });
+          return options.service.importRoster({ scope, rows });
+        }
         case 'identity.review-member-change-request': {
           if (typeof request.input.requestId !== 'string') throw new Error('Change request is required.');
           if (request.input.decision !== 'approved' && request.input.decision !== 'rejected') throw new Error('A valid review decision is required.');

@@ -57,3 +57,34 @@ test('uses the authenticated administrator for asynchronous reviews and rejects 
     /permission/i,
   );
 });
+
+test('imports a roster into the authenticated administrator workspace', async () => {
+  const repository = createInMemoryIdentityRepository();
+  let nextId = 1;
+  const service = createPersistentMemberService({ repository, idGenerator: () => `record-${nextId++}`, now });
+  const handler = createPersistentIdentityCommandHandler({ service, now });
+  const context = { userId: 'admin-a', grants };
+
+  const imported = await handler.handle({
+    context,
+    command: 'identity.import-roster',
+    input: {
+      organizationId: 'org-1',
+      managerId: 'admin-b',
+      rows: [
+        { name: ' 林青 ', memberNo: ' 20260001 ', groups: ['秋季成员；项目小组 A'] },
+        { name: '周柠', memberNo: '20260002', groups: ['秋季成员'] },
+      ],
+    },
+  });
+
+  assert.deepEqual(imported.createdMembers.map((member) => ({ name: member.name, groups: member.groups })), [
+    { name: '林青', groups: ['秋季成员', '项目小组 A'] },
+    { name: '周柠', groups: ['秋季成员'] },
+  ]);
+  assert.deepEqual((await handler.handle({ context, command: 'identity.members', input: { organizationId: 'org-1', managerId: 'admin-b' } })).map((member) => member.name), ['林青', '周柠']);
+  await assert.rejects(
+    () => handler.handle({ context, command: 'identity.import-roster', input: { organizationId: 'org-1', rows: 'not-a-roster' } }),
+    /roster rows/i,
+  );
+});

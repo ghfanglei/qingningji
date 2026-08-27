@@ -19,3 +19,20 @@ test('loads member and group data through the current administrator workspace sc
     { command: 'identity.groups', input: { organizationId: 'org-1', managerId: 'manager-a' } },
   ]);
 });
+
+test('imports structured roster rows through the member workspace gateway', async () => {
+  const calls = [];
+  const gateway = createMemberWorkspaceGateway(async (command, input) => {
+    calls.push({ command, input });
+    return { createdMembers: [{ id: 'member-1', name: '林青', memberNo: '20260001', groups: ['秋季成员'] }] };
+  });
+  const scope = { organizationId: 'org-1', managerId: 'manager-a' };
+
+  const result = await gateway.importRoster(scope, [{ name: '林青', memberNo: '20260001', groups: ['秋季成员'] }]);
+
+  assert.equal(result.createdMembers[0].name, '林青');
+  assert.deepEqual(calls, [{
+    command: 'identity.import-roster',
+    input: { organizationId: 'org-1', managerId: 'manager-a', rows: [{ name: '林青', memberNo: '20260001', groups: ['秋季成员'] }] },
+  }]);
+});
