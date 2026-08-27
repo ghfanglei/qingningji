@@ -8,11 +8,11 @@
   </style>
 </head>
 <body>
-  <main class="shell"><aside class="side"><div class="brand"><img src="public/assets/logo-qingningji-v1.png" alt="青柠集"/><strong>青柠集</strong></div><div class="product">青柠点到 · 管理端</div><nav class="nav" id="nav"><button class="active" data-page="today">工作台</button><button data-page="activities">活动管理</button><button data-page="tasks">任务管理</button><button data-page="members">成员名册</button><button data-page="venues">场地与设备</button><button data-page="data">数据导出</button><button data-page="settings">组织与权限</button></nav><div class="legal">© 2026 青柠集 · 青柠点到<br/>ICP备案号：备案后补充</div></aside><section class="main" id="main"></section></main>
+  <main class="shell"><aside class="side"><div class="brand"><img src="public/assets/logo-qingningji-v1.png" alt="青柠集"/><strong>青柠集</strong></div><div class="product">青柠点到 · 管理端</div><nav class="nav" id="nav"><button class="active" data-page="today">工作台</button><button data-page="activities">活动管理</button><button data-page="tasks">任务管理</button><button data-page="members">成员名册</button><button data-page="data">数据导出</button><button data-page="settings">组织与权限</button></nav><div class="legal">© 2026 青柠集 · 青柠点到<br/>ICP备案号：备案后补充</div></aside><section class="main" id="main"></section></main>
   <div class="modal" id="modal"><form class="dialog" id="form"><h2>新建活动计划</h2><label>活动名称</label><input required placeholder="例如：每周主题活动"/><label>目标群组</label><select><option>2026 秋季成员</option><option>项目小组 A</option></select><div class="actions"><button type="button" class="primary secondary" id="cancel">取消</button><button class="primary" type="submit">保存计划</button></div></form></div><div class="toast" id="toast"></div>
   <script>
     const $=s=>document.querySelector(s),main=$('#main'),modal=$('#modal'),toast=$('#toast');
-    const pages={today:{title:'把现场的事，办得清楚一点。',action:'新建计划',body:'<div class="notice">从活动计划开始，现场签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>进行中</small><strong>暂无进行中的活动</strong><p>活动开始后，这里会显示签到与点名入口。</p></article><article class="card"><small>待处理</small><strong>0 项审核</strong><p>补签、请假和资料修改会集中在这里。</p></article></div>'},activities:{title:'活动',action:'新建计划',body:'<div class="notice">复杂、有计划的活动在这里创建；现场临时活动由管理小程序发起。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div><div class="row"><span>每周主题活动</span><span>待排期</span><span><i class="tag">草稿</i></span></div></div>'},tasks:{title:'任务',action:'新建任务',body:'<div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div><div class="row"><span>本周阅读反馈</span><span>周五 23:00</span><span><i class="tag">已发布</i></span></div></div>'},members:{title:'成员与群组',action:'导入名册',body:'<div class="notice">成员通过姓名和成员编号认领身份；群组关系有有效期。</div>'},venues:{title:'场地与设备',action:'新建场地',body:'<div class="notice">超级管理员录入设备序列号；普通管理员将设备绑定到场地。</div>'},data:{title:'数据',action:'生成导出',body:'<div class="notice">导出会按管理员授权范围自动收缩，并生成短时下载链接。</div>'},settings:{title:'组织与设置',action:'查看申请',body:'<div class="notice">仅超级管理员可管理组织资料、授权和审计记录。</div>'}};
+    const pages={today:{title:'把现场的事，办得清楚一点。',action:'新建计划',body:'<div class="notice">从活动计划开始，现场签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>进行中</small><strong>暂无进行中的活动</strong><p>活动开始后，这里会显示签到与点名入口。</p></article><article class="card"><small>待处理</small><strong>0 项审核</strong><p>补签、请假和资料修改会集中在这里。</p></article></div>'},activities:{title:'活动',action:'新建计划',body:'<div class="notice">复杂、有计划的活动在这里创建；现场临时活动由管理小程序发起。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div><div class="row"><span>每周主题活动</span><span>待排期</span><span><i class="tag">草稿</i></span></div></div>'},tasks:{title:'任务',action:'新建任务',body:'<div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div><div class="row"><span>本周阅读反馈</span><span>周五 23:00</span><span><i class="tag">已发布</i></span></div></div>'},members:{title:'成员与群组',action:'导入名册',body:'<div class="notice">成员通过姓名和成员编号认领身份；群组关系有有效期。</div>'},data:{title:'数据',action:'生成导出',body:'<div class="notice">导出会按管理员授权范围自动收缩，并生成短时下载链接。</div>'},settings:{title:'组织与设置',action:'查看申请',body:'<div class="notice">仅超级管理员可管理组织资料、授权和审计记录。</div>'}};
     function message(s){toast.textContent=s;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800)}function render(key){let p=pages[key];main.innerHTML=`<header class="top"><div><span class="eyebrow">青柠点到</span><h1>${p.title}</h1></div><button class="primary" id="action">${p.action}</button></header>${p.body}`;$('#action').onclick=()=>key==='today'||key==='activities'?modal.classList.add('show'):message('这是演示入口，接入数据后即可使用');}$('#nav').onclick=e=>{if(e.target.tagName!=='BUTTON')return;document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');render(e.target.dataset.page)};$('#cancel').onclick=()=>modal.classList.remove('show');modal.onclick=e=>{if(e.target===modal)modal.classList.remove('show')};$('#form').onsubmit=e=>{e.preventDefault();modal.classList.remove('show');message('计划已保存到本地演示，不会写入真实数据')};render('today');
   </script>
   <style>
@@ -140,7 +140,7 @@
       return markup;
     }
     const activityDemo = [
-      { id:'activity-1', name:'每周主题活动', group:'2026 秋季成员', time:'待排期', status:'草稿' },
+      { id:'activity-1', name:'每周主题活动', group:'2026 秋季成员', location:'教学楼 A201', time:'待排期', status:'草稿' },
     ];
     const taskDemo = [
       { id:'task-1', name:'本周阅读反馈', group:'2026 秋季成员', time:'周五 23:00', status:'已发布' },
@@ -148,8 +148,8 @@
     function renderActivityWorkspace() {
       const container = document.querySelector('#activityWorkspace');
       if (!container) return;
-      const rows = activityDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>${escapeMemberText(item.group)}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
-      container.innerHTML = `<div class="notice">有计划的活动在这里创建；现场临时活动由管理小程序发起。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div>${rows}</div>`;
+      const rows = activityDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>对象：${escapeMemberText(item.group)} · 地点：${escapeMemberText(item.location || '未填写')}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
+      container.innerHTML = `<div class="notice">活动地点在创建时直接填写，仅作为活动记录与签到展示使用；无需预先维护场地或绑定设备。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div>${rows}</div>`;
     }
     function renderTaskWorkspace() {
       const container = document.querySelector('#taskWorkspace');
@@ -161,13 +161,14 @@
       const isActivity = kind === 'activity';
       const labels = isActivity ? { title:'新建活动计划', name:'活动名称', time:'活动时间', button:'保存活动' } : { title:'新建任务', name:'任务名称', time:'截止时间', button:'保存任务' };
       const groupOptions = memberWorkspaceDemo.groups.map(group => `<option value="${escapeMemberText(group.name)}">${escapeMemberText(group.name)}</option>`).join('');
-      modal.innerHTML = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" placeholder="请输入${labels.name}"/><label>目标群组</label><select name="group">${groupOptions}</select><label>${labels.time}</label><input name="time" type="datetime-local"/><div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
+      const locationField = isActivity ? '<label>活动地点</label><input name="location" maxlength="60" placeholder="例如：教学楼 A201"/>' : '';
+      modal.innerHTML = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" placeholder="请输入${labels.name}"/><label>目标群组</label><select name="group">${groupOptions}</select>${locationField}<label>${labels.time}</label><input name="time" type="datetime-local"/><div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
       modal.classList.add('show');
       document.querySelector('#workItemCancel').onclick = () => modal.classList.remove('show');
       document.querySelector('#workItemForm').onsubmit = event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const item = { id:`${kind}-${Date.now()}`, name:String(data.get('name')).trim(), group:String(data.get('group')), time:String(data.get('time')).replace('T', ' ') || '待排期', status:isActivity ? '草稿' : '已发布' };
+        const item = { id:`${kind}-${Date.now()}`, name:String(data.get('name')).trim(), group:String(data.get('group')), location:isActivity ? String(data.get('location')).trim() : '', time:String(data.get('time')).replace('T', ' ') || '待排期', status:isActivity ? '草稿' : '已发布' };
         (isActivity ? activityDemo : taskDemo).unshift(item);
         modal.classList.remove('show');
         if (isActivity) renderActivityWorkspace(); else renderTaskWorkspace();
@@ -180,7 +181,6 @@
       { id:'activities', label:'活动管理', permission:'attendance.manage', title:'活动管理', action:'新建计划', actionType:'activity', body:'<div id="activityWorkspace"></div>' },
       { id:'tasks', label:'任务管理', permission:'task.manage', title:'任务管理', action:'新建任务', actionType:'task', body:'<div id="taskWorkspace"></div>' },
       { id:'members', label:'成员名册', permission:'member.manage', title:'成员名册', action:'导入名册', actionType:'roster', body:'<div id="memberWorkspace"></div>' },
-      { id:'venues', label:'场地与设备', permission:'venue.manage', title:'场地与设备', action:'新建场地', body:'<div class="notice">这里显示已授权设备；超级管理员录入序列号，管理员在授权范围内绑定场地。</div>' },
       { id:'data', label:'数据导出', permission:'export.manage', title:'数据导出', action:'生成导出', body:'<div class="notice">仅导出当前管理范围内的成员、活动、签到和任务数据。</div>' },
       { id:'settings', label:'组织与权限', permission:'organization.manage', title:'组织与权限', action:'查看申请', body:'<div class="notice">仅超级管理员可管理组织资料、授权和审计记录。</div>' },
       { id:'extensions', label:'功能中心', permission:'extension.manage', title:'功能中心', action:'新增模块', body:'<div class="notice">在这里登记并启用新的工具模块。未来的产品能力以独立模块接入，不影响现有活动、任务和成员数据。</div>' },

@@ -26,7 +26,7 @@ test('preview renders navigation from an extensible module registry', () => {
   assert.match(preview, /label:'活动管理'/);
   assert.match(preview, /label:'任务管理'/);
   assert.match(preview, /label:'成员名册'/);
-  assert.match(preview, /label:'场地与设备'/);
+  assert.doesNotMatch(preview, /label:'场地与设备'/);
   assert.match(preview, /label:'数据导出'/);
   assert.match(preview, /label:'组织与权限'/);
   assert.match(preview, /label:'功能中心'/);
@@ -93,4 +93,6 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /function showWorkItemModal\(/);
   assert.match(preview, /活动计划已保存到本地演示/);
   assert.match(preview, /任务已保存到本地演示/);
+  assert.match(preview, /活动地点/);
+  assert.match(preview, /name="location"/);
 });
