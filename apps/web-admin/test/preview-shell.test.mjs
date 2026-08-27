@@ -61,3 +61,13 @@ test('member workspace supports search, group filtering, and paged member rows',
   assert.match(preview, /每页 10 人/);
   assert.match(preview, /data-group-filter/);
 });
+
+test('member workspace provides a review queue and a traceable member detail view', () => {
+  assert.match(preview, /memberReviewButton/);
+  assert.match(preview, /memberReviewModal/);
+  assert.match(preview, /data-review-decision/);
+  assert.match(preview, /memberDetailModal/);
+  assert.match(preview, /data-member-detail/);
+  assert.match(preview, /变更记录/);
+  assert.match(preview, /解除绑定/);
+});
