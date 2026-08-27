@@ -28,7 +28,7 @@ test('preview renders navigation from an extensible module registry', () => {
   assert.match(preview, /label:'成员名册'/);
   assert.doesNotMatch(preview, /label:'场地与设备'/);
   assert.match(preview, /label:'数据导出'/);
-  assert.match(preview, /label:'设备与权限'/);
+  assert.match(preview, /label:'设备'/);
   assert.match(preview, /label:'功能中心'/);
 });
 
@@ -97,12 +97,15 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /name="location"/);
 });
 
-test('device inventory stays under organization permissions and activities can use only assigned devices', () => {
+test('super administrator can authorize a device and activities use only assigned devices', () => {
   assert.match(preview, /const deviceAssignmentDemo = \[/);
+  assert.match(preview, /role:'super-admin'/);
   assert.match(preview, /function assignedDevicesForCurrentAdmin\(/);
+  assert.match(preview, /function showDeviceAuthorizationModal\(/);
+  assert.match(preview, /label:'设备'/);
   assert.match(preview, /签到设备（iBeacon）/);
   assert.match(preview, /name="deviceId"/);
-  assert.match(preview, /设备授权/);
-  assert.match(preview, /超级管理员录入设备序列号并授权给管理员/);
+  assert.match(preview, /授权管理员/);
+  assert.match(preview, /先录入设备，再选择管理员授权/);
   assert.doesNotMatch(preview, /label:'场地与设备'/);
 });
