@@ -28,13 +28,17 @@ test('preview renders navigation from an extensible module registry', () => {
   assert.match(preview, /label:'我的数据与导出'/);
 });
 
-test('member module exposes an interactive roster import preview', () => {
+test('member module uses Excel file selection instead of pasted roster rows', () => {
   assert.match(preview, /rosterImportModal/);
-  assert.match(preview, /预检名册/);
+  assert.match(preview, /id="rosterFile"/);
+  assert.match(preview, /accept="\.xlsx"/);
+  assert.match(preview, /选择 Excel 文件/);
+  assert.match(preview, /预检 Excel/);
   assert.match(preview, /确认导入/);
-  assert.match(preview, /姓名,成员编号/);
   assert.match(preview, /青柠集成员名册导入模板\.xlsx/);
   assert.match(preview, /下载 Excel 模板/);
+  assert.doesNotMatch(preview, /rosterRows/);
+  assert.doesNotMatch(preview, /临时粘贴两列内容/);
 });
 
 test('member module keeps group management in the current administrator import flow', () => {
