@@ -69,3 +69,18 @@ test('keeps member group relationships time-bound and rejects overlapping member
     'membership-2',
   );
 });
+
+test('confirms only a clean roster preview and prevents a second import from duplicating members', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const firstImport = service.confirmRosterImport({
+    organizationId: 'org-1',
+    rows: [{ name: '周柠', memberNo: '20260003' }],
+    existingRoster: [],
+  });
+
+  assert.deepEqual(firstImport.createdMembers, [{ id: 'member-import-1', organizationId: 'org-1', name: '周柠', memberNo: '20260003' }]);
+  assert.throws(
+    () => service.confirmRosterImport({ organizationId: 'org-1', rows: [{ name: '周柠', memberNo: '20260003' }], existingRoster: [] }),
+    /cannot be confirmed/i,
+  );
+});
