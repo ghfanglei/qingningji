@@ -32,8 +32,23 @@ type MemberChangeRequest = {
   before: { name: string; memberNo: string };
   changes: Record<string, string>;
   reason: string;
-  status: 'pending';
+  status: 'pending' | 'approved' | 'rejected';
   requestedAt: string;
+  reviewedAt?: string;
+  reviewerId?: string;
+};
+type MemberChangeLog = {
+  id: string;
+  organizationId: string;
+  managerId?: string;
+  memberProfileId: string;
+  requestId: string;
+  type: MemberChangeType;
+  action: 'approved' | 'rejected';
+  before: { name: string; memberNo: string };
+  after: { name: string; memberNo: string };
+  operatorId: string;
+  operatedAt: string;
 };
 
 function validateRosterImport(input: { organizationId: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
@@ -77,10 +92,12 @@ export function createIdentityService(options: IdentityOptions) {
   const memberships: GroupMembership[] = [];
   const importedRoster: ImportedRosterMember[] = [];
   const memberChangeRequests: MemberChangeRequest[] = [];
+  const memberChangeLogs: MemberChangeLog[] = [];
   let nextProfileChangeId = 1;
   let nextMembershipId = 1;
   let nextImportedMemberId = 1;
   let nextMemberChangeRequestId = 1;
+  let nextMemberChangeLogId = 1;
   const tokenGenerator = options.tokenGenerator ?? (() => crypto.randomUUID());
 
   return {
@@ -180,6 +197,56 @@ export function createIdentityService(options: IdentityOptions) {
       return memberChangeRequests
         .filter((request) => request.organizationId === input.organizationId && request.managerId === input.managerId)
         .map((request) => ({ ...request, before: { ...request.before }, changes: { ...request.changes } }));
+    },
+
+    reviewMemberChangeRequest(input: {
+      organizationId: string;
+      managerId?: string;
+      requestId: string;
+      reviewerId: string;
+      decision: 'approved' | 'rejected';
+    }) {
+      const request = memberChangeRequests.find(
+        (candidate) => candidate.id === input.requestId && candidate.organizationId === input.organizationId && candidate.managerId === input.managerId,
+      );
+      if (!request) throw new Error('Change request was not found.');
+      if (request.status !== 'pending') throw new Error('Change request has already been reviewed.');
+      const member = importedRoster.find(
+        (candidate) => candidate.id === request.memberProfileId && candidate.organizationId === input.organizationId && candidate.managerId === input.managerId,
+      );
+      if (!member) throw new Error('Member roster record was not found.');
+      const before = { name: member.name, memberNo: member.memberNo };
+      if (input.decision === 'approved' && request.type === 'profile') {
+        member.name = request.changes.name ?? member.name;
+        member.memberNo = request.changes.memberNo ?? member.memberNo;
+      }
+      if (input.decision === 'approved' && request.type === 'unbind') claims.delete(member.id);
+      const after = { name: member.name, memberNo: member.memberNo };
+      const operatedAt = options.now().toISOString();
+      request.status = input.decision;
+      request.reviewerId = input.reviewerId;
+      request.reviewedAt = operatedAt;
+      const log: MemberChangeLog = {
+        id: `member-change-log-${nextMemberChangeLogId++}`,
+        organizationId: input.organizationId,
+        managerId: input.managerId,
+        memberProfileId: member.id,
+        requestId: request.id,
+        type: request.type,
+        action: input.decision,
+        before,
+        after,
+        operatorId: input.reviewerId,
+        operatedAt,
+      };
+      memberChangeLogs.push(log);
+      return { ...request, before: { ...request.before }, changes: { ...request.changes } };
+    },
+
+    listMemberChangeLogs(input: { organizationId: string; managerId?: string }) {
+      return memberChangeLogs
+        .filter((log) => log.organizationId === input.organizationId && log.managerId === input.managerId)
+        .map((log) => ({ ...log, before: { ...log.before }, after: { ...log.after } }));
     },
 
     claimMember(input: {

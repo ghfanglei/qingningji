@@ -200,3 +200,64 @@ test('creates a member correction request only for the claimed member and keeps 
     /claimed member/i,
   );
 });
+
+test('allows only the owning administrator to approve a profile correction and records the change', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const { createdMembers: [member] } = service.confirmRosterImport({ organizationId: 'org-1', managerId: 'manager-a', rows: [{ name: '林青', memberNo: '20260001' }], existingRoster: [] });
+  service.claimMember({ userId: 'wx-user-1', managerId: 'manager-a', organizationId: 'org-1', name: '林青', memberNo: '20260001', roster: [] });
+  const request = service.submitMemberChangeRequest({ organizationId: 'org-1', managerId: 'manager-a', memberProfileId: member.id, userId: 'wx-user-1', type: 'profile', changes: { name: '林青柠' }, reason: '姓名录入有误' });
+
+  assert.throws(
+    () => service.reviewMemberChangeRequest({ organizationId: 'org-1', managerId: 'manager-b', requestId: request.id, reviewerId: 'wx-manager-b', decision: 'approved' }),
+    /not found/i,
+  );
+  const reviewed = service.reviewMemberChangeRequest({ organizationId: 'org-1', managerId: 'manager-a', requestId: request.id, reviewerId: 'wx-manager-a', decision: 'approved' });
+
+  assert.equal(reviewed.status, 'approved');
+  assert.equal(service.listManagedMembers({ organizationId: 'org-1', managerId: 'manager-a' })[0].name, '林青柠');
+  assert.deepEqual(service.listMemberChangeLogs({ organizationId: 'org-1', managerId: 'manager-a' }), [{
+    id: 'member-change-log-1',
+    organizationId: 'org-1',
+    managerId: 'manager-a',
+    memberProfileId: member.id,
+    requestId: request.id,
+    type: 'profile',
+    action: 'approved',
+    before: { name: '林青', memberNo: '20260001' },
+    after: { name: '林青柠', memberNo: '20260001' },
+    operatorId: 'wx-manager-a',
+    operatedAt: '2026-09-01T08:00:00.000Z',
+  }]);
+});
+
+test('unbinding requires an approved request before a different member account can claim the record', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const { createdMembers: [member] } = service.confirmRosterImport({ organizationId: 'org-1', managerId: 'manager-a', rows: [{ name: '周柠', memberNo: '20260003' }], existingRoster: [] });
+  service.claimMember({ userId: 'wx-wrong-account', managerId: 'manager-a', organizationId: 'org-1', name: '周柠', memberNo: '20260003', roster: [] });
+  const request = service.submitMemberChangeRequest({ organizationId: 'org-1', managerId: 'manager-a', memberProfileId: member.id, userId: 'wx-wrong-account', type: 'unbind', changes: {}, reason: '账号绑定错误' });
+
+  assert.throws(
+    () => service.claimMember({ userId: 'wx-correct-account', managerId: 'manager-a', organizationId: 'org-1', name: '周柠', memberNo: '20260003', roster: [] }),
+    /already claimed/i,
+  );
+  service.reviewMemberChangeRequest({ organizationId: 'org-1', managerId: 'manager-a', requestId: request.id, reviewerId: 'wx-manager-a', decision: 'approved' });
+
+  assert.deepEqual(
+    service.claimMember({ userId: 'wx-correct-account', managerId: 'manager-a', organizationId: 'org-1', name: '周柠', memberNo: '20260003', roster: [] }),
+    { memberProfileId: member.id, userId: 'wx-correct-account' },
+  );
+});
+
+test('records a rejected correction without changing the member record', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const { createdMembers: [member] } = service.confirmRosterImport({ organizationId: 'org-1', managerId: 'manager-a', rows: [{ name: '陈果', memberNo: '20260004' }], existingRoster: [] });
+  service.claimMember({ userId: 'wx-user-3', managerId: 'manager-a', organizationId: 'org-1', name: '陈果', memberNo: '20260004', roster: [] });
+  const request = service.submitMemberChangeRequest({ organizationId: 'org-1', managerId: 'manager-a', memberProfileId: member.id, userId: 'wx-user-3', type: 'profile', changes: { memberNo: '99999999' }, reason: '测试申请' });
+
+  assert.equal(
+    service.reviewMemberChangeRequest({ organizationId: 'org-1', managerId: 'manager-a', requestId: request.id, reviewerId: 'wx-manager-a', decision: 'rejected' }).status,
+    'rejected',
+  );
+  assert.equal(service.listManagedMembers({ organizationId: 'org-1', managerId: 'manager-a' })[0].memberNo, '20260004');
+  assert.equal(service.listMemberChangeLogs({ organizationId: 'org-1', managerId: 'manager-a' })[0].action, 'rejected');
+});
