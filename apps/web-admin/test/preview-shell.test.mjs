@@ -33,9 +33,9 @@ test('member module exposes an interactive roster import preview', () => {
   assert.match(preview, /下载 Excel 模板/);
 });
 
-test('member module presents time-bound group relationships beside the roster', () => {
-  assert.match(preview, /成员名册/);
-  assert.match(preview, /群组关系/);
-  assert.match(preview, /有效期/);
-  assert.match(preview, /添加成员到群组/);
+test('member module keeps group management in the current administrator import flow', () => {
+  assert.match(preview, /我的成员与群组/);
+  assert.match(preview, /Excel 中填写群组列/);
+  assert.match(preview, /我的群组/);
+  assert.doesNotMatch(preview, /添加成员到群组/);
 });

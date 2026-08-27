@@ -18,7 +18,8 @@ type Binding = {
   used: boolean;
 };
 
-type RosterImportRow = { name: string; memberNo: string };
+type RosterImportRow = { name: string; memberNo: string; groups?: string[] };
+type ImportedRosterMember = RosterMember & { managerId?: string; groups: string[] };
 type GroupMembership = { id: string; groupId: string; memberProfileId: string; startAt: string; endAt?: string; status: 'active' };
 
 function validateRosterImport(input: { organizationId: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
@@ -60,7 +61,7 @@ export function createIdentityService(options: IdentityOptions) {
   const claims = new Map<string, string>();
   const bindings = new Map<string, Binding>();
   const memberships: GroupMembership[] = [];
-  const importedRoster: RosterMember[] = [];
+  const importedRoster: ImportedRosterMember[] = [];
   let nextProfileChangeId = 1;
   let nextMembershipId = 1;
   let nextImportedMemberId = 1;
@@ -82,18 +83,22 @@ export function createIdentityService(options: IdentityOptions) {
       return membership;
     },
 
-    previewRosterImport(input: { organizationId: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
-      return validateRosterImport({ ...input, existingRoster: [...input.existingRoster, ...importedRoster] });
+    previewRosterImport(input: { organizationId: string; managerId?: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
+      const importedForManager = importedRoster.filter((member) => member.managerId === input.managerId);
+      return validateRosterImport({ ...input, existingRoster: [...input.existingRoster, ...importedForManager] });
     },
 
-    confirmRosterImport(input: { organizationId: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
-      const preview = validateRosterImport({ ...input, existingRoster: [...input.existingRoster, ...importedRoster] });
+    confirmRosterImport(input: { organizationId: string; managerId?: string; rows: RosterImportRow[]; existingRoster: RosterMember[] }) {
+      const importedForManager = importedRoster.filter((member) => member.managerId === input.managerId);
+      const preview = validateRosterImport({ ...input, existingRoster: [...input.existingRoster, ...importedForManager] });
       if (preview.conflictRows.length || preview.invalidRows.length) throw new Error('Roster import cannot be confirmed until all conflicts are resolved.');
-      const createdMembers = preview.validRows.map(({ name, memberNo }) => ({
+      const createdMembers = preview.validRows.map(({ name, memberNo, sourceRow }) => ({
         id: `member-import-${nextImportedMemberId++}`,
         organizationId: input.organizationId,
         name,
         memberNo,
+        managerId: input.managerId,
+        groups: [...new Set((input.rows[sourceRow - 1].groups ?? []).map((group) => group.trim()).filter(Boolean))],
       }));
       importedRoster.push(...createdMembers);
       return { createdMembers };
@@ -101,6 +106,7 @@ export function createIdentityService(options: IdentityOptions) {
 
     claimMember(input: {
       userId: string;
+      managerId?: string;
       organizationId: string;
       name: string;
       memberNo: string;
@@ -108,7 +114,8 @@ export function createIdentityService(options: IdentityOptions) {
     }) {
       const name = input.name.trim();
       const memberNo = input.memberNo.trim();
-      const member = [...input.roster, ...importedRoster].find(
+      const importedForManager = importedRoster.filter((candidate) => candidate.managerId === input.managerId);
+      const member = [...input.roster, ...importedForManager].find(
         (candidate) => candidate.organizationId === input.organizationId && candidate.name.trim() === name && candidate.memberNo.trim() === memberNo,
       );
       if (!member) throw new Error('Member roster record was not found.');

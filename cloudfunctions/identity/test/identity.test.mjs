@@ -74,13 +74,14 @@ test('confirms only a clean roster preview and prevents a second import from dup
   const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
   const firstImport = service.confirmRosterImport({
     organizationId: 'org-1',
+    managerId: 'manager-a',
     rows: [{ name: '周柠', memberNo: '20260003' }],
     existingRoster: [],
   });
 
-  assert.deepEqual(firstImport.createdMembers, [{ id: 'member-import-1', organizationId: 'org-1', name: '周柠', memberNo: '20260003' }]);
+  assert.deepEqual(firstImport.createdMembers, [{ id: 'member-import-1', organizationId: 'org-1', name: '周柠', memberNo: '20260003', managerId: 'manager-a', groups: [] }]);
   assert.throws(
-    () => service.confirmRosterImport({ organizationId: 'org-1', rows: [{ name: '周柠', memberNo: '20260003' }], existingRoster: [] }),
+    () => service.confirmRosterImport({ organizationId: 'org-1', managerId: 'manager-a', rows: [{ name: '周柠', memberNo: '20260003' }], existingRoster: [] }),
     /cannot be confirmed/i,
   );
 });
@@ -102,5 +103,40 @@ test('allows a member to claim a roster record created by a confirmed import', (
       roster: [],
     }),
     { memberProfileId: 'member-import-1', userId: 'wx-user-2' },
+  );
+});
+
+test('keeps imported members and groups isolated by administrator workspace', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  const first = service.confirmRosterImport({
+    organizationId: 'org-1',
+    managerId: 'manager-a',
+    rows: [{ name: '林青', memberNo: '20260001', groups: ['2026 秋季成员', '项目小组 A', '项目小组 A'] }],
+    existingRoster: [],
+  });
+  const second = service.confirmRosterImport({
+    organizationId: 'org-1',
+    managerId: 'manager-b',
+    rows: [{ name: '林青', memberNo: '20260001', groups: ['2026 秋季成员'] }],
+    existingRoster: [],
+  });
+
+  assert.deepEqual(first.createdMembers[0].groups, ['2026 秋季成员', '项目小组 A']);
+  assert.equal(first.createdMembers[0].managerId, 'manager-a');
+  assert.equal(second.createdMembers[0].managerId, 'manager-b');
+});
+
+test('does not expose an imported member to another administrator workspace', () => {
+  const service = createIdentityService({ now: () => new Date('2026-09-01T08:00:00Z') });
+  service.confirmRosterImport({
+    organizationId: 'org-1',
+    managerId: 'manager-a',
+    rows: [{ name: '周柠', memberNo: '20260003' }],
+    existingRoster: [],
+  });
+
+  assert.throws(
+    () => service.claimMember({ userId: 'wx-user-2', managerId: 'manager-b', organizationId: 'org-1', name: '周柠', memberNo: '20260003', roster: [] }),
+    /not found/i,
   );
 });
