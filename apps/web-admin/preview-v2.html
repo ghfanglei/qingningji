@@ -87,13 +87,13 @@
     renderModule(activeModuleId);
   </script>
   <style>
-    .roster-dialog{width:min(580px,100%)}.roster-dialog textarea{width:100%;min-height:142px;margin:8px 0 12px;padding:12px;border:1px solid #d7e7cb;border-radius:10px;font:inherit;line-height:1.6;resize:vertical}.import-result{margin:14px 0;padding:14px;border-radius:10px;background:#f1f6ea;color:#547054;line-height:1.7}.import-result:empty{display:none}.import-result b{color:#175238}
+    .roster-dialog{width:min(580px,100%)}.roster-dialog textarea{width:100%;min-height:142px;margin:8px 0 12px;padding:12px;border:1px solid #d7e7cb;border-radius:10px;font:inherit;line-height:1.6;resize:vertical}.template-box{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:13px 14px;border-radius:12px;background:#f1f6ea;color:#547054;font-size:13px;line-height:1.55}.template-box a{flex:0 0 auto;color:#175238;font-weight:700;text-decoration:none}.template-box a:hover{text-decoration:underline}.import-result{margin:14px 0;padding:14px;border-radius:10px;background:#f1f6ea;color:#547054;line-height:1.7}.import-result:empty{display:none}.import-result b{color:#175238}@media(max-width:480px){.template-box{align-items:flex-start;flex-direction:column}}
   </style>
   <script>
     const rosterImportModal = document.createElement('div');
     rosterImportModal.className = 'modal';
     rosterImportModal.id = 'rosterImportModal';
-    rosterImportModal.innerHTML = `<div class="dialog roster-dialog"><h2>导入成员名册</h2><label>粘贴名册内容</label><textarea id="rosterRows" placeholder="姓名,成员编号\n林青,20260001\n周柠,20260002"></textarea><div class="import-result" id="importResult"></div><div class="actions"><button class="primary secondary" type="button" id="rosterCancel">取消</button><button class="primary secondary" type="button" id="rosterPreview">预检名册</button><button class="primary" type="button" id="rosterConfirm" disabled>确认导入</button></div></div>`;
+    rosterImportModal.innerHTML = `<div class="dialog roster-dialog"><h2>导入成员名册</h2><div class="template-box"><span>先下载模板填写；正式版会读取并预检 .xlsx 文件。</span><a href="public/templates/青柠集成员名册导入模板.xlsx" download>下载 Excel 模板</a></div><label>临时粘贴两列内容</label><textarea id="rosterRows" placeholder="姓名,成员编号\n林青,20260001\n周柠,20260002"></textarea><div class="import-result" id="importResult"></div><div class="actions"><button class="primary secondary" type="button" id="rosterCancel">取消</button><button class="primary secondary" type="button" id="rosterPreview">预检名册</button><button class="primary" type="button" id="rosterConfirm" disabled>确认导入</button></div></div>`;
     document.body.append(rosterImportModal);
     let cleanRosterRows = [];
     function showRosterImportModal() { rosterImportModal.classList.add('show'); }

@@ -29,4 +29,6 @@ test('member module exposes an interactive roster import preview', () => {
   assert.match(preview, /预检名册/);
   assert.match(preview, /确认导入/);
   assert.match(preview, /姓名,成员编号/);
+  assert.match(preview, /青柠集成员名册导入模板\.xlsx/);
+  assert.match(preview, /下载 Excel 模板/);
 });
