@@ -3,6 +3,9 @@
   "indexes": [
     { "collection": "memberProfiles", "keys": { "organizationId": 1, "memberNo": 1 }, "unique": true },
     { "collection": "memberProfiles", "keys": { "organizationId": 1, "userId": 1 }, "unique": false },
+    { "collection": "memberChangeRequests", "keys": { "organizationId": 1, "managerId": 1, "status": 1, "requestedAt": -1 }, "unique": false },
+    { "collection": "memberChangeRequests", "keys": { "memberProfileId": 1, "status": 1 }, "unique": false },
+    { "collection": "memberChangeLogs", "keys": { "organizationId": 1, "managerId": 1, "memberProfileId": 1, "operatedAt": -1 }, "unique": false },
     { "collection": "groupMemberships", "keys": { "groupId": 1, "memberProfileId": 1, "startAt": 1 }, "unique": false },
     { "collection": "groupMemberships", "keys": { "memberProfileId": 1, "endAt": 1 }, "unique": false },
     { "collection": "roleGrants", "keys": { "userId": 1, "organizationId": 1, "status": 1, "endAt": 1 }, "unique": false },
