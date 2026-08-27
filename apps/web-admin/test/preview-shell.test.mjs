@@ -48,3 +48,9 @@ test('member module keeps group management in the current administrator import f
   assert.match(preview, /我的群组/);
   assert.doesNotMatch(preview, /添加成员到群组/);
 });
+
+test('member preview renders from member and group workspace data instead of a fixed module body', () => {
+  assert.match(preview, /const memberWorkspaceDemo =/);
+  assert.match(preview, /function renderMemberWorkspace\(/);
+  assert.match(preview, /renderMemberWorkspace\(memberWorkspaceDemo\)/);
+});

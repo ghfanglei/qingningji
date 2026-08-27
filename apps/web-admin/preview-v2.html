@@ -51,12 +51,31 @@
     document.querySelector('#logout').onclick = () => { location.href = 'login-preview.html'; };
   </script>
   <script>
+    /* 预览数据与云端 identity.members / identity.groups 的返回结构一致。 */
+    const memberWorkspaceDemo = {
+      members: [
+        { id:'member-1', name:'林青', memberNo:'20260001', groups:['2026 秋季成员'] },
+        { id:'member-2', name:'周柠', memberNo:'20260003', groups:['2026 秋季成员', '项目小组 A'] },
+      ],
+      groups: [
+        { name:'2026 秋季成员', memberCount:52 },
+        { name:'项目小组 A', memberCount:8 },
+      ],
+    };
+    function escapeMemberText(value) { return String(value).replace(/[&<>'"]/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' })[character]); }
+    function renderMemberWorkspace(workspace) {
+      const members = workspace.members ?? [];
+      const groups = workspace.groups ?? [];
+      const memberRows = members.length ? members.map(member => `<div class="member-row"><span>${escapeMemberText(member.name)}</span><span>${escapeMemberText(member.memberNo)}</span><span>${member.groups.map(escapeMemberText).join('；') || '未分组'}</span></div>`).join('') : '<div class="member-row"><span>暂无成员</span><span>—</span><span>请导入 Excel 名册</span></div>';
+      const groupRows = groups.length ? groups.map(group => `<p><b>${escapeMemberText(group.name)}</b><br/>${group.memberCount} 名成员</p>`).join('') : '<p>暂无群组，导入 Excel 后自动建立。</p>';
+      return `<div class="notice">这里仅显示当前管理员管理的成员和群组。Excel 中填写群组列，导入时自动建立归属关系。</div><div class="members-layout"><section class="table"><div class="member-title"><div><small>我的成员</small><strong>已导入成员</strong></div><span class="tag">${members.length} 名</span></div><div class="member-row member-head"><span>成员</span><span>成员编号</span><span>所属群组</span></div>${memberRows}</section><section class="card group-card"><small>我的群组</small>${groupRows}</section></div>`;
+    }
     /* 模块只在此处登记：增加未来能力时，不需要再改导航和页面切换逻辑。 */
     const moduleRegistry = [
       { id:'today', label:'我的工作台', permission:'dashboard.view', title:'我的工作台', action:'新建计划', actionType:'plan', body:'<div class="notice">从我的活动计划开始，签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>进行中</small><strong>暂无进行中的活动</strong><p>活动开始后，这里会显示签到与点名入口。</p></article><article class="card"><small>待处理</small><strong>0 项审核</strong><p>补签、请假和资料修改会集中在这里。</p></article></div>' },
       { id:'activities', label:'我的活动', permission:'attendance.manage', title:'我的活动', action:'新建计划', actionType:'plan', body:'<div class="notice">复杂、有计划的活动在这里创建；现场临时活动由管理小程序发起。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div><div class="row"><span>每周主题活动</span><span>待排期</span><span><i class="tag">草稿</i></span></div></div>' },
       { id:'tasks', label:'我的任务', permission:'task.manage', title:'我的任务', action:'新建任务', body:'<div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div><div class="row"><span>本周阅读反馈</span><span>周五 23:00</span><span><i class="tag">已发布</i></span></div></div>' },
-      { id:'members', label:'我的成员与群组', permission:'member.manage', title:'我的成员与群组', action:'导入名册', actionType:'roster', body:'<div class="notice">这里仅显示当前管理员管理的成员和群组。Excel 中填写群组列，导入时自动建立归属关系。</div><div class="members-layout"><section class="table"><div class="member-title"><div><small>我的成员</small><strong>已导入成员</strong></div><span class="tag">2 名</span></div><div class="member-row member-head"><span>成员</span><span>成员编号</span><span>所属群组</span></div><div class="member-row"><span>林青</span><span>20260001</span><span>2026 秋季成员</span></div><div class="member-row"><span>周柠</span><span>20260003</span><span>2026 秋季成员；项目小组 A</span></div></section><section class="card group-card"><small>我的群组</small><strong>2026 秋季成员</strong><p>52 名成员<br/>成员变动请更新 Excel 后重新导入。</p></section></div>' },
+      { id:'members', label:'我的成员与群组', permission:'member.manage', title:'我的成员与群组', action:'导入名册', actionType:'roster', body:renderMemberWorkspace(memberWorkspaceDemo) },
       { id:'venues', label:'我的场地与设备', permission:'venue.manage', title:'我的场地与设备', action:'新建场地', body:'<div class="notice">这里显示分配给我的设备；超级管理员录入序列号，我在授权范围内绑定场地。</div>' },
       { id:'data', label:'我的数据与导出', permission:'export.manage', title:'我的数据与导出', action:'生成导出', body:'<div class="notice">仅导出我管理的成员、活动、签到和任务数据。</div>' },
       { id:'settings', label:'组织与设置', permission:'organization.manage', title:'组织与设置', action:'查看申请', body:'<div class="notice">仅超级管理员可管理组织资料、授权和审计记录。</div>' },
