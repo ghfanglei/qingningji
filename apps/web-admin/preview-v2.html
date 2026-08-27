@@ -56,7 +56,7 @@
       { id:'today', label:'今天', permission:'dashboard.view', title:'把现场的事，办得清楚一点。', action:'新建计划', actionType:'plan', body:'<div class="notice">从活动计划开始，现场签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>进行中</small><strong>暂无进行中的活动</strong><p>活动开始后，这里会显示签到与点名入口。</p></article><article class="card"><small>待处理</small><strong>0 项审核</strong><p>补签、请假和资料修改会集中在这里。</p></article></div>' },
       { id:'activities', label:'活动', permission:'attendance.manage', title:'活动', action:'新建计划', actionType:'plan', body:'<div class="notice">复杂、有计划的活动在这里创建；现场临时活动由管理小程序发起。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div><div class="row"><span>每周主题活动</span><span>待排期</span><span><i class="tag">草稿</i></span></div></div>' },
       { id:'tasks', label:'任务', permission:'task.manage', title:'任务', action:'新建任务', body:'<div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div><div class="row"><span>本周阅读反馈</span><span>周五 23:00</span><span><i class="tag">已发布</i></span></div></div>' },
-      { id:'members', label:'成员与群组', permission:'member.manage', title:'成员与群组', action:'导入名册', body:'<div class="notice">成员通过姓名和成员编号认领身份；群组关系有有效期。</div>' },
+      { id:'members', label:'成员与群组', permission:'member.manage', title:'成员与群组', action:'导入名册', actionType:'roster', body:'<div class="notice">成员通过姓名和成员编号认领身份；群组关系有有效期。</div><div class="card"><small>成员名册</small><strong>从 Excel 开始</strong><p>导入前先预检重复和缺失信息，确认后才生成成员档案。</p></div>' },
       { id:'venues', label:'场地与设备', permission:'venue.manage', title:'场地与设备', action:'新建场地', body:'<div class="notice">超级管理员录入设备序列号；普通管理员将设备绑定到场地。</div>' },
       { id:'data', label:'数据', permission:'export.manage', title:'数据', action:'生成导出', body:'<div class="notice">导出会按管理员授权范围自动收缩，并生成短时下载链接。</div>' },
       { id:'settings', label:'组织与设置', permission:'organization.manage', title:'组织与设置', action:'查看申请', body:'<div class="notice">仅超级管理员可管理组织资料、授权和审计记录。</div>' },
@@ -75,7 +75,7 @@
       if (!module || !previewPermissions.has(module.permission)) return;
       activeModuleId = id;
       main.innerHTML = `<header class="top"><div><span class="eyebrow">统一管理中心</span><h1>${module.title}</h1></div><button class="primary" id="action">${module.action}</button></header>${module.body}`;
-      document.querySelector('#action').onclick = () => module.actionType === 'plan' ? modal.classList.add('show') : message(`${module.action}功能将在接入数据后启用`);
+      document.querySelector('#action').onclick = () => module.actionType === 'plan' ? modal.classList.add('show') : module.actionType === 'roster' ? showRosterImportModal() : message(`${module.action}功能将在接入数据后启用`);
       renderNavigation();
     }
     function addPreviewModule(module) {
@@ -85,6 +85,43 @@
       return true;
     }
     renderModule(activeModuleId);
+  </script>
+  <style>
+    .roster-dialog{width:min(580px,100%)}.roster-dialog textarea{width:100%;min-height:142px;margin:8px 0 12px;padding:12px;border:1px solid #d7e7cb;border-radius:10px;font:inherit;line-height:1.6;resize:vertical}.import-result{margin:14px 0;padding:14px;border-radius:10px;background:#f1f6ea;color:#547054;line-height:1.7}.import-result:empty{display:none}.import-result b{color:#175238}
+  </style>
+  <script>
+    const rosterImportModal = document.createElement('div');
+    rosterImportModal.className = 'modal';
+    rosterImportModal.id = 'rosterImportModal';
+    rosterImportModal.innerHTML = `<div class="dialog roster-dialog"><h2>导入成员名册</h2><label>粘贴名册内容</label><textarea id="rosterRows" placeholder="姓名,成员编号\n林青,20260001\n周柠,20260002"></textarea><div class="import-result" id="importResult"></div><div class="actions"><button class="primary secondary" type="button" id="rosterCancel">取消</button><button class="primary secondary" type="button" id="rosterPreview">预检名册</button><button class="primary" type="button" id="rosterConfirm" disabled>确认导入</button></div></div>`;
+    document.body.append(rosterImportModal);
+    let cleanRosterRows = [];
+    function showRosterImportModal() { rosterImportModal.classList.add('show'); }
+    function parseRosterRows(value) {
+      const existing = new Set(['林青::20260001']);
+      const seen = new Set();
+      const valid = [], conflicts = [], invalid = [];
+      value.split(/\r?\n/).filter(Boolean).forEach((line, index) => {
+        const [rawName = '', rawMemberNo = ''] = line.split(/[,，\t]/);
+        const name = rawName.trim(), memberNo = rawMemberNo.trim(), sourceRow = index + 1;
+        if (!name || !memberNo) invalid.push(sourceRow);
+        else if (existing.has(`${name}::${memberNo}`) || seen.has(`${name}::${memberNo}`)) conflicts.push(sourceRow);
+        else { seen.add(`${name}::${memberNo}`); valid.push({ name, memberNo }); }
+      });
+      return { valid, conflicts, invalid };
+    }
+    document.querySelector('#rosterPreview').onclick = () => {
+      const result = parseRosterRows(document.querySelector('#rosterRows').value);
+      cleanRosterRows = result.conflicts.length || result.invalid.length ? [] : result.valid;
+      const notes = [`<b>${result.valid.length}</b> 条可导入`];
+      if (result.conflicts.length) notes.push(`${result.conflicts.length} 条重复`);
+      if (result.invalid.length) notes.push(`${result.invalid.length} 条缺少姓名或成员编号`);
+      document.querySelector('#importResult').innerHTML = notes.join(' · ');
+      document.querySelector('#rosterConfirm').disabled = cleanRosterRows.length === 0;
+    };
+    document.querySelector('#rosterConfirm').onclick = () => { rosterImportModal.classList.remove('show'); message(`已确认导入 ${cleanRosterRows.length} 名成员（本地演示）`); };
+    document.querySelector('#rosterCancel').onclick = () => rosterImportModal.classList.remove('show');
+    rosterImportModal.onclick = event => { if (event.target === rosterImportModal) rosterImportModal.classList.remove('show'); };
   </script>
 </body>
 </html>
