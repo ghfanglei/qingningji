@@ -32,3 +32,10 @@ test('member module exposes an interactive roster import preview', () => {
   assert.match(preview, /青柠集成员名册导入模板\.xlsx/);
   assert.match(preview, /下载 Excel 模板/);
 });
+
+test('member module presents time-bound group relationships beside the roster', () => {
+  assert.match(preview, /成员名册/);
+  assert.match(preview, /群组关系/);
+  assert.match(preview, /有效期/);
+  assert.match(preview, /添加成员到群组/);
+});
