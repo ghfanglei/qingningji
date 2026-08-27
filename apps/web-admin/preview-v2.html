@@ -8,7 +8,7 @@
   </style>
 </head>
 <body>
-  <main class="shell"><aside class="side"><div class="brand"><img src="public/assets/logo-qingningji-v1.png" alt="青柠集"/><strong>青柠集</strong></div><div class="product">青柠点到 · 管理端</div><nav class="nav" id="nav"><button class="active" data-page="today">工作台</button><button data-page="activities">活动管理</button><button data-page="tasks">任务管理</button><button data-page="members">成员名册</button><button data-page="data">数据导出</button><button data-page="settings">组织与权限</button></nav><div class="legal">© 2026 青柠集 · 青柠点到<br/>ICP备案号：备案后补充</div></aside><section class="main" id="main"></section></main>
+  <main class="shell"><aside class="side"><div class="brand"><img src="public/assets/logo-qingningji-v1.png" alt="青柠集"/><strong>青柠集</strong></div><div class="product">青柠点到 · 管理端</div><nav class="nav" id="nav"><button class="active" data-page="today">工作台</button><button data-page="activities">活动管理</button><button data-page="tasks">任务管理</button><button data-page="members">成员名册</button><button data-page="data">数据导出</button><button data-page="settings">设备与权限</button></nav><div class="legal">© 2026 青柠集 · 青柠点到<br/>ICP备案号：备案后补充</div></aside><section class="main" id="main"></section></main>
   <div class="modal" id="modal"><form class="dialog" id="form"><h2>新建活动计划</h2><label>活动名称</label><input required placeholder="例如：每周主题活动"/><label>目标群组</label><select><option>2026 秋季成员</option><option>项目小组 A</option></select><div class="actions"><button type="button" class="primary secondary" id="cancel">取消</button><button class="primary" type="submit">保存计划</button></div></form></div><div class="toast" id="toast"></div>
   <script>
     const $=s=>document.querySelector(s),main=$('#main'),modal=$('#modal'),toast=$('#toast');
@@ -221,7 +221,7 @@
       { id:'tasks', label:'任务管理', permission:'task.manage', title:'任务管理', action:'新建任务', actionType:'task', body:'<div id="taskWorkspace"></div>' },
       { id:'members', label:'成员名册', permission:'member.manage', title:'成员名册', action:'导入名册', actionType:'roster', body:'<div id="memberWorkspace"></div>' },
       { id:'data', label:'数据导出', permission:'export.manage', title:'数据导出', action:'生成导出', body:'<div class="notice">仅导出当前管理范围内的成员、活动、签到和任务数据。</div>' },
-      { id:'settings', label:'组织与权限', permission:'organization.manage', title:'组织与权限', action:'绑定设备', actionType:'device', body:'<div id="deviceAccessWorkspace"></div>' },
+      { id:'settings', label:'设备与权限', permission:'organization.manage', title:'设备与权限', action:'绑定设备', actionType:'device', body:'<div id="deviceAccessWorkspace"></div>' },
       { id:'extensions', label:'功能中心', permission:'extension.manage', title:'功能中心', action:'新增模块', body:'<div class="notice">在这里登记并启用新的工具模块。未来的产品能力以独立模块接入，不影响现有活动、任务和成员数据。</div>' },
     ];
     const previewPermissions = new Set(moduleRegistry.map(module => module.permission));

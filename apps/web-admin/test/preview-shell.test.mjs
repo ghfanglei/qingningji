@@ -28,7 +28,7 @@ test('preview renders navigation from an extensible module registry', () => {
   assert.match(preview, /label:'成员名册'/);
   assert.doesNotMatch(preview, /label:'场地与设备'/);
   assert.match(preview, /label:'数据导出'/);
-  assert.match(preview, /label:'组织与权限'/);
+  assert.match(preview, /label:'设备与权限'/);
   assert.match(preview, /label:'功能中心'/);
 });
 
