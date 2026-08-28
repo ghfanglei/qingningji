@@ -114,7 +114,11 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /name="content"/);
   assert.match(preview, /name="startAt"/);
   assert.match(preview, /name="deadlineAt"/);
-  assert.match(preview, /关联活动后，成员范围继承活动；任务开始、截止和评分仍单独设置/);
+  assert.match(preview, /关联活动后，任务时间以活动结束为准/);
+  assert.match(preview, /活动结束时完成评分/);
+  assert.match(preview, /活动结束后宽限期/);
+  assert.match(preview, /taskScheduleMode/);
+  assert.match(preview, /\.task-time-grid\[hidden\]\{display:none/);
   assert.match(preview, /按时完成评分/);
   assert.match(preview, /宽限期（天）/);
   assert.match(preview, /宽限期完成评分/);

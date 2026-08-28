@@ -4,7 +4,7 @@
 
 **Goal:** Let administrators define task content, availability, deadline, and time-based scores for activity-linked or independent tasks.
 
-**Architecture:** Tasks retain a small local-demo record. Linked tasks inherit their recipients from the selected activity while each task keeps its own content, time window, deadline, and grading thresholds. Independent tasks select a group directly.
+**Architecture:** Tasks retain a small local-demo record. Linked tasks inherit their recipients and completion boundary from the selected activity, then define scores for activity-end completion, grace-period completion, and non-completion. Independent tasks select a group and set their own time window.
 
 **Tech Stack:** Static HTML, CSS, browser JavaScript, Node test runner.
 
