@@ -6,6 +6,7 @@ const preview = await readFile(new URL('../preview-v2.html', import.meta.url), '
 const adminStyles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
 const loginPreview = await readFile(new URL('../login-preview.html', import.meta.url), 'utf8');
 const attendanceBoardPreview = await readFile(new URL('../attendance-board-preview.html', import.meta.url), 'utf8').catch(() => '');
+const interactionBoardPreview = await readFile(new URL('../interaction-board-preview.html', import.meta.url), 'utf8').catch(() => '');
 const memberCheckinPreview = await readFile(new URL('../../miniprogram/checkin-preview.html', import.meta.url), 'utf8').catch(() => '');
 const servedMemberCheckinPreview = await readFile(new URL('../checkin-preview.html', import.meta.url), 'utf8').catch(() => '');
 
@@ -206,12 +207,12 @@ test('new module renderer waits for review handlers before the initial workbench
 });
 
 test('activity offers a lightweight roll-call interaction with answer scores', () => {
-  assert.match(preview, /data-activity-action="interaction"/);
-  assert.match(preview, /const interactionRecordDemo = \[/);
-  assert.match(preview, /function showInteractionModal\(/);
-  assert.match(preview, /\+2/);
-  assert.match(preview, /−1/);
-  assert.match(preview, /保存互动记录/);
+  assert.match(preview, /interaction-board-preview\.html\?activity=/);
+  assert.match(preview, /window\.open\(/);
+  assert.match(interactionBoardPreview, /课堂互动/);
+  assert.match(interactionBoardPreview, /\+2/);
+  assert.match(interactionBoardPreview, /−1/);
+  assert.match(interactionBoardPreview, /保存互动记录/);
 });
 
 test('super administrator can authorize a device and activities use only assigned devices', () => {

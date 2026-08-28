@@ -268,6 +268,9 @@
     function showAttendanceBoard(activityId) {
       window.open(`attendance-board-preview.html?activity=${encodeURIComponent(activityId)}`, '_blank', 'noopener');
     }
+    function showInteractionBoard(activityId) {
+      window.open(`interaction-board-preview.html?activity=${encodeURIComponent(activityId)}`, '_blank', 'noopener');
+    }
     function deleteActivity(activityId) {
       const index = activityDemo.findIndex(item => item.id === activityId);
       if (index < 0) return;
@@ -284,7 +287,7 @@
       const rows = activityDemo.map(item => `<div class="row activity-row"><span><b>${escapeMemberText(item.name)}</b><small>对象：${escapeMemberText(item.group)} · 地点：${escapeMemberText(item.location || '未填写')} · 设备：${escapeMemberText(deviceNameForActivity(item.deviceId))}${item.recurrenceSummary ? `<br/>${escapeMemberText(item.recurrenceSummary)}<br/>${escapeMemberText(item.attendanceSummary)}<br/>${escapeMemberText(item.attendanceTimingSummary)}` : ''}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span><span class="activity-actions"><button type="button" data-activity-action="interaction" data-activity-id="${escapeMemberText(item.id)}">点名互动</button><button type="button" data-activity-action="board" data-activity-id="${escapeMemberText(item.id)}">现场看板</button><button type="button" data-activity-action="edit" data-activity-id="${escapeMemberText(item.id)}">编辑</button><button type="button" data-activity-action="delete" data-activity-id="${escapeMemberText(item.id)}">删除</button></span></div>`).join('') || '<div class="row"><span>暂无活动计划</span><span>—</span><span>—</span></div>';
       container.innerHTML = `<div class="notice">活动地点与所选设备会随活动保存，方便后续签到使用；本演示不连接设备。</div><div class="table"><div class="row head activity-row"><span>活动</span><span>时间</span><span>状态</span><span>操作</span></div>${rows}</div>`;
       document.querySelectorAll('[data-activity-action]').forEach(button => button.onclick = () => {
-        if (button.dataset.activityAction === 'interaction') showInteractionModal(button.dataset.activityId);
+        if (button.dataset.activityAction === 'interaction') showInteractionBoard(button.dataset.activityId);
         if (button.dataset.activityAction === 'board') showAttendanceBoard(button.dataset.activityId);
         if (button.dataset.activityAction === 'edit') showWorkItemModal('activity', button.dataset.activityId);
         if (button.dataset.activityAction === 'delete') deleteActivity(button.dataset.activityId);
