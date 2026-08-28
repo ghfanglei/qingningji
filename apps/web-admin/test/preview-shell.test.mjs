@@ -166,6 +166,7 @@ test('member check-in preview keeps iBeacon primary and QR auxiliary', () => {
 test('attendance board QR points to the served member check-in preview', () => {
   assert.match(attendanceBoardPreview, /id="checkinLink"/);
   assert.match(attendanceBoardPreview, /checkin-preview\.html\?activity=/);
+  assert.match(attendanceBoardPreview, /width:240px;height:240px/);
 });
 
 test('dashboard summarizes local activities and tasks instead of a fixed empty state', () => {
