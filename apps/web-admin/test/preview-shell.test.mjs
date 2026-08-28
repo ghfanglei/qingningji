@@ -108,6 +108,8 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /每天首次课前签到/);
   assert.match(preview, /name="startTime"/);
   assert.match(preview, /name="endTime"/);
+  assert.match(preview, /class="schedule-time-pair"/);
+  assert.match(preview, /width:min\(760px,100%\)/);
   assert.match(preview, /添加上课时段/);
   assert.match(preview, /function buildRecurringActivitySummary\(/);
   assert.match(preview, /function getAttendanceCount\(/);
