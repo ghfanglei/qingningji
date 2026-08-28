@@ -111,6 +111,15 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /任务对象会继承活动的参与范围/);
   assert.match(preview, /仅独立任务需要选择目标群组/);
   assert.match(preview, /taskAudienceSummary/);
+  assert.match(preview, /name="content"/);
+  assert.match(preview, /name="startAt"/);
+  assert.match(preview, /name="deadlineAt"/);
+  assert.match(preview, /关联活动后，成员范围继承活动；任务开始、截止和评分仍单独设置/);
+  assert.match(preview, /按时完成评分/);
+  assert.match(preview, /宽限期（天）/);
+  assert.match(preview, /宽限期完成评分/);
+  assert.match(preview, /未完成评分/);
+  assert.match(preview, /scoreSummary/);
   assert.match(preview, /taskSourceFilter/);
   assert.match(preview, /关联活动任务/);
   assert.match(preview, /独立任务/);
