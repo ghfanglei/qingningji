@@ -200,6 +200,15 @@ test('workbench lets administrators review leave requests with proof and a decis
   assert.match(preview, /data-attendance-decision="rejected"/);
 });
 
+test('activity offers a lightweight roll-call interaction with answer scores', () => {
+  assert.match(preview, /data-activity-action="interaction"/);
+  assert.match(preview, /const interactionRecordDemo = \[/);
+  assert.match(preview, /function showInteractionModal\(/);
+  assert.match(preview, /\+2/);
+  assert.match(preview, /−1/);
+  assert.match(preview, /保存互动记录/);
+});
+
 test('super administrator can authorize a device and activities use only assigned devices', () => {
   assert.match(preview, /const deviceAssignmentDemo = \[/);
   assert.match(preview, /role:'super-admin'/);
