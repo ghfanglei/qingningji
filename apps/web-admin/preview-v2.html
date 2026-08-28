@@ -39,13 +39,14 @@
     userCard.id = 'profileButton';
     userCard.className = 'user-card';
     userCard.type = 'button';
+    userCard.title = '查看、修改个人资料或退出登录';
     userCard.innerHTML = `<span class="avatar">${savedName.slice(0, 1)}</span><span class="user-copy"><span class="user-name">${savedName}</span><span class="user-role">超级管理员 · 资料与退出</span></span>`;
     legal.insertAdjacentElement('beforebegin', userCard);
 
     const profileModal = document.createElement('div');
     profileModal.className = 'modal';
     profileModal.id = 'profileModal';
-    profileModal.innerHTML = `<form class="dialog profile-dialog" id="profileForm"><h2>个人资料</h2><label>显示名称</label><input id="profileName" required maxlength="20" value="${savedName}"/><label>登录身份</label><input value="超级管理员" disabled/><div class="actions"><button class="primary logout" type="button" id="logout">退出登录</button><button class="primary secondary" type="button" id="profileCancel">取消</button><button class="primary" type="submit">保存修改</button></div></form>`;
+    profileModal.innerHTML = `<form class="dialog profile-dialog" id="profileForm"><h2>个人资料</h2><label>显示名称</label><input id="profileName" required maxlength="20" value="${savedName}"/><label>登录身份</label><input value="超级管理员" disabled/><div class="actions"><button class="primary logout" type="button" id="logout" title="退出当前账号并返回登录页">退出登录</button><button class="primary secondary" type="button" id="profileCancel" title="放弃本次修改">取消</button><button class="primary" type="submit" title="保存显示名称修改">保存修改</button></div></form>`;
     document.body.append(profileModal);
     userCard.onclick = () => profileModal.classList.add('show');
     document.querySelector('#profileCancel').onclick = () => profileModal.classList.remove('show');
@@ -139,6 +140,7 @@
         document.querySelector('#clearGroupFilter').onclick = () => { memberWorkspaceState.group = ''; memberWorkspaceState.page = 1; renderMemberWorkspace(workspace); };
         document.querySelector('#memberReviewButton').onclick = showMemberReviewModal;
         document.querySelectorAll('[data-member-detail]').forEach(button => button.onclick = () => showMemberDetail(button.dataset.memberDetail));
+        applyOperationHints(container);
       }
       return markup;
     }
@@ -163,6 +165,7 @@
       const pendingReviewCount = attendanceRequestDemo.filter(request => request.status === 'pending').length;
       container.innerHTML = `<div class="notice">从活动计划开始，签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>待准备活动</small><strong>${plannedOccurrences} 次</strong><p>${nextActivity ? `${escapeMemberText(nextActivity.name)} · ${escapeMemberText(nextActivity.time)}` : '还没有活动计划。'}</p></article><article class="card"><small>待处理</small><strong>${pendingReviewCount} 项审核</strong><p>${pendingReviewCount ? '请假、补签等申请需要你确认。' : '暂时没有需要处理的申请。'}</p><button type="button" class="review-button dashboard-review" id="attendanceReviewButton">查看待审核</button></article><article class="card"><small>已发布任务</small><strong>${publishedTasks} 项</strong><p>${publishedTasks ? '成员端将看到自己需要完成的内容。' : '暂时没有已发布任务。'}</p></article></div>`;
       document.querySelector('#attendanceReviewButton').onclick = showAttendanceReviewModal;
+      applyOperationHints(container);
     }
     const currentAdministrator = { id:'admin-fang', name:'方磊', role:'super-admin' };
     const administratorChoices = [
@@ -210,6 +213,7 @@
       const heading = isSuperAdministrator ? '全部签到设备（iBeacon）' : '我的签到设备（iBeacon）';
       container.innerHTML = `<div class="notice">${notice}</div><div class="table"><div class="row head"><span>${heading}</span><span>当前管理员</span><span>${isSuperAdministrator ? '操作' : '状态'}</span></div>${rows}</div>`;
       document.querySelectorAll('[data-device-authorize]').forEach(button => button.onclick = () => showDeviceAuthorizationModal(button.dataset.deviceAuthorize));
+      applyOperationHints(container);
     }
     function showDeviceAuthorizationModal(deviceId) {
       const device = deviceAssignmentDemo.find(item => item.id === deviceId);
@@ -292,6 +296,7 @@
         if (button.dataset.activityAction === 'edit') showWorkItemModal('activity', button.dataset.activityId);
         if (button.dataset.activityAction === 'delete') deleteActivity(button.dataset.activityId);
       });
+      applyOperationHints(container);
     }
     function renderTaskWorkspace() {
       const container = document.querySelector('#taskWorkspace');
@@ -528,6 +533,22 @@
     memberDetailModal.onclick = event => { if (event.target === memberDetailModal) memberDetailModal.classList.remove('show'); };
     attendanceReviewModal.onclick = event => { if (event.target === attendanceReviewModal) attendanceReviewModal.classList.remove('show'); };
     interactionModal.onclick = event => { if (event.target === interactionModal) interactionModal.classList.remove('show'); };
+
+    function applyOperationHints(root = document) {
+      const hints = [
+        ['#action', '创建或发起当前页面的主要操作'],
+        ['#attendanceReviewButton', '查看并处理请假、补签等申请'],
+        ['#memberReviewButton', '审核成员资料修改或解绑申请'],
+        ['[data-activity-action="interaction"]', '打开课堂互动独立页面'],
+        ['[data-activity-action="board"]', '打开现场签到看板与辅助二维码'],
+        ['[data-activity-action="edit"]', '修改活动计划、排期或签到规则'],
+        ['[data-activity-action="delete"]', '删除活动计划，此操作不可恢复'],
+        ['[data-device-authorize]', '为设备分配或调整可使用的管理员'],
+        ['#rosterPreview', '检查 Excel 名册中的新增成员和群组'],
+        ['#rosterConfirm', '确认将预检通过的名册导入本地演示'],
+      ];
+      hints.forEach(([selector, text]) => root.querySelectorAll(selector).forEach(element => element.title = text));
+    }
 
   </script>
   <style id="qingning-design-system">

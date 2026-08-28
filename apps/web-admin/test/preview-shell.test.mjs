@@ -206,6 +206,14 @@ test('new module renderer waits for review handlers before the initial workbench
   assert.doesNotMatch(preview, /\n\s*renderModule\(activeModuleId\);\n/);
 });
 
+test('important management actions expose concise hover guidance', () => {
+  assert.match(preview, /function applyOperationHints\(/);
+  assert.match(preview, /查看并处理请假、补签等申请/);
+  assert.match(preview, /打开课堂互动独立页面/);
+  assert.match(preview, /删除活动计划，此操作不可恢复/);
+  assert.match(preview, /查看、修改个人资料或退出登录/);
+});
+
 test('activity offers a lightweight roll-call interaction with answer scores', () => {
   assert.match(preview, /interaction-board-preview\.html\?activity=/);
   assert.match(preview, /window\.open\(/);
