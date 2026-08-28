@@ -140,7 +140,7 @@
       return markup;
     }
     const activityDemo = [
-      { id:'activity-1', name:'每周主题活动', group:'2026 秋季成员', location:'教学楼 A201', deviceId:'beacon-001', time:'待排期', status:'草稿' },
+      { id:'activity-1', name:'每周主题活动', audienceType:'group', group:'2026 秋季成员', location:'教学楼 A201', deviceId:'beacon-001', time:'待排期', status:'草稿' },
     ];
     const taskDemo = [
       { id:'task-1', name:'本周阅读反馈', group:'2026 秋季成员', time:'周五 23:00', status:'已发布' },
@@ -249,15 +249,27 @@
       const groupOptions = memberWorkspaceDemo.groups.map(group => `<option value="${escapeMemberText(group.name)}">${escapeMemberText(group.name)}</option>`).join('');
       const assignedDevices = assignedDevicesForCurrentAdmin();
       const deviceOptions = assignedDevices.map(device => `<option value="${escapeMemberText(device.id)}">${escapeMemberText(device.name)} · ${escapeMemberText(device.serial)}</option>`).join('') || '<option value="">当前没有已绑定设备</option>';
+      const audienceField = isActivity ? '<label>参与范围</label><select name="audienceType" id="activityAudienceType"><option value="group">指定群组</option><option value="open">自由参与</option></select>' : '';
+      const groupField = '<div id="activityGroupField"><label>目标群组</label><select name="group">' + groupOptions + '</select></div>';
       const locationField = isActivity ? '<label>活动地点</label><input name="location" maxlength="60" placeholder="例如：教学楼 A201"/>' : '';
       const deviceField = isActivity ? `<label>签到设备（iBeacon）</label><select name="deviceId" required>${deviceOptions}</select>` : '';
-      modal.innerHTML = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" placeholder="请输入${labels.name}"/><label>目标群组</label><select name="group">${groupOptions}</select>${locationField}${deviceField}<label>${labels.time}</label><input name="time" type="datetime-local"/><div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
+      modal.innerHTML = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" placeholder="请输入${labels.name}"/>${audienceField}${groupField}${locationField}${deviceField}<label>${labels.time}</label><input name="time" type="datetime-local"/><div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
       modal.classList.add('show');
       document.querySelector('#workItemCancel').onclick = () => modal.classList.remove('show');
+      const audienceTypeSelect = document.querySelector('#activityAudienceType');
+      if (audienceTypeSelect) {
+        const groupFieldElement = document.querySelector('#activityGroupField');
+        const groupSelect = groupFieldElement.querySelector('select');
+        const syncAudience = () => { const isOpen = audienceTypeSelect.value === 'open'; groupFieldElement.hidden = isOpen; groupSelect.disabled = isOpen; };
+        audienceTypeSelect.onchange = syncAudience;
+        syncAudience();
+      }
       document.querySelector('#workItemForm').onsubmit = event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const item = { id:`${kind}-${Date.now()}`, name:String(data.get('name')).trim(), group:String(data.get('group')), location:isActivity ? String(data.get('location')).trim() : '', deviceId:isActivity ? String(data.get('deviceId')).trim() : '', time:String(data.get('time')).replace('T', ' ') || '待排期', status:isActivity ? '草稿' : '已发布' };
+        const audienceType = isActivity ? String(data.get('audienceType')) : 'group';
+        const group = isActivity && audienceType === 'open' ? '自由参与' : String(data.get('group'));
+        const item = { id:`${kind}-${Date.now()}`, name:String(data.get('name')).trim(), audienceType, group, location:isActivity ? String(data.get('location')).trim() : '', deviceId:isActivity ? String(data.get('deviceId')).trim() : '', time:String(data.get('time')).replace('T', ' ') || '待排期', status:isActivity ? '草稿' : '已发布' };
         (isActivity ? activityDemo : taskDemo).unshift(item);
         modal.classList.remove('show');
         if (isActivity) renderActivityWorkspace(); else renderTaskWorkspace();

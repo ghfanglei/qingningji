@@ -98,6 +98,9 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /function deviceNameForActivity\(/);
   assert.match(preview, /设备：/);
   assert.match(preview, /本演示不连接设备/);
+  assert.match(preview, /参与范围/);
+  assert.match(preview, /自由参与/);
+  assert.match(preview, /name="audienceType"/);
 });
 
 test('super administrator can authorize a device and activities use only assigned devices', () => {
