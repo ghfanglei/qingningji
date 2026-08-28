@@ -106,6 +106,12 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /function showWorkItemModal\(/);
   assert.match(preview, /活动计划已保存到本地演示/);
   assert.match(preview, /任务已保存到本地演示/);
+  assert.match(preview, /name="activityId"/);
+  assert.match(preview, /关联活动（可不选）/);
+  assert.match(preview, /taskSourceFilter/);
+  assert.match(preview, /关联活动任务/);
+  assert.match(preview, /独立任务/);
+  assert.match(preview, /data-activity-action="task"/);
   assert.match(preview, /活动地点/);
   assert.match(preview, /name="location"/);
   assert.match(preview, /function deviceNameForActivity\(/);

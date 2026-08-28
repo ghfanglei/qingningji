@@ -148,8 +148,9 @@
       { id:'activity-1', name:'每周主题活动', audienceType:'group', group:'2026 秋季成员', location:'教学楼 A201', deviceId:'beacon-001', time:'待排期', status:'草稿' },
     ];
     const taskDemo = [
-      { id:'task-1', name:'本周阅读反馈', group:'2026 秋季成员', time:'周五 23:00', status:'已发布' },
+      { id:'task-1', name:'本周阅读反馈', group:'2026 秋季成员', activityId:'activity-1', time:'周五 23:00', status:'已发布' },
     ];
+    const taskWorkspaceState = { source:'all' };
     const attendanceRequestDemo = [
       { id:'attendance-request-1', memberName:'林青', type:'请假申请', activity:'每周主题活动', reason:'身体不适，申请本节课请假。', proofName:'医疗证明截图.png', requestedAt:'今天 08:06', status:'pending' },
     ];
@@ -288,9 +289,10 @@
     function renderActivityWorkspace() {
       const container = document.querySelector('#activityWorkspace');
       if (!container) return;
-      const rows = activityDemo.map(item => `<div class="row activity-row"><span><b>${escapeMemberText(item.name)}</b><small>对象：${escapeMemberText(item.group)} · 地点：${escapeMemberText(item.location || '未填写')} · 设备：${escapeMemberText(deviceNameForActivity(item.deviceId))}${item.recurrenceSummary ? `<br/>${escapeMemberText(item.recurrenceSummary)}<br/>${escapeMemberText(item.attendanceSummary)}<br/>${escapeMemberText(item.attendanceTimingSummary)}` : ''}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span><span class="activity-actions"><button type="button" data-activity-action="interaction" data-activity-id="${escapeMemberText(item.id)}">点名互动</button><button type="button" data-activity-action="board" data-activity-id="${escapeMemberText(item.id)}">现场看板</button><button type="button" data-activity-action="edit" data-activity-id="${escapeMemberText(item.id)}">编辑</button><button type="button" data-activity-action="delete" data-activity-id="${escapeMemberText(item.id)}">删除</button></span></div>`).join('') || '<div class="row"><span>暂无活动计划</span><span>—</span><span>—</span></div>';
+      const rows = activityDemo.map(item => `<div class="row activity-row"><span><b>${escapeMemberText(item.name)}</b><small>对象：${escapeMemberText(item.group)} · 地点：${escapeMemberText(item.location || '未填写')} · 设备：${escapeMemberText(deviceNameForActivity(item.deviceId))}${item.recurrenceSummary ? `<br/>${escapeMemberText(item.recurrenceSummary)}<br/>${escapeMemberText(item.attendanceSummary)}<br/>${escapeMemberText(item.attendanceTimingSummary)}` : ''}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span><span class="activity-actions"><button type="button" data-activity-action="task" data-activity-id="${escapeMemberText(item.id)}">新建本活动任务</button><button type="button" data-activity-action="interaction" data-activity-id="${escapeMemberText(item.id)}">点名互动</button><button type="button" data-activity-action="board" data-activity-id="${escapeMemberText(item.id)}">现场看板</button><button type="button" data-activity-action="edit" data-activity-id="${escapeMemberText(item.id)}">编辑</button><button type="button" data-activity-action="delete" data-activity-id="${escapeMemberText(item.id)}">删除</button></span></div>`).join('') || '<div class="row"><span>暂无活动计划</span><span>—</span><span>—</span></div>';
       container.innerHTML = `<div class="notice">活动地点与所选设备会随活动保存，方便后续签到使用；本演示不连接设备。</div><div class="table"><div class="row head activity-row"><span>活动</span><span>时间</span><span>状态</span><span>操作</span></div>${rows}</div>`;
       document.querySelectorAll('[data-activity-action]').forEach(button => button.onclick = () => {
+        if (button.dataset.activityAction === 'task') showWorkItemModal('task', '', button.dataset.activityId);
         if (button.dataset.activityAction === 'interaction') showInteractionBoard(button.dataset.activityId);
         if (button.dataset.activityAction === 'board') showAttendanceBoard(button.dataset.activityId);
         if (button.dataset.activityAction === 'edit') showWorkItemModal('activity', button.dataset.activityId);
@@ -301,15 +303,21 @@
     function renderTaskWorkspace() {
       const container = document.querySelector('#taskWorkspace');
       if (!container) return;
-      const rows = taskDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>${escapeMemberText(item.group)}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
-      container.innerHTML = `<div class="notice">任务可指定目标群组与截止时间；成员端后续会看到自己需要完成的内容。</div><div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div>${rows}</div>`;
+      const visibleTasks = taskDemo.filter(item => taskWorkspaceState.source === 'all' || (taskWorkspaceState.source === 'linked' ? item.activityId : !item.activityId));
+      const rows = visibleTasks.map(item => { const activity = activityDemo.find(candidate => candidate.id === item.activityId); const source = activity ? `关联活动：${activity.name}` : '独立任务'; return `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>${escapeMemberText(item.group)} · ${escapeMemberText(source)}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`; }).join('') || '<div class="row"><span>没有符合条件的任务</span><span>—</span><span>—</span></div>';
+      container.innerHTML = `<div class="notice">任务可关联活动，也可独立发布；成员端会显示任务来源与截止时间。</div><label class="task-source-filter">显示范围<select id="taskSourceFilter"><option value="all">全部任务</option><option value="linked">关联活动任务</option><option value="independent">独立任务</option></select></label><div class="table"><div class="row head"><span>任务</span><span>截止时间</span><span>状态</span></div>${rows}</div>`;
+      document.querySelector('#taskSourceFilter').value = taskWorkspaceState.source;
+      document.querySelector('#taskSourceFilter').onchange = event => { taskWorkspaceState.source = event.target.value; renderTaskWorkspace(); };
+      applyOperationHints(container);
     }
-    function showWorkItemModal(kind, itemId = '') {
+    function showWorkItemModal(kind, itemId = '', presetActivityId = '') {
       const isActivity = kind === 'activity';
       const existingItem = itemId ? (isActivity ? activityDemo : taskDemo).find(item => item.id === itemId) : null;
       const labels = isActivity ? { title:existingItem ? '编辑活动计划' : '新建活动计划', name:'活动名称', time:'活动时间', button:existingItem ? '保存修改' : '保存活动' } : { title:'新建任务', name:'任务名称', time:'截止时间', button:'保存任务' };
       const textValue = value => escapeMemberText(value || '');
       const groupOptions = memberWorkspaceDemo.groups.map(group => `<option value="${escapeMemberText(group.name)}"${group.name === existingItem?.group ? ' selected' : ''}>${escapeMemberText(group.name)}</option>`).join('');
+      const linkedActivityId = existingItem?.activityId || presetActivityId;
+      const taskActivityOptions = `<option value="">不关联活动（独立任务）</option>${activityDemo.map(activity => `<option value="${escapeMemberText(activity.id)}"${activity.id === linkedActivityId ? ' selected' : ''}>${escapeMemberText(activity.name)}</option>`).join('')}`;
       const assignedDevices = assignedDevicesForCurrentAdmin();
       const deviceOptions = assignedDevices.map(device => `<option value="${escapeMemberText(device.id)}"${device.id === existingItem?.deviceId ? ' selected' : ''}>${escapeMemberText(device.name)} · ${escapeMemberText(device.serial)}</option>`).join('') || '<option value="">当前没有已绑定设备</option>';
       const audienceField = isActivity ? `<label>参与范围</label><select name="audienceType" id="activityAudienceType"><option value="group"${existingItem?.audienceType !== 'open' ? ' selected' : ''}>指定群组</option><option value="open"${existingItem?.audienceType === 'open' ? ' selected' : ''}>自由参与</option></select>` : '';
@@ -321,7 +329,7 @@
       const singleTimeValue = textValue(existingItem?.planMode === 'single' ? existingItem.time?.replace(' ', 'T') : '');
       const timeField = `<div id="singleActivityTime"><label>${labels.time}</label><input name="time" type="datetime-local" value="${singleTimeValue}"/></div>`;
       const activityForm = `<form class="activity-editor-page compact-plan-form" id="workItemForm"><div class="editor-form-grid"><section class="editor-section"><h2>基本信息</h2><label>${labels.name}</label><input name="name" required maxlength="40" value="${textValue(existingItem?.name)}" placeholder="请输入${labels.name}"/>${planModeField}${audienceField}${groupField}${locationField}${deviceField}</section><section class="editor-section"><h2>排期与签到</h2>${recurringFields}${timeField}</section></div><div class="actions"><button type="button" class="primary secondary" data-work-cancel>取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
-      const taskForm = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" value="${textValue(existingItem?.name)}" placeholder="请输入${labels.name}"/>${groupField}${timeField}<div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
+      const taskForm = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" value="${textValue(existingItem?.name)}" placeholder="请输入${labels.name}"/><label>关联活动（可不选）</label><select name="activityId" id="taskActivityId">${taskActivityOptions}</select>${groupField}${timeField}<div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
       if (isActivity) {
         activeModuleId = 'activities';
         main.innerHTML = `<header class="activity-editor-header"><div><span class="eyebrow">活动管理</span><h1>${labels.title}</h1></div><button class="editor-back" data-work-cancel>返回活动管理</button></header>${activityForm}`;
@@ -359,11 +367,21 @@
         audienceTypeSelect.onchange = syncAudience;
         syncAudience();
       }
+      const taskActivitySelect = document.querySelector('#taskActivityId');
+      if (taskActivitySelect) {
+        const groupSelect = document.querySelector('#activityGroupField select');
+        taskActivitySelect.onchange = () => {
+          const linkedActivity = activityDemo.find(activity => activity.id === taskActivitySelect.value);
+          if (linkedActivity) groupSelect.value = linkedActivity.group;
+        };
+        taskActivitySelect.onchange();
+      }
       document.querySelector('#workItemForm').onsubmit = event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         const audienceType = isActivity ? String(data.get('audienceType')) : 'group';
         const group = isActivity && audienceType === 'open' ? '自由参与' : String(data.get('group'));
+        const activityId = isActivity ? '' : String(data.get('activityId') || '');
         const planMode = isActivity ? String(data.get('planMode')) : 'single';
         const slots = planMode === 'recurring' ? Array.from(event.currentTarget.querySelectorAll('[data-schedule-slot]')).map(row => ({ weekday:row.querySelector('[name="weekday"]').value, periods:row.querySelector('[name="periods"]').value.trim(), startTime:row.querySelector('[name="startTime"]').value, endTime:row.querySelector('[name="endTime"]').value })).filter(slot => slot.periods && slot.startTime && slot.endTime) : [];
         const startWeek = Number(data.get('startWeek'));
@@ -377,7 +395,7 @@
         if (planMode === 'recurring' && (!Number.isInteger(attendanceOpenBefore) || attendanceOpenBefore < 0)) return message('请填写有效的正常签到时间');
         const recurrence = planMode === 'recurring' ? buildRecurringActivitySummary(startWeek, endWeek, slots, termStartDate, attendanceFrequency) : null;
         const attendanceTimingSummary = recurrence ? buildAttendanceTimingSummary(attendanceOpenBefore, attendanceFrequency === 'daily-first' || makeupDeadline === 'day-end' ? 'daily-first' : 'every-session') : '';
-        const item = { id:existingItem?.id || `${kind}-${Date.now()}`, name:String(data.get('name')).trim(), audienceType, group, planMode, location:isActivity ? String(data.get('location')).trim() : '', deviceId:isActivity ? String(data.get('deviceId')).trim() : '', time:recurrence ? recurrence.text : String(data.get('time')).replace('T', ' ') || '待排期', recurrenceSummary:recurrence?.text || '', attendanceSummary:recurrence?.attendanceText || '', attendanceTimingSummary, occurrenceCount:recurrence?.count || 1, attendanceCount:recurrence?.attendanceCount || 1, termStartDate, startWeek, endWeek, attendanceFrequency, attendanceOpenBefore, makeupDeadline, scheduleSlots:slots, status:existingItem?.status || (isActivity ? '草稿' : '已发布') };
+        const item = { id:existingItem?.id || `${kind}-${Date.now()}`, name:String(data.get('name')).trim(), audienceType, group, activityId, planMode, location:isActivity ? String(data.get('location')).trim() : '', deviceId:isActivity ? String(data.get('deviceId')).trim() : '', time:recurrence ? recurrence.text : String(data.get('time')).replace('T', ' ') || '待排期', recurrenceSummary:recurrence?.text || '', attendanceSummary:recurrence?.attendanceText || '', attendanceTimingSummary, occurrenceCount:recurrence?.count || 1, attendanceCount:recurrence?.attendanceCount || 1, termStartDate, startWeek, endWeek, attendanceFrequency, attendanceOpenBefore, makeupDeadline, scheduleSlots:slots, status:existingItem?.status || (isActivity ? '草稿' : '已发布') };
         const collection = isActivity ? activityDemo : taskDemo;
         const existingIndex = existingItem ? collection.findIndex(candidate => candidate.id === existingItem.id) : -1;
         if (existingIndex >= 0) collection.splice(existingIndex, 1, item); else collection.unshift(item);
