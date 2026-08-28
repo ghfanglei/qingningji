@@ -191,6 +191,15 @@ test('dashboard summarizes local activities and tasks instead of a fixed empty s
   assert.match(preview, /已发布任务/);
 });
 
+test('workbench lets administrators review leave requests with proof and a decision', () => {
+  assert.match(preview, /const attendanceRequestDemo = \[/);
+  assert.match(preview, /id="attendanceReviewButton"/);
+  assert.match(preview, /请假申请/);
+  assert.match(preview, /证明材料截图/);
+  assert.match(preview, /data-attendance-decision="approved"/);
+  assert.match(preview, /data-attendance-decision="rejected"/);
+});
+
 test('super administrator can authorize a device and activities use only assigned devices', () => {
   assert.match(preview, /const deviceAssignmentDemo = \[/);
   assert.match(preview, /role:'super-admin'/);
