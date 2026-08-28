@@ -7,6 +7,7 @@ const adminStyles = await readFile(new URL('../src/styles.css', import.meta.url)
 const loginPreview = await readFile(new URL('../login-preview.html', import.meta.url), 'utf8');
 const attendanceBoardPreview = await readFile(new URL('../attendance-board-preview.html', import.meta.url), 'utf8').catch(() => '');
 const memberCheckinPreview = await readFile(new URL('../../miniprogram/checkin-preview.html', import.meta.url), 'utf8').catch(() => '');
+const servedMemberCheckinPreview = await readFile(new URL('../checkin-preview.html', import.meta.url), 'utf8').catch(() => '');
 
 test('unified management preview includes an account menu and a logout path', () => {
   assert.match(preview, /profileButton/);
@@ -156,9 +157,15 @@ test('activity attendance board opens as a dedicated projection page', () => {
 
 test('member check-in preview keeps iBeacon primary and QR auxiliary', () => {
   assert.match(memberCheckinPreview, /iBeacon 是主要验证方式/);
+  assert.match(servedMemberCheckinPreview, /iBeacon 是主要验证方式/);
   assert.match(memberCheckinPreview, /二维码仅作辅助入口/);
   assert.match(memberCheckinPreview, /等待自动开放/);
   assert.doesNotMatch(memberCheckinPreview, /开始签到/);
+});
+
+test('attendance board QR points to the served member check-in preview', () => {
+  assert.match(attendanceBoardPreview, /id="checkinLink"/);
+  assert.match(attendanceBoardPreview, /checkin-preview\.html\?activity=/);
 });
 
 test('dashboard summarizes local activities and tasks instead of a fixed empty state', () => {

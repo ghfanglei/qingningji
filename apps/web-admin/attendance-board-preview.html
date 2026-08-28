@@ -14,7 +14,7 @@
     <header class="status-line"><div><p class="eyebrow">活动现场</p><h1 id="activityName">每周主题活动</h1></div><i class="tag">本地演示</i></header>
     <section class="board">
       <div class="brief"><h2>等待计划自动开启</h2><p>无需手动开始。到达签到时间后，成员可通过 iBeacon 完成签到；二维码仅作为辅助入口。</p><dl class="details"><div><dt>活动地点</dt><dd id="activityLocation">教学楼 A201</dd></div><div><dt>签到设备</dt><dd id="activityDevice">青柠信标 01</dd></div><div><dt>参与范围</dt><dd id="activityAudience">2026 秋季成员</dd></div><div><dt>自动规则</dt><dd id="activityRule">课前 30 分钟自动开始 · 上课开始即转补签 · 本节课结束关闭</dd></div></dl></div>
-      <aside class="qr-pane"><div class="qr" aria-label="辅助签到二维码"><span>青柠集</span></div><strong>辅助签到二维码</strong><p>成员扫码后进入小程序；提交前仍需读取并校验 iBeacon 信息。</p></aside>
+      <aside class="qr-pane"><a class="qr" id="checkinLink" href="checkin-preview.html?activity=activity-1" aria-label="打开成员签到页"><span>青柠集</span></a><strong>辅助签到二维码</strong><p>成员扫码后进入小程序；提交前仍需读取并校验 iBeacon 信息。</p></aside>
     </section>
     <div class="notice"><b>自动签到将按活动排期开放</b><span>正式接入后，此处会实时显示签到人数、迟到与补签记录。</span></div>
     <footer class="footer">© 2026 青柠集 · <a href="login-preview.html">统一管理中心</a></footer>
@@ -28,6 +28,7 @@
     document.querySelector('#activityDevice').textContent = activity.device;
     document.querySelector('#activityAudience').textContent = activity.audience;
     document.querySelector('#activityRule').textContent = activity.rule;
+    document.querySelector('#checkinLink').href = `checkin-preview.html?activity=${encodeURIComponent(activityId)}`;
   </script>
 </body>
 </html>

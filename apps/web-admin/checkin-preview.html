@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>青柠集 · 成员签到</title>
+  <style>
+    :root{--lime:#9edb23;--ink:#175238;--muted:#6a7e70;--line:#dfebd5;--paper:#f8faf5;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}*{box-sizing:border-box}body{min-width:320px;margin:0;background:var(--paper)}.phone{width:min(100%,430px);min-height:100vh;margin:auto;padding:var(--s6) var(--s5);background:radial-gradient(circle at 86% 7%,#e3f7b4 0,transparent 28%),var(--paper)}.brand{display:flex;align-items:center;gap:var(--s2);font-size:17px;font-weight:700;letter-spacing:.08em}.brand i{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--lime);font-style:normal}.eyebrow{margin:var(--s6) 0 var(--s2);color:#6b9b20;font-size:13px;font-weight:700;letter-spacing:.08em}.headline{margin:0;font-size:30px;line-height:1.25}.subtitle{margin:var(--s3) 0 0;color:var(--muted);font-size:14px;line-height:1.7}.card{margin-top:var(--s6);padding:var(--s5);border-radius:20px;background:#fff;box-shadow:0 12px 28px rgba(23,82,56,.07)}.status{display:flex;align-items:center;gap:var(--s2);color:#4c7026;font-size:14px;font-weight:700}.status i{display:block;width:9px;height:9px;border-radius:50%;background:var(--lime)}.card h2{margin:var(--s4) 0 var(--s2);font-size:20px}.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}.method{display:grid;gap:var(--s3);margin-top:var(--s5)}.method div{padding:var(--s3);border:1px solid var(--line);border-radius:12px;background:#fbfdf9}.method b{display:block;font-size:14px}.method span{display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.5}.primary{width:100%;min-height:46px;margin-top:var(--s5);border:0;border-radius:12px;background:var(--lime);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}.tip{margin-top:var(--s4);padding:var(--s3);border-radius:12px;background:#eef6e8;color:#587353;font-size:12px;line-height:1.6}.toast{position:fixed;right:16px;bottom:18px;left:16px;display:none;padding:var(--s3) var(--s4);border-radius:12px;background:var(--ink);color:#fff;font-size:13px;text-align:center}.toast.show{display:block}
+  </style>
+</head>
+<body>
+  <main class="phone"><div class="brand"><i>●</i><span>青柠集</span></div><p class="eyebrow">青柠点到</p><h1 class="headline" id="activityName">每周主题活动</h1><p class="subtitle" id="activityPlace">教学楼 A201 · 2026 秋季成员</p><section class="card"><div class="status"><i></i><span>等待自动开放</span></div><h2>签到将于课前 30 分钟开放</h2><p>活动时间到达后，系统会自动切换为可签到状态；无需教师手动操作。</p><div class="method"><div><b>iBeacon 是主要验证方式</b><span>进入活动范围后，小程序会读取附近的已授权信标信息。</span></div><div><b>二维码仅作辅助入口</b><span>扫码用于定位活动，提交签到前仍需完成 iBeacon 校验。</span></div></div><button class="primary" id="beaconPreview" type="button">查看签到说明</button><div class="tip">当前为本地预览，不会读取蓝牙，也不会写入真实签到记录。</div></section></main><div class="toast" id="toast"></div>
+  <script>
+    const activities = { 'activity-1': { name:'每周主题活动', place:'教学楼 A201 · 2026 秋季成员' } };
+    const activity = activities[new URLSearchParams(location.search).get('activity')] || activities['activity-1'];
+    document.querySelector('#activityName').textContent = activity.name;
+    document.querySelector('#activityPlace').textContent = activity.place;
+    document.querySelector('#beaconPreview').onclick = () => { const toast=document.querySelector('#toast'); toast.textContent='正式版会在签到窗口内读取 iBeacon 信息。'; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),2200); };
+  </script>
+</body>
+</html>
