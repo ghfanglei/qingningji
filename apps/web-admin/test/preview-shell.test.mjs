@@ -114,6 +114,8 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /class="schedule-time-pair"/);
   assert.match(preview, /width:min\(760px,100%\)/);
   assert.match(preview, /compact-plan-form/);
+  assert.match(preview, /activity-editor-page/);
+  assert.match(preview, /返回活动管理/);
   assert.match(preview, /添加上课时段/);
   assert.match(preview, /function buildRecurringActivitySummary\(/);
   assert.match(preview, /function getAttendanceCount\(/);
