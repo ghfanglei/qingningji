@@ -105,6 +105,9 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /name="startWeek"/);
   assert.match(preview, /name="termStartDate"/);
   assert.match(preview, /name="attendanceFrequency"/);
+  assert.match(preview, /name="attendanceOpenBefore"/);
+  assert.match(preview, /name="normalGraceMinutes"/);
+  assert.match(preview, /自动开始，无需手动开启/);
   assert.match(preview, /每天首次课前签到/);
   assert.match(preview, /name="startTime"/);
   assert.match(preview, /name="endTime"/);
