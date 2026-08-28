@@ -133,6 +133,11 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /function deleteActivity\(/);
 });
 
+test('recurring activity form separates schedule actions from attendance settings', () => {
+  assert.match(preview, /class="schedule-actions"/);
+  assert.match(preview, /\.schedule-actions\{[^}]*margin-bottom:var\(--space-4\)/);
+});
+
 test('dashboard summarizes local activities and tasks instead of a fixed empty state', () => {
   assert.match(preview, /function renderDashboardWorkspace\(/);
   assert.match(preview, /id="dashboardWorkspace"/);
