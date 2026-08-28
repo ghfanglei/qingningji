@@ -200,6 +200,11 @@ test('workbench lets administrators review leave requests with proof and a decis
   assert.match(preview, /data-attendance-decision="rejected"/);
 });
 
+test('new module renderer waits for review handlers before the initial workbench render', () => {
+  assert.match(preview, /document\.addEventListener\('DOMContentLoaded', \(\) => renderModule\(activeModuleId\)\);/);
+  assert.doesNotMatch(preview, /\n\s*renderModule\(activeModuleId\);\n/);
+});
+
 test('activity offers a lightweight roll-call interaction with answer scores', () => {
   assert.match(preview, /data-activity-action="interaction"/);
   assert.match(preview, /const interactionRecordDemo = \[/);
