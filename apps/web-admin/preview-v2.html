@@ -145,6 +145,13 @@
     const taskDemo = [
       { id:'task-1', name:'本周阅读反馈', group:'2026 秋季成员', time:'周五 23:00', status:'已发布' },
     ];
+    function renderDashboardWorkspace() {
+      const container = document.querySelector('#dashboardWorkspace');
+      if (!container) return;
+      const nextActivity = activityDemo[0];
+      const publishedTasks = taskDemo.filter(item => item.status === '已发布').length;
+      container.innerHTML = `<div class="notice">从活动计划开始，签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>待准备活动</small><strong>${activityDemo.length} 项</strong><p>${nextActivity ? `${escapeMemberText(nextActivity.name)} · ${escapeMemberText(nextActivity.time)}` : '还没有活动计划。'}</p></article><article class="card"><small>已发布任务</small><strong>${publishedTasks} 项</strong><p>${publishedTasks ? '成员端将看到自己需要完成的内容。' : '暂时没有已发布任务。'}</p></article></div>`;
+    }
     const currentAdministrator = { id:'admin-fang', name:'方磊', role:'super-admin' };
     const administratorChoices = [
       { id:'admin-fang', name:'方磊（超级管理员）' },
@@ -278,7 +285,7 @@
     }
     /* 模块只在此处登记：增加未来能力时，不需要再改导航和页面切换逻辑。 */
     const moduleRegistry = [
-      { id:'today', label:'工作台', permission:'dashboard.view', title:'工作台', action:'新建计划', actionType:'plan', body:'<div class="notice">从活动计划开始，签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>进行中</small><strong>暂无进行中的活动</strong><p>活动开始后，这里会显示签到与点名入口。</p></article><article class="card"><small>待处理</small><strong>0 项审核</strong><p>补签、请假和资料修改会集中在这里。</p></article></div>' },
+      { id:'today', label:'工作台', permission:'dashboard.view', title:'工作台', action:'新建计划', actionType:'plan', body:'<div id="dashboardWorkspace"></div>' },
       { id:'activities', label:'活动管理', permission:'attendance.manage', title:'活动管理', action:'新建计划', actionType:'activity', body:'<div id="activityWorkspace"></div>' },
       { id:'tasks', label:'任务管理', permission:'task.manage', title:'任务管理', action:'新建任务', actionType:'task', body:'<div id="taskWorkspace"></div>' },
       { id:'members', label:'成员名册', permission:'member.manage', title:'成员名册', action:'导入名册', actionType:'roster', body:'<div id="memberWorkspace"></div>' },
@@ -304,6 +311,7 @@
       if (module.id === 'tasks') renderTaskWorkspace();
       if (module.id === 'members') renderMemberWorkspace(memberWorkspaceDemo);
       if (module.id === 'settings') renderDeviceAccessWorkspace();
+      if (module.id === 'today') renderDashboardWorkspace();
       renderNavigation();
     }
     function addPreviewModule(module) {
