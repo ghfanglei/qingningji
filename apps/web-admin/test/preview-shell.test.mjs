@@ -106,9 +106,13 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /name="termStartDate"/);
   assert.match(preview, /name="attendanceFrequency"/);
   assert.match(preview, /每天首次课前签到/);
+  assert.match(preview, /name="startTime"/);
+  assert.match(preview, /name="endTime"/);
   assert.match(preview, /添加上课时段/);
   assert.match(preview, /function buildRecurringActivitySummary\(/);
   assert.match(preview, /function getAttendanceCount\(/);
+  assert.match(preview, /data-activity-action/);
+  assert.match(preview, /function deleteActivity\(/);
 });
 
 test('dashboard summarizes local activities and tasks instead of a fixed empty state', () => {
