@@ -138,6 +138,13 @@ test('recurring activity form separates schedule actions from attendance setting
   assert.match(preview, /\.schedule-actions\{[^}]*margin-bottom:var\(--space-4\)/);
 });
 
+test('activity workspace offers an automatic attendance board without a manual start action', () => {
+  assert.match(preview, /function showAttendanceBoard\(/);
+  assert.match(preview, /data-activity-action="board"/);
+  assert.match(preview, /自动签到将按活动排期开放/);
+  assert.doesNotMatch(preview, /开始签到/);
+});
+
 test('dashboard summarizes local activities and tasks instead of a fixed empty state', () => {
   assert.match(preview, /function renderDashboardWorkspace\(/);
   assert.match(preview, /id="dashboardWorkspace"/);
