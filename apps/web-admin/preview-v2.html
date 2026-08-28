@@ -140,7 +140,7 @@
       return markup;
     }
     const activityDemo = [
-      { id:'activity-1', name:'每周主题活动', group:'2026 秋季成员', location:'教学楼 A201', time:'待排期', status:'草稿' },
+      { id:'activity-1', name:'每周主题活动', group:'2026 秋季成员', location:'教学楼 A201', deviceId:'beacon-001', time:'待排期', status:'草稿' },
     ];
     const taskDemo = [
       { id:'task-1', name:'本周阅读反馈', group:'2026 秋季成员', time:'周五 23:00', status:'已发布' },
@@ -158,6 +158,9 @@
     ];
     function assignedDevicesForCurrentAdmin() {
       return deviceAssignmentDemo.filter(device => device.administratorId === currentAdministrator.id);
+    }
+    function deviceNameForActivity(deviceId) {
+      return deviceAssignmentDemo.find(device => device.id === deviceId)?.name || '未选择设备';
     }
     function renderDeviceAccessWorkspace() {
       const container = document.querySelector('#deviceAccessWorkspace');
@@ -231,8 +234,8 @@
     function renderActivityWorkspace() {
       const container = document.querySelector('#activityWorkspace');
       if (!container) return;
-      const rows = activityDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>对象：${escapeMemberText(item.group)} · 地点：${escapeMemberText(item.location || '未填写')}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
-      container.innerHTML = `<div class="notice">活动地点在创建时直接填写，仅作为活动记录与签到展示使用；无需预先维护场地或绑定设备。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div>${rows}</div>`;
+      const rows = activityDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>对象：${escapeMemberText(item.group)} · 地点：${escapeMemberText(item.location || '未填写')} · 设备：${escapeMemberText(deviceNameForActivity(item.deviceId))}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
+      container.innerHTML = `<div class="notice">活动地点与所选设备会随活动保存，方便后续签到使用；本演示不连接设备。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div>${rows}</div>`;
     }
     function renderTaskWorkspace() {
       const container = document.querySelector('#taskWorkspace');
