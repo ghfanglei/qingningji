@@ -18,7 +18,7 @@
   <style>
     /* 统一管理中心：以中性底色承托内容，仅把青柠绿留给操作和状态。 */
     :root{background:#fafbf8}.side{background:#fff;border-right:1px solid #e4e9df}.side::before{content:"";display:block;width:36px;height:4px;margin:0 0 22px;border-radius:99px;background:#9edb23}.product{color:#6c7d69}.nav button:hover,.nav button.active{background:#f1f6ea}.main{background:#fafbf8}.card{border-left:0;box-shadow:0 8px 24px rgba(23,82,56,.055)}.card strong{color:#175238}.notice{background:#f0f6ec;color:#547054}.primary{box-shadow:0 5px 12px rgba(158,219,35,.2)}.legal a{color:#547054;text-decoration:none}
-    .top{margin-bottom:32px}.notice{margin:0 0 20px}.user-card{display:flex;align-items:center;width:100%;gap:10px;padding:12px 8px;margin-top:20px;border:0;border-radius:12px;background:transparent;color:#175238;text-align:left;font:inherit;cursor:pointer}.user-card:hover{background:#f1f6ea}.avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#dff0bf;color:#426b13;font-weight:700}.user-name{display:block;font-size:14px;font-weight:700}.user-role{display:block;margin-top:2px;color:#6a7e70;font-size:11px}.profile-dialog{width:min(420px,100%)}.logout{margin-right:auto;background:transparent;color:#a13e36;box-shadow:none}.logout:hover{background:#fff1ef}.device-action{padding:7px 10px;border:1px solid #cce4ad;border-radius:8px;background:#fff;color:#286644;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.device-action:hover{background:#f1f7ea}@media(max-width:720px){.shell{display:block}.side{display:block;position:sticky;top:0;z-index:3;padding:12px 16px;border-right:0;border-bottom:1px solid #e4e9df}.side::before,.side .product,.side .legal{display:none}.brand{display:inline-flex}.brand img{width:30px;height:30px}.nav{display:flex;overflow-x:auto;gap:4px;margin:12px -4px -4px}.nav button{flex:0 0 auto;padding:9px 11px;font-size:13px;white-space:nowrap}.user-card{position:absolute;right:12px;top:5px;width:auto;margin:0;padding:6px}.user-card .user-copy{display:none}.user-card .avatar{width:32px;height:32px}.main{padding:28px 18px}.top{margin-bottom:24px;align-items:start;flex-direction:column}.top h1{font-size:30px}.top .primary{width:100%}.grid{grid-template-columns:1fr}.table{overflow-x:auto}.row{min-width:440px;padding:15px 16px}.modal{padding:14px}.dialog{padding:22px}.toast{right:16px;bottom:16px;left:16px;text-align:center}}
+    .top{margin-bottom:32px}.notice{margin:0 0 20px}.user-card{display:flex;align-items:center;width:100%;gap:10px;padding:12px 8px;margin-top:20px;border:0;border-radius:12px;background:transparent;color:#175238;text-align:left;font:inherit;cursor:pointer}.user-card:hover{background:#f1f6ea}.avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#dff0bf;color:#426b13;font-weight:700}.user-name{display:block;font-size:14px;font-weight:700}.user-role{display:block;margin-top:2px;color:#6a7e70;font-size:11px}.profile-dialog{width:min(420px,100%)}.logout{margin-right:auto;background:transparent;color:#a13e36;box-shadow:none}.logout:hover{background:#fff1ef}.device-action{padding:7px 10px;border:1px solid #cce4ad;border-radius:8px;background:#fff;color:#286644;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.device-action:hover{background:#f1f7ea}.schedule-slots{display:grid;gap:8px;margin:8px 0 10px}.schedule-slot{display:grid;grid-template-columns:94px minmax(0,1fr) auto;gap:8px;align-items:center}.dialog .schedule-slot input,.dialog .schedule-slot select{margin:0}.dialog .schedule-slot .device-action{white-space:nowrap}.dialog:has(#recurringActivityFields:not([hidden])){max-height:calc(100vh - 28px);overflow:auto}@media(max-width:720px){.shell{display:block}.side{display:block;position:sticky;top:0;z-index:3;padding:12px 16px;border-right:0;border-bottom:1px solid #e4e9df}.side::before,.side .product,.side .legal{display:none}.brand{display:inline-flex}.brand img{width:30px;height:30px}.nav{display:flex;overflow-x:auto;gap:4px;margin:12px -4px -4px}.nav button{flex:0 0 auto;padding:9px 11px;font-size:13px;white-space:nowrap}.user-card{position:absolute;right:12px;top:5px;width:auto;margin:0;padding:6px}.user-card .user-copy{display:none}.user-card .avatar{width:32px;height:32px}.main{padding:28px 18px}.top{margin-bottom:24px;align-items:start;flex-direction:column}.top h1{font-size:30px}.top .primary{width:100%}.grid{grid-template-columns:1fr}.table{overflow-x:auto}.row{min-width:440px;padding:15px 16px}.modal{padding:14px}.dialog{padding:22px}.schedule-slot{grid-template-columns:1fr auto}.schedule-slot input{grid-column:1 / -1}.toast{right:16px;bottom:16px;left:16px;text-align:center}}
   </style>
   <script>
     /* 母品牌首页不预设具体产品；产品名称在进入对应模块后再展示。 */
@@ -150,7 +150,8 @@
       if (!container) return;
       const nextActivity = activityDemo[0];
       const publishedTasks = taskDemo.filter(item => item.status === '已发布').length;
-      container.innerHTML = `<div class="notice">从活动计划开始，签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>待准备活动</small><strong>${activityDemo.length} 项</strong><p>${nextActivity ? `${escapeMemberText(nextActivity.name)} · ${escapeMemberText(nextActivity.time)}` : '还没有活动计划。'}</p></article><article class="card"><small>已发布任务</small><strong>${publishedTasks} 项</strong><p>${publishedTasks ? '成员端将看到自己需要完成的内容。' : '暂时没有已发布任务。'}</p></article></div>`;
+      const plannedOccurrences = activityDemo.reduce((total, item) => total + (item.occurrenceCount || 1), 0);
+      container.innerHTML = `<div class="notice">从活动计划开始，签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>待准备活动</small><strong>${plannedOccurrences} 次</strong><p>${nextActivity ? `${escapeMemberText(nextActivity.name)} · ${escapeMemberText(nextActivity.time)}` : '还没有活动计划。'}</p></article><article class="card"><small>已发布任务</small><strong>${publishedTasks} 项</strong><p>${publishedTasks ? '成员端将看到自己需要完成的内容。' : '暂时没有已发布任务。'}</p></article></div>`;
     }
     const currentAdministrator = { id:'admin-fang', name:'方磊', role:'super-admin' };
     const administratorChoices = [
@@ -168,6 +169,11 @@
     }
     function deviceNameForActivity(deviceId) {
       return deviceAssignmentDemo.find(device => device.id === deviceId)?.name || '未选择设备';
+    }
+    function buildRecurringActivitySummary(startWeek, endWeek, slots) {
+      const count = (endWeek - startWeek + 1) * slots.length;
+      const slotText = slots.map(slot => `${slot.weekday}${slot.periods}`).join('、');
+      return { count, text:`第 ${startWeek}–${endWeek} 周 · ${slotText} · 共 ${count} 次` };
     }
     function renderDeviceAccessWorkspace() {
       const container = document.querySelector('#deviceAccessWorkspace');
@@ -241,7 +247,7 @@
     function renderActivityWorkspace() {
       const container = document.querySelector('#activityWorkspace');
       if (!container) return;
-      const rows = activityDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>对象：${escapeMemberText(item.group)} · 地点：${escapeMemberText(item.location || '未填写')} · 设备：${escapeMemberText(deviceNameForActivity(item.deviceId))}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
+      const rows = activityDemo.map(item => `<div class="row"><span><b>${escapeMemberText(item.name)}</b><small>对象：${escapeMemberText(item.group)} · 地点：${escapeMemberText(item.location || '未填写')} · 设备：${escapeMemberText(deviceNameForActivity(item.deviceId))}${item.recurrenceSummary ? `<br/>${escapeMemberText(item.recurrenceSummary)}` : ''}</small></span><span>${escapeMemberText(item.time)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span></div>`).join('');
       container.innerHTML = `<div class="notice">活动地点与所选设备会随活动保存，方便后续签到使用；本演示不连接设备。</div><div class="table"><div class="row head"><span>活动</span><span>时间</span><span>状态</span></div>${rows}</div>`;
     }
     function renderTaskWorkspace() {
@@ -260,9 +266,32 @@
       const groupField = '<div id="activityGroupField"><label>目标群组</label><select name="group">' + groupOptions + '</select></div>';
       const locationField = isActivity ? '<label>活动地点</label><input name="location" maxlength="60" placeholder="例如：教学楼 A201"/>' : '';
       const deviceField = isActivity ? `<label>签到设备（iBeacon）</label><select name="deviceId" required>${deviceOptions}</select>` : '';
-      modal.innerHTML = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" placeholder="请输入${labels.name}"/>${audienceField}${groupField}${locationField}${deviceField}<label>${labels.time}</label><input name="time" type="datetime-local"/><div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
+      const planModeField = isActivity ? '<label>计划方式</label><select name="planMode" id="activityPlanMode"><option value="single">单次活动</option><option value="recurring">周期计划</option></select>' : '';
+      const recurringFields = isActivity ? '<div id="recurringActivityFields" hidden><label>起始周</label><input name="startWeek" type="number" min="1" max="30" value="1"/><label>结束周</label><input name="endWeek" type="number" min="1" max="30" value="16"/><label>每周上课时段</label><div class="schedule-slots" id="scheduleSlots"></div><button class="device-action" id="addScheduleSlot" type="button">添加上课时段</button></div>' : '';
+      const timeField = `<div id="singleActivityTime"><label>${labels.time}</label><input name="time" type="datetime-local"/></div>`;
+      modal.innerHTML = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" placeholder="请输入${labels.name}"/>${planModeField}${audienceField}${groupField}${locationField}${deviceField}${recurringFields}${timeField}<div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
       modal.classList.add('show');
       document.querySelector('#workItemCancel').onclick = () => modal.classList.remove('show');
+      const planModeSelect = document.querySelector('#activityPlanMode');
+      if (planModeSelect) {
+        const recurringFieldsElement = document.querySelector('#recurringActivityFields');
+        const singleTimeElement = document.querySelector('#singleActivityTime');
+        const scheduleSlotsElement = document.querySelector('#scheduleSlots');
+        const addScheduleSlot = (weekday = '周一', periods = '第 3–4 节') => {
+          const row = document.createElement('div');
+          row.dataset.scheduleSlot = 'true';
+          row.className = 'schedule-slot';
+          row.innerHTML = `<select name="weekday"><option${weekday === '周一' ? ' selected' : ''}>周一</option><option${weekday === '周二' ? ' selected' : ''}>周二</option><option${weekday === '周三' ? ' selected' : ''}>周三</option><option${weekday === '周四' ? ' selected' : ''}>周四</option><option${weekday === '周五' ? ' selected' : ''}>周五</option></select><input name="periods" maxlength="20" value="${escapeMemberText(periods)}" placeholder="例如：第 3–4 节"/><button type="button" class="device-action" data-remove-slot>删除</button>`;
+          row.querySelector('[data-remove-slot]').onclick = () => { if (scheduleSlotsElement.children.length > 1) row.remove(); };
+          scheduleSlotsElement.append(row);
+        };
+        addScheduleSlot();
+        addScheduleSlot('周四', '第 7–8 节');
+        document.querySelector('#addScheduleSlot').onclick = () => addScheduleSlot();
+        const syncPlanMode = () => { const recurring = planModeSelect.value === 'recurring'; recurringFieldsElement.hidden = !recurring; singleTimeElement.hidden = recurring; singleTimeElement.querySelector('input').disabled = recurring; };
+        planModeSelect.onchange = syncPlanMode;
+        syncPlanMode();
+      }
       const audienceTypeSelect = document.querySelector('#activityAudienceType');
       if (audienceTypeSelect) {
         const groupFieldElement = document.querySelector('#activityGroupField');
@@ -276,11 +305,17 @@
         const data = new FormData(event.currentTarget);
         const audienceType = isActivity ? String(data.get('audienceType')) : 'group';
         const group = isActivity && audienceType === 'open' ? '自由参与' : String(data.get('group'));
-        const item = { id:`${kind}-${Date.now()}`, name:String(data.get('name')).trim(), audienceType, group, location:isActivity ? String(data.get('location')).trim() : '', deviceId:isActivity ? String(data.get('deviceId')).trim() : '', time:String(data.get('time')).replace('T', ' ') || '待排期', status:isActivity ? '草稿' : '已发布' };
+        const planMode = isActivity ? String(data.get('planMode')) : 'single';
+        const slots = planMode === 'recurring' ? Array.from(event.currentTarget.querySelectorAll('[data-schedule-slot]')).map(row => ({ weekday:row.querySelector('[name="weekday"]').value, periods:row.querySelector('[name="periods"]').value.trim() })).filter(slot => slot.periods) : [];
+        const startWeek = Number(data.get('startWeek'));
+        const endWeek = Number(data.get('endWeek'));
+        if (planMode === 'recurring' && (!slots.length || !Number.isInteger(startWeek) || !Number.isInteger(endWeek) || endWeek < startWeek)) return message('请补全周期计划的周次和上课时段');
+        const recurrence = planMode === 'recurring' ? buildRecurringActivitySummary(startWeek, endWeek, slots) : null;
+        const item = { id:`${kind}-${Date.now()}`, name:String(data.get('name')).trim(), audienceType, group, planMode, location:isActivity ? String(data.get('location')).trim() : '', deviceId:isActivity ? String(data.get('deviceId')).trim() : '', time:recurrence ? recurrence.text : String(data.get('time')).replace('T', ' ') || '待排期', recurrenceSummary:recurrence?.text || '', occurrenceCount:recurrence?.count || 1, status:isActivity ? '草稿' : '已发布' };
         (isActivity ? activityDemo : taskDemo).unshift(item);
         modal.classList.remove('show');
         if (isActivity) renderActivityWorkspace(); else renderTaskWorkspace();
-        message(isActivity ? '活动计划已保存到本地演示' : '任务已保存到本地演示');
+        message(isActivity ? (recurrence ? `周期计划已生成 ${recurrence.count} 次课次` : '活动计划已保存到本地演示') : '任务已保存到本地演示');
       };
     }
     /* 模块只在此处登记：增加未来能力时，不需要再改导航和页面切换逻辑。 */
