@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const preview = await readFile(new URL('../preview-v2.html', import.meta.url), 'utf8');
+const adminStyles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
+const loginPreview = await readFile(new URL('../login-preview.html', import.meta.url), 'utf8');
 
 test('unified management preview includes an account menu and a logout path', () => {
   assert.match(preview, /profileButton/);
@@ -13,8 +15,15 @@ test('unified management preview includes an account menu and a logout path', ()
 
 test('preview gives every page a consistent content gap and keeps navigation usable on phones', () => {
   assert.match(preview, /\.top\{[^}]*margin-bottom:32px/);
+  assert.match(preview, /qingning-design-system/);
+  assert.match(preview, /--space-4:16px/);
   assert.match(preview, /@media\(max-width:720px\)[\s\S]*\.side\{display:block/);
   assert.match(preview, /\.nav\{display:flex/);
+});
+
+test('admin and login shells share the same spacing scale', () => {
+  assert.match(adminStyles, /--space-4:16px/);
+  assert.match(loginPreview, /--space-4:16px/);
 });
 
 test('preview renders navigation from an extensible module registry', () => {
