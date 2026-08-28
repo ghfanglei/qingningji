@@ -163,6 +163,20 @@ test('member check-in preview keeps iBeacon primary and QR auxiliary', () => {
   assert.doesNotMatch(memberCheckinPreview, /开始签到/);
 });
 
+test('member check-in preview shows personal attendance statistics and history', () => {
+  assert.match(servedMemberCheckinPreview, /本学期签到/);
+  assert.match(servedMemberCheckinPreview, /签到率/);
+  assert.match(servedMemberCheckinPreview, /我的签到记录/);
+});
+
+test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
+  assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
+  assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);
+  assert.match(servedMemberCheckinPreview, /等待管理员审核/);
+  assert.match(servedMemberCheckinPreview, /id="makeupRequest"/);
+  assert.match(servedMemberCheckinPreview, /补签须在活动范围内完成 iBeacon 校验/);
+});
+
 test('attendance board QR points to the served member check-in preview', () => {
   assert.match(attendanceBoardPreview, /id="checkinLink"/);
   assert.match(attendanceBoardPreview, /checkin-preview\.html\?activity=/);
