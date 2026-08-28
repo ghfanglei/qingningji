@@ -124,6 +124,10 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /宽限期完成评分/);
   assert.match(preview, /未完成评分/);
   assert.match(preview, /scoreSummary/);
+  assert.match(preview, /data-task-action="edit"/);
+  assert.match(preview, /data-task-action="delete"/);
+  assert.match(preview, /function deleteTask\(/);
+  assert.match(preview, /确认删除任务/);
   assert.match(preview, /taskSourceFilter/);
   assert.match(preview, /关联活动任务/);
   assert.match(preview, /独立任务/);
