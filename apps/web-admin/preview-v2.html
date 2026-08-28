@@ -322,6 +322,7 @@
       const deviceOptions = assignedDevices.map(device => `<option value="${escapeMemberText(device.id)}"${device.id === existingItem?.deviceId ? ' selected' : ''}>${escapeMemberText(device.name)} · ${escapeMemberText(device.serial)}</option>`).join('') || '<option value="">当前没有已绑定设备</option>';
       const audienceField = isActivity ? `<label>参与范围</label><select name="audienceType" id="activityAudienceType"><option value="group"${existingItem?.audienceType !== 'open' ? ' selected' : ''}>指定群组</option><option value="open"${existingItem?.audienceType === 'open' ? ' selected' : ''}>自由参与</option></select>` : '';
       const groupField = '<div id="activityGroupField"><label>目标群组</label><select name="group">' + groupOptions + '</select></div>';
+      const taskGroupField = '<div id="taskGroupField"><label>目标群组</label><select name="group">' + groupOptions + '</select></div>';
       const locationField = isActivity ? `<label>活动地点</label><input name="location" maxlength="60" value="${textValue(existingItem?.location)}" placeholder="例如：教学楼 A201"/>` : '';
       const deviceField = isActivity ? `<label>签到设备（iBeacon）</label><select name="deviceId" required>${deviceOptions}</select>` : '';
       const planModeField = isActivity ? `<label>计划方式</label><select name="planMode" id="activityPlanMode"><option value="single"${existingItem?.planMode !== 'recurring' ? ' selected' : ''}>单次活动</option><option value="recurring"${existingItem?.planMode === 'recurring' ? ' selected' : ''}>周期计划</option></select>` : '';
@@ -329,7 +330,7 @@
       const singleTimeValue = textValue(existingItem?.planMode === 'single' ? existingItem.time?.replace(' ', 'T') : '');
       const timeField = `<div id="singleActivityTime"><label>${labels.time}</label><input name="time" type="datetime-local" value="${singleTimeValue}"/></div>`;
       const activityForm = `<form class="activity-editor-page compact-plan-form" id="workItemForm"><div class="editor-form-grid"><section class="editor-section"><h2>基本信息</h2><label>${labels.name}</label><input name="name" required maxlength="40" value="${textValue(existingItem?.name)}" placeholder="请输入${labels.name}"/>${planModeField}${audienceField}${groupField}${locationField}${deviceField}</section><section class="editor-section"><h2>排期与签到</h2>${recurringFields}${timeField}</section></div><div class="actions"><button type="button" class="primary secondary" data-work-cancel>取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
-      const taskForm = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" value="${textValue(existingItem?.name)}" placeholder="请输入${labels.name}"/><label>关联活动（可不选）</label><select name="activityId" id="taskActivityId">${taskActivityOptions}</select>${groupField}${timeField}<div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
+      const taskForm = `<form class="dialog" id="workItemForm"><h2>${labels.title}</h2><label>${labels.name}</label><input name="name" required maxlength="40" value="${textValue(existingItem?.name)}" placeholder="请输入${labels.name}"/><label>关联活动（可不选）</label><select name="activityId" id="taskActivityId">${taskActivityOptions}</select><p class="field-hint" id="taskAudienceSummary">仅独立任务需要选择目标群组。</p>${taskGroupField}${timeField}<div class="actions"><button type="button" class="primary secondary" id="workItemCancel">取消</button><button class="primary" type="submit">${labels.button}</button></div></form>`;
       if (isActivity) {
         activeModuleId = 'activities';
         main.innerHTML = `<header class="activity-editor-header"><div><span class="eyebrow">活动管理</span><h1>${labels.title}</h1></div><button class="editor-back" data-work-cancel>返回活动管理</button></header>${activityForm}`;
@@ -369,19 +370,32 @@
       }
       const taskActivitySelect = document.querySelector('#taskActivityId');
       if (taskActivitySelect) {
-        const groupSelect = document.querySelector('#activityGroupField select');
+        const groupFieldElement = document.querySelector('#taskGroupField');
+        const groupSelect = groupFieldElement.querySelector('select');
+        const audienceSummary = document.querySelector('#taskAudienceSummary');
         taskActivitySelect.onchange = () => {
           const linkedActivity = activityDemo.find(activity => activity.id === taskActivitySelect.value);
-          if (linkedActivity) groupSelect.value = linkedActivity.group;
+          const inheritsActivityAudience = Boolean(linkedActivity);
+          groupFieldElement.hidden = inheritsActivityAudience;
+          groupSelect.disabled = inheritsActivityAudience;
+          if (!linkedActivity) {
+            audienceSummary.textContent = '仅独立任务需要选择目标群组。';
+            return;
+          }
+          groupSelect.value = linkedActivity.group;
+          audienceSummary.textContent = linkedActivity.audienceType === 'open'
+            ? `任务对象会继承活动的参与范围：${linkedActivity.name}（自由参与）。`
+            : `任务对象会继承活动的参与范围：${linkedActivity.name}（${linkedActivity.group}）。`;
         };
         taskActivitySelect.onchange();
       }
       document.querySelector('#workItemForm').onsubmit = event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const audienceType = isActivity ? String(data.get('audienceType')) : 'group';
-        const group = isActivity && audienceType === 'open' ? '自由参与' : String(data.get('group'));
         const activityId = isActivity ? '' : String(data.get('activityId') || '');
+        const linkedTaskActivity = isActivity ? null : activityDemo.find(activity => activity.id === activityId);
+        const audienceType = isActivity ? String(data.get('audienceType')) : (linkedTaskActivity?.audienceType || 'group');
+        const group = isActivity && audienceType === 'open' ? '自由参与' : (linkedTaskActivity?.audienceType === 'open' ? '自由参与' : (linkedTaskActivity?.group || String(data.get('group'))));
         const planMode = isActivity ? String(data.get('planMode')) : 'single';
         const slots = planMode === 'recurring' ? Array.from(event.currentTarget.querySelectorAll('[data-schedule-slot]')).map(row => ({ weekday:row.querySelector('[name="weekday"]').value, periods:row.querySelector('[name="periods"]').value.trim(), startTime:row.querySelector('[name="startTime"]').value, endTime:row.querySelector('[name="endTime"]').value })).filter(slot => slot.periods && slot.startTime && slot.endTime) : [];
         const startWeek = Number(data.get('startWeek'));

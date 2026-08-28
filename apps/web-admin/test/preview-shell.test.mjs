@@ -108,6 +108,9 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /任务已保存到本地演示/);
   assert.match(preview, /name="activityId"/);
   assert.match(preview, /关联活动（可不选）/);
+  assert.match(preview, /任务对象会继承活动的参与范围/);
+  assert.match(preview, /仅独立任务需要选择目标群组/);
+  assert.match(preview, /taskAudienceSummary/);
   assert.match(preview, /taskSourceFilter/);
   assert.match(preview, /关联活动任务/);
   assert.match(preview, /独立任务/);
