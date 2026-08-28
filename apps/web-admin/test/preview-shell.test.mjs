@@ -5,6 +5,8 @@ import test from 'node:test';
 const preview = await readFile(new URL('../preview-v2.html', import.meta.url), 'utf8');
 const adminStyles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
 const loginPreview = await readFile(new URL('../login-preview.html', import.meta.url), 'utf8');
+const attendanceBoardPreview = await readFile(new URL('../attendance-board-preview.html', import.meta.url), 'utf8').catch(() => '');
+const memberCheckinPreview = await readFile(new URL('../../miniprogram/checkin-preview.html', import.meta.url), 'utf8').catch(() => '');
 
 test('unified management preview includes an account menu and a logout path', () => {
   assert.match(preview, /profileButton/);
@@ -141,8 +143,22 @@ test('recurring activity form separates schedule actions from attendance setting
 test('activity workspace offers an automatic attendance board without a manual start action', () => {
   assert.match(preview, /function showAttendanceBoard\(/);
   assert.match(preview, /data-activity-action="board"/);
-  assert.match(preview, /自动签到将按活动排期开放/);
-  assert.doesNotMatch(preview, /开始签到/);
+  assert.match(preview, /window\.open\(/);
+});
+
+test('activity attendance board opens as a dedicated projection page', () => {
+  assert.match(preview, /attendance-board-preview\.html\?activity=/);
+  assert.match(preview, /window\.open\(/);
+  assert.match(attendanceBoardPreview, /活动现场/);
+  assert.match(attendanceBoardPreview, /自动签到将按活动排期开放/);
+  assert.doesNotMatch(attendanceBoardPreview, /开始签到/);
+});
+
+test('member check-in preview keeps iBeacon primary and QR auxiliary', () => {
+  assert.match(memberCheckinPreview, /iBeacon 是主要验证方式/);
+  assert.match(memberCheckinPreview, /二维码仅作辅助入口/);
+  assert.match(memberCheckinPreview, /等待自动开放/);
+  assert.doesNotMatch(memberCheckinPreview, /开始签到/);
 });
 
 test('dashboard summarizes local activities and tasks instead of a fixed empty state', () => {

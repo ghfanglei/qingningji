@@ -258,12 +258,7 @@
       };
     }
     function showAttendanceBoard(activityId) {
-      const activity = activityDemo.find(item => item.id === activityId);
-      if (!activity) return;
-      const timing = activity.attendanceTimingSummary || '活动开始前 30 分钟自动开放；开始后转入补签阶段。';
-      const participantCount = activity.audienceType === 'open' ? '自由参与' : `${memberWorkspaceDemo.members.filter(member => member.groups.includes(activity.group)).length || '—'} 名成员`;
-      main.innerHTML = `<header class="activity-editor-header"><div><span class="eyebrow">活动现场</span><h1>${escapeMemberText(activity.name)}</h1></div><button class="editor-back" type="button" data-board-back>返回活动管理</button></header><section class="attendance-board"><div class="attendance-board-head"><div><span class="eyebrow">签到状态</span><h2>等待计划自动开启</h2><p>无需手动开始。到达签到时间后，成员可通过 iBeacon 签到；二维码仅作辅助入口。</p></div><i class="tag">本地演示</i></div><div class="attendance-board-grid"><section class="attendance-brief"><h3>本次活动</h3><dl><div><dt>地点</dt><dd>${escapeMemberText(activity.location || '未填写')}</dd></div><div><dt>签到设备</dt><dd>${escapeMemberText(deviceNameForActivity(activity.deviceId))}</dd></div><div><dt>参与人员</dt><dd>${participantCount}</dd></div><div><dt>自动规则</dt><dd>${escapeMemberText(timing)}</dd></div></dl></section><section class="attendance-qr-card"><div class="attendance-qr" aria-label="辅助签到二维码"><span>青柠集</span></div><strong>辅助签到二维码</strong><p>成员用微信扫码后会进入对应活动；系统仍会校验 iBeacon 信息。</p></section></div><div class="attendance-board-note"><b>自动签到将按活动排期开放</b><span>正式接入后，此处显示实时签到人数、迟到与补签记录。</span></div></section>`;
-      document.querySelector('[data-board-back]').onclick = () => renderModule('activities');
+      window.open(`attendance-board-preview.html?activity=${encodeURIComponent(activityId)}`, '_blank', 'noopener');
     }
     function deleteActivity(activityId) {
       const index = activityDemo.findIndex(item => item.id === activityId);
