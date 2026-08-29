@@ -1,9 +1,21 @@
 type Task = { id: string; organizationId: string; dueAt: string; allowLate: boolean; participantIds: string[] };
+type Submission = {
+  id: string;
+  taskId: string;
+  memberProfileId: string;
+  content: string;
+  version: number;
+  late: boolean;
+  submittedAt: string;
+  status: string;
+  score?: number;
+  memberVisibleFeedback?: string;
+};
 
 export function createTaskService(options: { now: () => string }) {
   const tasks = new Map<string, Task>();
   const submissionCounts = new Map<string, number>();
-  const submissions = new Map<string, { id: string; status: string; memberVisibleFeedback?: string }>();
+  const submissions = new Map<string, Submission>();
   return {
     publish(task: Task) { tasks.set(task.id, { ...task, participantIds: [...task.participantIds] }); return task; },
     submit(input: { taskId: string; memberProfileId: string; content: string }) {
@@ -23,6 +35,14 @@ export function createTaskService(options: { now: () => string }) {
       const submission = submissions.get(input.submissionId);
       if (!submission) throw new Error('Submission not found.');
       submission.status = 'returned';
+      submission.memberVisibleFeedback = input.memberVisibleFeedback;
+      return { ...submission, reviewerUserId: input.reviewerUserId };
+    },
+    review(input: { submissionId: string; score: number; memberVisibleFeedback: string; reviewerUserId: string }) {
+      const submission = submissions.get(input.submissionId);
+      if (!submission) throw new Error('Submission not found.');
+      submission.status = 'reviewed';
+      submission.score = input.score;
       submission.memberVisibleFeedback = input.memberVisibleFeedback;
       return { ...submission, reviewerUserId: input.reviewerUserId };
     },

@@ -27,3 +27,16 @@ test('returns a submission with member-visible feedback and allows a new version
   assert.equal(returned.memberVisibleFeedback, '请补充来源');
   assert.equal(second.version, 2);
 });
+
+test('records an administrator score and feedback that the member can see', () => {
+  const service = createTaskService({ now: () => '2026-09-01T08:00:00Z' });
+  service.publish({ id: 'task-1', organizationId: 'org-1', dueAt: '2026-09-01T09:00:00Z', allowLate: false, participantIds: ['member-1'] });
+  const submission = service.submit({ taskId: 'task-1', memberProfileId: 'member-1', content: '阅读反馈' });
+
+  const reviewed = service.review({ submissionId: submission.id, score: 92, memberVisibleFeedback: '观点清晰，可继续补充案例。', reviewerUserId: 'admin-1' });
+
+  assert.equal(reviewed.status, 'reviewed');
+  assert.equal(reviewed.score, 92);
+  assert.equal(reviewed.memberVisibleFeedback, '观点清晰，可继续补充案例。');
+  assert.equal(reviewed.reviewerUserId, 'admin-1');
+});
