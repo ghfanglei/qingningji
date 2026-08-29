@@ -1,4 +1,4 @@
-type Task = { id: string; organizationId: string; dueAt: string; allowLate: boolean; participantIds: string[] };
+type Task = { id: string; organizationId: string; managerId?: string; dueAt: string; allowLate: boolean; participantIds: string[] };
 type Submission = {
   id: string;
   taskId: string;
@@ -17,6 +17,13 @@ export function createTaskService(options: { now: () => string }) {
   const tasks = new Map<string, Task>();
   const submissionCounts = new Map<string, number>();
   const submissions = new Map<string, Submission>();
+  function managedSubmission(input: { submissionId: string; organizationId: string; managerId: string }) {
+    const submission = submissions.get(input.submissionId);
+    if (!submission) throw new Error('Submission not found.');
+    const task = tasks.get(submission.taskId);
+    if (!task || task.organizationId !== input.organizationId || task.managerId !== input.managerId) throw new Error('Submission is not in a managed task.');
+    return submission;
+  }
   return {
     publish(task: Task) { tasks.set(task.id, { ...task, participantIds: [...task.participantIds] }); return task; },
     submit(input: { taskId: string; memberProfileId: string; content: string; fileIds?: string[] }) {
@@ -45,6 +52,28 @@ export function createTaskService(options: { now: () => string }) {
       if (!Number.isFinite(input.score) || input.score < 0 || input.score > 100) throw new Error('Review score must be between 0 and 100.');
       submission.status = 'reviewed';
       submission.score = input.score;
+      submission.memberVisibleFeedback = input.memberVisibleFeedback;
+      return { ...submission, reviewerUserId: input.reviewerUserId };
+    },
+    listForManager(input: { organizationId: string; managerId: string }) {
+      return [...submissions.values()]
+        .filter(submission => {
+          const task = tasks.get(submission.taskId);
+          return task?.organizationId === input.organizationId && task.managerId === input.managerId;
+        })
+        .map(submission => ({ ...submission, fileIds: [...submission.fileIds] }));
+    },
+    reviewForManager(input: { submissionId: string; organizationId: string; managerId: string; score: number; memberVisibleFeedback: string; reviewerUserId: string }) {
+      const submission = managedSubmission(input);
+      if (!Number.isFinite(input.score) || input.score < 0 || input.score > 100) throw new Error('Review score must be between 0 and 100.');
+      submission.status = 'reviewed';
+      submission.score = input.score;
+      submission.memberVisibleFeedback = input.memberVisibleFeedback;
+      return { ...submission, reviewerUserId: input.reviewerUserId };
+    },
+    returnForReworkForManager(input: { submissionId: string; organizationId: string; managerId: string; memberVisibleFeedback: string; reviewerUserId: string }) {
+      const submission = managedSubmission(input);
+      submission.status = 'returned';
       submission.memberVisibleFeedback = input.memberVisibleFeedback;
       return { ...submission, reviewerUserId: input.reviewerUserId };
     },
