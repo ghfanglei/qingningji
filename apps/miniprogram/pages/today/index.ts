@@ -1,1 +1,1 @@
-Page({ data: { name: '同学', organizationName: '我的组织', pending: [] as Array<{ time: string; title: string; detail: string; action: string }> }, goProfile() { wx.navigateTo({ url: '/pages/profile/index' }); } });
+Page({ data: { name: '同学', organizationName: '我的组织', pending: [] as Array<{ time: string; title: string; detail: string; action: string }> }, goProfile() { wx.navigateTo({ url: '/pages/profile/index' }); }, goTasks() { wx.navigateTo({ url: '/pages/task-list/index' }); } });
