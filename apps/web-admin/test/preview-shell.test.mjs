@@ -216,7 +216,9 @@ test('member check-in preview shows personal attendance statistics, history, and
   assert.match(servedMemberCheckinPreview, /我的签到记录/);
   assert.match(servedMemberCheckinPreview, /我的任务/);
   assert.match(servedMemberCheckinPreview, /本周阅读反馈/);
-  assert.match(servedMemberCheckinPreview, /已提交，等待评分/);
+  assert.match(servedMemberCheckinPreview, /需要补充具体案例后重新提交/);
+  assert.match(servedMemberCheckinPreview, /修改后重新提交/);
+  assert.match(servedMemberCheckinPreview, /已评分 92 分/);
 });
 
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
