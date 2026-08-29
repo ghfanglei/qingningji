@@ -140,6 +140,8 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /function showTaskSubmissionModal\(/);
   assert.match(preview, /提交记录/);
   assert.match(preview, /录入评分/);
+  assert.match(preview, /退回修改/);
+  assert.match(preview, /请填写退回原因/);
   assert.match(preview, /taskSourceFilter/);
   assert.match(preview, /关联活动任务/);
   assert.match(preview, /独立任务/);

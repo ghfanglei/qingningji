@@ -339,7 +339,7 @@
         return;
       }
       const options = submissions.map(item => `<option value="${escapeMemberText(item.id)}">${escapeMemberText(item.memberName)} · ${escapeMemberText(item.status)}</option>`).join('');
-      modal.innerHTML = `<form class="dialog task-submission-dialog" id="taskSubmissionForm"><h2>${escapeMemberText(task.name)} · 提交记录</h2><label>成员提交<select id="taskSubmissionSelect">${options}</select></label><section class="submission-detail"><p id="taskSubmissionMeta"></p><p id="taskSubmissionText"></p><a id="taskSubmissionLink" target="_blank" rel="noreferrer" hidden>查看提交链接</a></section><label>录入评分<input id="taskSubmissionScore" type="number" min="-100" max="100" required/></label><label>评分说明<textarea id="taskSubmissionComment" maxlength="300" placeholder="可选：给成员的简短反馈"></textarea></label><div class="actions"><button type="button" class="primary secondary" id="closeTaskSubmissions">取消</button><button type="submit" class="primary">保存评分</button></div></form>`;
+      modal.innerHTML = `<form class="dialog task-submission-dialog" id="taskSubmissionForm"><h2>${escapeMemberText(task.name)} · 提交记录</h2><label>成员提交<select id="taskSubmissionSelect">${options}</select></label><section class="submission-detail"><p id="taskSubmissionMeta"></p><p id="taskSubmissionText"></p><a id="taskSubmissionLink" target="_blank" rel="noreferrer" hidden>查看提交链接</a></section><label>录入评分<input id="taskSubmissionScore" type="number" min="-100" max="100" required/></label><label>评分说明<textarea id="taskSubmissionComment" maxlength="300" placeholder="可选：给成员的简短反馈；退回时请填写修改原因"></textarea></label><div class="actions"><button type="button" class="primary secondary" id="closeTaskSubmissions">取消</button><button type="button" class="primary secondary" id="returnTaskSubmission">退回修改</button><button type="submit" class="primary">保存评分</button></div></form>`;
       modal.classList.add('show');
       const select = document.querySelector('#taskSubmissionSelect');
       const score = document.querySelector('#taskSubmissionScore');
@@ -357,6 +357,17 @@
       select.onchange = syncSubmission;
       syncSubmission();
       document.querySelector('#closeTaskSubmissions').onclick = () => modal.classList.remove('show');
+      document.querySelector('#returnTaskSubmission').onclick = () => {
+        const submission = submissions.find(item => item.id === select.value);
+        const reason = comment.value.trim();
+        if (!reason) return message('请填写退回原因');
+        submission.score = null;
+        submission.comment = reason;
+        submission.status = '需修改';
+        modal.classList.remove('show');
+        renderTaskWorkspace();
+        message('已退回成员修改');
+      };
       document.querySelector('#taskSubmissionForm').onsubmit = event => {
         event.preventDefault();
         const submission = submissions.find(item => item.id === select.value);
