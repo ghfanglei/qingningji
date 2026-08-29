@@ -11,6 +11,7 @@ const memberCheckinPreview = await readFile(new URL('../../miniprogram/checkin-p
 const miniprogramTaskSubmit = await readFile(new URL('../../miniprogram/pages/task-submit/index.wxml', import.meta.url), 'utf8').catch(() => '');
 const miniprogramTaskSubmitScript = await readFile(new URL('../../miniprogram/pages/task-submit/index.ts', import.meta.url), 'utf8').catch(() => '');
 const servedMemberCheckinPreview = await readFile(new URL('../checkin-preview.html', import.meta.url), 'utf8').catch(() => '');
+const memberTaskPreview = await readFile(new URL('../member-task-preview.html', import.meta.url), 'utf8').catch(() => '');
 
 test('unified management preview includes an account menu and a logout path', () => {
   assert.match(preview, /profileButton/);
@@ -219,6 +220,16 @@ test('member check-in preview shows personal attendance statistics, history, and
   assert.match(servedMemberCheckinPreview, /需要补充具体案例后重新提交/);
   assert.match(servedMemberCheckinPreview, /修改后重新提交/);
   assert.match(servedMemberCheckinPreview, /已评分 92 分/);
+});
+
+test('member web task center supports personal submission, feedback, and resubmission', () => {
+  assert.match(memberTaskPreview, /我的任务/);
+  assert.match(memberTaskPreview, /只显示你的任务和提交记录/);
+  assert.match(memberTaskPreview, /提交任务/);
+  assert.match(memberTaskPreview, /上传附件/);
+  assert.match(memberTaskPreview, /管理员反馈/);
+  assert.match(memberTaskPreview, /修改后重新提交/);
+  assert.match(memberTaskPreview, /已评分 92 分/);
 });
 
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
