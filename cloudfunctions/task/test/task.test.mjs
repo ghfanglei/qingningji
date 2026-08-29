@@ -40,3 +40,14 @@ test('records an administrator score and feedback that the member can see', () =
   assert.equal(reviewed.memberVisibleFeedback, '观点清晰，可继续补充案例。');
   assert.equal(reviewed.reviewerUserId, 'admin-1');
 });
+
+test('rejects an out-of-range task review score', () => {
+  const service = createTaskService({ now: () => '2026-09-01T08:00:00Z' });
+  service.publish({ id: 'task-1', organizationId: 'org-1', dueAt: '2026-09-01T09:00:00Z', allowLate: false, participantIds: ['member-1'] });
+  const submission = service.submit({ taskId: 'task-1', memberProfileId: 'member-1', content: '阅读反馈' });
+
+  assert.throws(
+    () => service.review({ submissionId: submission.id, score: 101, memberVisibleFeedback: '评语', reviewerUserId: 'admin-1' }),
+    /between 0 and 100/i,
+  );
+});

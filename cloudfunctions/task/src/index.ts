@@ -41,6 +41,7 @@ export function createTaskService(options: { now: () => string }) {
     review(input: { submissionId: string; score: number; memberVisibleFeedback: string; reviewerUserId: string }) {
       const submission = submissions.get(input.submissionId);
       if (!submission) throw new Error('Submission not found.');
+      if (!Number.isFinite(input.score) || input.score < 0 || input.score > 100) throw new Error('Review score must be between 0 and 100.');
       submission.status = 'reviewed';
       submission.score = input.score;
       submission.memberVisibleFeedback = input.memberVisibleFeedback;
