@@ -8,6 +8,7 @@ type Submission = {
   late: boolean;
   submittedAt: string;
   status: string;
+  fileIds: string[];
   score?: number;
   memberVisibleFeedback?: string;
 };
@@ -18,7 +19,7 @@ export function createTaskService(options: { now: () => string }) {
   const submissions = new Map<string, Submission>();
   return {
     publish(task: Task) { tasks.set(task.id, { ...task, participantIds: [...task.participantIds] }); return task; },
-    submit(input: { taskId: string; memberProfileId: string; content: string }) {
+    submit(input: { taskId: string; memberProfileId: string; content: string; fileIds?: string[] }) {
       const task = tasks.get(input.taskId);
       if (!task) throw new Error('Task not found.');
       if (!task.participantIds.includes(input.memberProfileId)) throw new Error('Member is not in the task participant snapshot.');
@@ -27,7 +28,7 @@ export function createTaskService(options: { now: () => string }) {
       const key = `${task.id}:${input.memberProfileId}`;
       const version = (submissionCounts.get(key) ?? 0) + 1;
       submissionCounts.set(key, version);
-      const submission = { id: `submission-${task.id}-${input.memberProfileId}-${version}`, ...input, version, late, submittedAt: options.now(), status: late ? 'late' : 'submitted' };
+      const submission = { id: `submission-${task.id}-${input.memberProfileId}-${version}`, ...input, fileIds: [...(input.fileIds ?? [])], version, late, submittedAt: options.now(), status: late ? 'late' : 'submitted' };
       submissions.set(submission.id, submission);
       return submission;
     },
@@ -46,6 +47,25 @@ export function createTaskService(options: { now: () => string }) {
       submission.score = input.score;
       submission.memberVisibleFeedback = input.memberVisibleFeedback;
       return { ...submission, reviewerUserId: input.reviewerUserId };
+    },
+    listForMember(input: { memberProfileId: string }) {
+      const latestByTask = new Map<string, Submission>();
+      submissions.forEach(submission => {
+        if (submission.memberProfileId !== input.memberProfileId) return;
+        const current = latestByTask.get(submission.taskId);
+        if (!current || submission.version > current.version) latestByTask.set(submission.taskId, submission);
+      });
+      return [...latestByTask.values()].map(submission => ({
+        taskId: submission.taskId,
+        submissionId: submission.id,
+        content: submission.content,
+        fileIds: [...submission.fileIds],
+        version: submission.version,
+        status: submission.status,
+        score: submission.score,
+        memberVisibleFeedback: submission.memberVisibleFeedback,
+        late: submission.late,
+      }));
     },
   };
 }

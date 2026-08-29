@@ -51,3 +51,16 @@ test('rejects an out-of-range task review score', () => {
     /between 0 and 100/i,
   );
 });
+
+test('shows a member only their latest submission status, feedback, score, and attachments', () => {
+  const service = createTaskService({ now: () => '2026-09-01T08:00:00Z' });
+  service.publish({ id: 'task-1', organizationId: 'org-1', dueAt: '2026-09-01T09:00:00Z', allowLate: false, participantIds: ['member-1', 'member-2'] });
+  const first = service.submit({ taskId: 'task-1', memberProfileId: 'member-1', content: '初稿', fileIds: ['cloud://draft.pdf'] });
+  service.returnForRework({ submissionId: first.id, memberVisibleFeedback: '请补充案例', reviewerUserId: 'admin-1' });
+  const latest = service.submit({ taskId: 'task-1', memberProfileId: 'member-1', content: '修改稿', fileIds: ['cloud://final.pdf'] });
+  service.review({ submissionId: latest.id, score: 92, memberVisibleFeedback: '结构清晰', reviewerUserId: 'admin-1' });
+
+  assert.deepEqual(service.listForMember({ memberProfileId: 'member-1' }), [{
+    taskId: 'task-1', submissionId: latest.id, content: '修改稿', fileIds: ['cloud://final.pdf'], version: 2, status: 'reviewed', score: 92, memberVisibleFeedback: '结构清晰', late: false,
+  }]);
+});
