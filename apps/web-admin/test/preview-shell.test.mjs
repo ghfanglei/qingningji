@@ -8,6 +8,7 @@ const loginPreview = await readFile(new URL('../login-preview.html', import.meta
 const attendanceBoardPreview = await readFile(new URL('../attendance-board-preview.html', import.meta.url), 'utf8').catch(() => '');
 const interactionBoardPreview = await readFile(new URL('../interaction-board-preview.html', import.meta.url), 'utf8').catch(() => '');
 const memberCheckinPreview = await readFile(new URL('../../miniprogram/checkin-preview.html', import.meta.url), 'utf8').catch(() => '');
+const miniprogramTaskSubmit = await readFile(new URL('../../miniprogram/pages/task-submit/index.wxml', import.meta.url), 'utf8').catch(() => '');
 const servedMemberCheckinPreview = await readFile(new URL('../checkin-preview.html', import.meta.url), 'utf8').catch(() => '');
 
 test('unified management preview includes an account menu and a logout path', () => {
@@ -112,6 +113,11 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /仅独立任务需要选择目标群组/);
   assert.match(preview, /taskAudienceSummary/);
   assert.match(preview, /name="content"/);
+  assert.match(preview, /允许提交的文件类型/);
+  assert.match(preview, /单个文件最大大小（MB）/);
+  assert.match(preview, /文件要求：/);
+  assert.match(preview, /任务与规则/);
+  assert.match(preview, /状态与进度/);
   assert.match(preview, /name="startAt"/);
   assert.match(preview, /name="deadlineAt"/);
   assert.match(preview, /关联活动后，任务时间以活动结束为准/);
@@ -142,6 +148,7 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /function deviceNameForActivity\(/);
   assert.match(preview, /设备：/);
   assert.match(preview, /本演示不连接设备/);
+  assert.match(miniprogramTaskSubmit, /支持 PDF、Word 文件；单个文件不超过 20MB。/);
   assert.match(preview, /参与范围/);
   assert.match(preview, /自由参与/);
   assert.match(preview, /name="audienceType"/);
