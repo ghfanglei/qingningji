@@ -150,6 +150,9 @@
     const taskDemo = [
       { id:'task-1', name:'本周阅读反馈', content:'完成本周指定材料阅读，并写下三条核心观点。', group:'2026 秋季成员', activityId:'activity-1', scheduleMode:'activity-end', startAt:'', deadlineAt:'', onTimeScore:100, graceDays:3, graceScore:80, incompleteScore:0, time:'随活动结束', status:'已发布' },
     ];
+    const taskSubmissionDemo = [
+      { id:'task-submission-1', taskId:'task-1', memberName:'林青', memberNo:'20260001', submittedAt:'2026-08-29 20:16', text:'我认为本周阅读中的核心观点是目标清晰、拆分行动和及时复盘。', link:'', status:'待评分', score:null, comment:'' },
+    ];
     const taskWorkspaceState = { source:'all' };
     const attendanceRequestDemo = [
       { id:'attendance-request-1', memberName:'林青', type:'请假申请', activity:'每周主题活动', reason:'身体不适，申请本节课请假。', proofName:'医疗证明截图.png', requestedAt:'今天 08:06', status:'pending' },
@@ -304,11 +307,12 @@
       const container = document.querySelector('#taskWorkspace');
       if (!container) return;
       const visibleTasks = taskDemo.filter(item => taskWorkspaceState.source === 'all' || (taskWorkspaceState.source === 'linked' ? item.activityId : !item.activityId));
-      const rows = visibleTasks.map(item => { const activity = activityDemo.find(candidate => candidate.id === item.activityId); const source = activity ? `关联活动：${activity.name}` : '独立任务'; const scoreSummary = item.scheduleMode === 'activity-end' ? `活动结束 ${item.onTimeScore ?? '—'} 分 · 宽限 ${item.graceDays ?? '—'} 天 ${item.graceScore ?? '—'} 分 · 未完成 ${item.incompleteScore ?? '—'} 分` : `按时 ${item.onTimeScore ?? '—'} 分 · 宽限 ${item.graceDays ?? '—'} 天 ${item.graceScore ?? '—'} 分 · 未完成 ${item.incompleteScore ?? '—'} 分`; const deadline = item.scheduleMode === 'activity-end' ? '随活动结束' : (item.deadlineAt ? item.deadlineAt.replace('T', ' ') : item.time); return `<div class="row task-row"><span><b>${escapeMemberText(item.name)}</b><small>${escapeMemberText(item.group)} · ${escapeMemberText(source)}<br/>${escapeMemberText(scoreSummary)}</small></span><span>${escapeMemberText(deadline)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span><span class="task-actions"><button type="button" data-task-action="edit" data-task-id="${escapeMemberText(item.id)}">编辑</button><button type="button" data-task-action="delete" data-task-id="${escapeMemberText(item.id)}">删除</button></span></div>`; }).join('') || '<div class="row"><span>没有符合条件的任务</span><span>—</span><span>—</span></div>';
+      const rows = visibleTasks.map(item => { const activity = activityDemo.find(candidate => candidate.id === item.activityId); const source = activity ? `关联活动：${activity.name}` : '独立任务'; const scoreSummary = item.scheduleMode === 'activity-end' ? `活动结束 ${item.onTimeScore ?? '—'} 分 · 宽限 ${item.graceDays ?? '—'} 天 ${item.graceScore ?? '—'} 分 · 未完成 ${item.incompleteScore ?? '—'} 分` : `按时 ${item.onTimeScore ?? '—'} 分 · 宽限 ${item.graceDays ?? '—'} 天 ${item.graceScore ?? '—'} 分 · 未完成 ${item.incompleteScore ?? '—'} 分`; const deadline = item.scheduleMode === 'activity-end' ? '随活动结束' : (item.deadlineAt ? item.deadlineAt.replace('T', ' ') : item.time); const submissions = taskSubmissionDemo.filter(submission => submission.taskId === item.id); const pendingScores = submissions.filter(submission => submission.status === '待评分').length; const submissionSummary = `${submissions.length} 人已提交${pendingScores ? ` · ${pendingScores} 待评分` : ''}`; return `<div class="row task-row"><span><b>${escapeMemberText(item.name)}</b><small>${escapeMemberText(item.group)} · ${escapeMemberText(source)}<br/>${escapeMemberText(scoreSummary)}<br/>${escapeMemberText(submissionSummary)}</small></span><span>${escapeMemberText(deadline)}</span><span><i class="tag">${escapeMemberText(item.status)}</i></span><span class="task-actions"><button type="button" data-task-action="submissions" data-task-id="${escapeMemberText(item.id)}">查看提交</button><button type="button" data-task-action="edit" data-task-id="${escapeMemberText(item.id)}">编辑</button><button type="button" data-task-action="delete" data-task-id="${escapeMemberText(item.id)}">删除</button></span></div>`; }).join('') || '<div class="row"><span>没有符合条件的任务</span><span>—</span><span>—</span></div>';
       container.innerHTML = `<div class="notice">任务可关联活动，也可独立发布；成员端会显示任务来源与截止时间。</div><label class="task-source-filter">显示范围<select id="taskSourceFilter"><option value="all">全部任务</option><option value="linked">关联活动任务</option><option value="independent">独立任务</option></select></label><div class="table"><div class="row head task-row"><span>任务</span><span>截止时间</span><span>状态</span><span>操作</span></div>${rows}</div>`;
       document.querySelector('#taskSourceFilter').value = taskWorkspaceState.source;
       document.querySelector('#taskSourceFilter').onchange = event => { taskWorkspaceState.source = event.target.value; renderTaskWorkspace(); };
       document.querySelectorAll('[data-task-action]').forEach(button => button.onclick = () => {
+        if (button.dataset.taskAction === 'submissions') showTaskSubmissionModal(button.dataset.taskId);
         if (button.dataset.taskAction === 'edit') showWorkItemModal('task', button.dataset.taskId);
         if (button.dataset.taskAction === 'delete') deleteTask(button.dataset.taskId);
       });
@@ -323,6 +327,48 @@
       renderTaskWorkspace();
       renderDashboardWorkspace();
       message('任务已删除');
+    }
+    function showTaskSubmissionModal(taskId) {
+      const task = taskDemo.find(item => item.id === taskId);
+      const submissions = taskSubmissionDemo.filter(item => item.taskId === taskId);
+      if (!task) return;
+      if (!submissions.length) {
+        modal.innerHTML = `<section class="dialog"><h2>提交记录</h2><p class="review-intro">${escapeMemberText(task.name)} 暂无成员提交。</p><div class="actions"><button type="button" class="primary" id="closeTaskSubmissions">关闭</button></div></section>`;
+        modal.classList.add('show');
+        document.querySelector('#closeTaskSubmissions').onclick = () => modal.classList.remove('show');
+        return;
+      }
+      const options = submissions.map(item => `<option value="${escapeMemberText(item.id)}">${escapeMemberText(item.memberName)} · ${escapeMemberText(item.status)}</option>`).join('');
+      modal.innerHTML = `<form class="dialog task-submission-dialog" id="taskSubmissionForm"><h2>${escapeMemberText(task.name)} · 提交记录</h2><label>成员提交<select id="taskSubmissionSelect">${options}</select></label><section class="submission-detail"><p id="taskSubmissionMeta"></p><p id="taskSubmissionText"></p><a id="taskSubmissionLink" target="_blank" rel="noreferrer" hidden>查看提交链接</a></section><label>录入评分<input id="taskSubmissionScore" type="number" min="-100" max="100" required/></label><label>评分说明<textarea id="taskSubmissionComment" maxlength="300" placeholder="可选：给成员的简短反馈"></textarea></label><div class="actions"><button type="button" class="primary secondary" id="closeTaskSubmissions">取消</button><button type="submit" class="primary">保存评分</button></div></form>`;
+      modal.classList.add('show');
+      const select = document.querySelector('#taskSubmissionSelect');
+      const score = document.querySelector('#taskSubmissionScore');
+      const comment = document.querySelector('#taskSubmissionComment');
+      const syncSubmission = () => {
+        const submission = submissions.find(item => item.id === select.value);
+        document.querySelector('#taskSubmissionMeta').textContent = `${submission.memberNo} · ${submission.submittedAt} · ${submission.status}`;
+        document.querySelector('#taskSubmissionText').textContent = submission.text || '成员未填写文字说明。';
+        const link = document.querySelector('#taskSubmissionLink');
+        link.hidden = !submission.link;
+        link.href = submission.link || '#';
+        score.value = submission.score ?? '';
+        comment.value = submission.comment || '';
+      };
+      select.onchange = syncSubmission;
+      syncSubmission();
+      document.querySelector('#closeTaskSubmissions').onclick = () => modal.classList.remove('show');
+      document.querySelector('#taskSubmissionForm').onsubmit = event => {
+        event.preventDefault();
+        const submission = submissions.find(item => item.id === select.value);
+        const value = Number(score.value);
+        if (!Number.isFinite(value)) return message('请填写有效评分');
+        submission.score = value;
+        submission.comment = comment.value.trim();
+        submission.status = '已评分';
+        modal.classList.remove('show');
+        renderTaskWorkspace();
+        message('评分已保存');
+      };
     }
     function showWorkItemModal(kind, itemId = '', presetActivityId = '') {
       const isActivity = kind === 'activity';
@@ -612,6 +658,7 @@
         ['[data-activity-action="edit"]', '修改活动计划、排期或签到规则'],
         ['[data-activity-action="delete"]', '删除活动计划，此操作不可恢复'],
         ['[data-task-action="edit"]', '修改任务内容、时间或评分规则'],
+        ['[data-task-action="submissions"]', '查看成员提交内容并录入评分'],
         ['[data-task-action="delete"]', '删除任务，此操作不可恢复'],
         ['[data-device-authorize]', '为设备分配或调整可使用的管理员'],
         ['#rosterPreview', '检查 Excel 名册中的新增成员和群组'],

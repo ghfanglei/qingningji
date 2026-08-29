@@ -128,6 +128,11 @@ test('activity and task modules create local demo records and render their own l
   assert.match(preview, /data-task-action="delete"/);
   assert.match(preview, /function deleteTask\(/);
   assert.match(preview, /确认删除任务/);
+  assert.match(preview, /taskSubmissionDemo/);
+  assert.match(preview, /data-task-action="submissions"/);
+  assert.match(preview, /function showTaskSubmissionModal\(/);
+  assert.match(preview, /提交记录/);
+  assert.match(preview, /录入评分/);
   assert.match(preview, /taskSourceFilter/);
   assert.match(preview, /关联活动任务/);
   assert.match(preview, /独立任务/);
