@@ -8,8 +8,15 @@
   </style>
 </head>
 <body>
-  <main class="shell"><header class="bar"><div class="brand"><i class="brand-mark">●</i><span>青柠集</span></div><div class="account"><i class="avatar">林</i><span>林青 · 成员</span></div></header><section class="main"><header class="hero"><div><span class="eyebrow">成员任务中心</span><h1>我的任务</h1></div><p>只显示你的任务和提交记录。电脑上完成文档后，也可以直接在这里提交或修改。</p></header><section class="notice"><span><strong>本周待处理 1 项</strong>　阅读反馈需要补充案例后重新提交。</span><button class="task-action" id="openReturned">查看需修改任务</button></section><section class="tasks" id="tasks"></section></section></main><div class="modal" id="modal"></div><div class="toast" id="toast"></div>
+  <main class="shell"><header class="bar"><div class="brand"><i class="brand-mark">●</i><span>青柠集</span></div><div class="account"><i class="avatar" id="memberAvatar">林</i><span id="memberIdentity">林青 · 成员</span></div></header><section class="main"><header class="hero"><div><span class="eyebrow">成员任务中心</span><h1>我的任务</h1></div><p>只显示你的任务和提交记录。电脑上完成文档后，也可以直接在这里提交或修改。</p></header><section class="notice"><span><strong>本周待处理 1 项</strong>　阅读反馈需要补充案例后重新提交。</span><button class="task-action" id="openReturned">查看需修改任务</button></section><section class="tasks" id="tasks"></section></section></main><div class="modal" id="modal"></div><div class="toast" id="toast"></div>
   <script>
+    const memberSessionRaw = sessionStorage.getItem('qingning-member-session');
+    if (!memberSessionRaw) location.replace('login-preview.html?next=member-task-preview.html');
+    const memberSession = memberSessionRaw ? JSON.parse(memberSessionRaw) : null;
+    if (memberSession) {
+      document.querySelector('#memberAvatar').textContent = memberSession.displayName.slice(0, 1);
+      document.querySelector('#memberIdentity').textContent = `${memberSession.displayName} · 成员`;
+    }
     const tasks=[{id:'task-1',name:'本周阅读反馈',meta:'关联：每周主题活动 · 第 1 次提交',dueAt:'2026-09-05 23:00',fileRule:'PDF、Word · 单个 20MB 以内',status:'returned',statusText:'需修改',feedback:'管理员反馈：需要补充具体案例后重新提交。',score:null},{id:'task-2',name:'课程小结',meta:'独立任务 · 第 1 次提交',dueAt:'2026-09-07 18:00',fileRule:'PDF、Word、图片 · 单个 20MB 以内',status:'reviewed',statusText:'已评分 92 分',feedback:'管理员反馈：结构清晰，继续保持。',score:92}];
     const list=document.querySelector('#tasks'),modal=document.querySelector('#modal'),toast=document.querySelector('#toast');
     const say=text=>{toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2200)};

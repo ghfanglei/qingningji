@@ -22,8 +22,15 @@ test('unified management preview includes an account menu and a logout path', ()
 
 test('login preview separates administrator and member web entrances', () => {
   assert.match(loginPreview, /管理者进入管理中心/);
-  assert.match(loginPreview, /成员进入任务中心/);
+  assert.match(loginPreview, /成员登录并进入任务中心/);
   assert.match(loginPreview, /member-task-preview\.html/);
+});
+
+test('member task center requires a member login session before showing personal work', () => {
+  assert.match(loginPreview, /id="memberLogin"/);
+  assert.match(loginPreview, /sessionStorage\.setItem\('qingning-member-session'/);
+  assert.match(memberTaskPreview, /sessionStorage\.getItem\('qingning-member-session'\)/);
+  assert.match(memberTaskPreview, /login-preview\.html\?next=member-task-preview\.html/);
 });
 
 test('preview gives every page a consistent content gap and keeps navigation usable on phones', () => {
