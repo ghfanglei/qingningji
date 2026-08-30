@@ -269,6 +269,13 @@ test('member navigation switches to attendance history and profile content', () 
   assert.match(memberTaskPreview, /绑定成员编号/);
 });
 
+test('member profile change request records a reason for administrator review', () => {
+  assert.match(memberTaskPreview, /id="requestProfileChange"/);
+  assert.match(memberTaskPreview, /profileChangeForm/);
+  assert.match(memberTaskPreview, /修改说明/);
+  assert.match(memberTaskPreview, /待管理员审核/);
+});
+
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
   assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
   assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);
