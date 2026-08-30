@@ -170,7 +170,7 @@
       const nextActivity = activityDemo[0];
       const publishedTasks = taskDemo.filter(item => item.status === '已发布').length;
       const plannedOccurrences = activityDemo.reduce((total, item) => total + (item.occurrenceCount || 1), 0);
-      const pendingReviewCount = attendanceRequestDemo.filter(request => request.status === 'pending').length;
+      const pendingReviewCount = attendanceRequestDemo.filter(request => request.status === 'pending').length + memberReviewDemo.filter(request => request.status === 'pending').length;
       container.innerHTML = `<div class="notice">从活动计划开始，签到、点名和任务会在合适的时间出现。</div><div class="grid"><article class="card"><small>待准备活动</small><strong>${plannedOccurrences} 次</strong><p>${nextActivity ? `${escapeMemberText(nextActivity.name)} · ${escapeMemberText(nextActivity.time)}` : '还没有活动计划。'}</p></article><article class="card"><small>待处理</small><strong>${pendingReviewCount} 项审核</strong><p>${pendingReviewCount ? '请假、补签等申请需要你确认。' : '暂时没有需要处理的申请。'}</p><button type="button" class="review-button dashboard-review" id="attendanceReviewButton">查看待审核</button></article><article class="card"><small>已发布任务</small><strong>${publishedTasks} 项</strong><p>${publishedTasks ? '成员端将看到自己需要完成的内容。' : '暂时没有已发布任务。'}</p></article></div>`;
       document.querySelector('#attendanceReviewButton').onclick = showAttendanceReviewModal;
       applyOperationHints(container);

@@ -310,6 +310,10 @@ test('dashboard summarizes local activities and tasks instead of a fixed empty s
   assert.match(preview, /已发布任务/);
 });
 
+test('dashboard includes member profile requests in the pending review count', () => {
+  assert.match(preview, /attendanceRequestDemo\.filter\(request => request\.status === 'pending'\)\.length \+ memberReviewDemo\.filter\(request => request\.status === 'pending'\)\.length/);
+});
+
 test('workbench lets administrators review leave requests with proof and a decision', () => {
   assert.match(preview, /const attendanceRequestDemo = \[/);
   assert.match(preview, /id="attendanceReviewButton"/);
