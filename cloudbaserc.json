@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "envId": "cloud1-d9gk91ogm6d9095ed",
+  "functionRoot": "cloudfunctions",
+  "functions": [
+    {
+      "name": "task",
+      "timeout": 20,
+      "memorySize": 256,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "description": "青柠集任务提交与审核"
+    }
+  ]
+}
