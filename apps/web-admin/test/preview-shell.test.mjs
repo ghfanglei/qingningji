@@ -295,6 +295,11 @@ test('member can request a WeChat account rebind with a reason and optional proo
   assert.match(memberTaskPreview, /accept="image\/\*"/);
 });
 
+test('member profile identifies the latest request type and next step', () => {
+  assert.match(memberTaskPreview, /profile-review-type/);
+  assert.match(memberTaskPreview, /更换微信绑定申请通过后，请使用新微信重新登录完成认领/);
+});
+
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
   assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
   assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);
