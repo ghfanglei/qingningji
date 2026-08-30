@@ -300,6 +300,12 @@ test('member profile identifies the latest request type and next step', () => {
   assert.match(memberTaskPreview, /更换微信绑定申请通过后，请使用新微信重新登录完成认领/);
 });
 
+test('member profile uses the shared typography scale for labels and values', () => {
+  assert.match(memberTaskPreview, /id="member-typography"/);
+  assert.match(memberTaskPreview, /\.profile-card h2\{font-size:var\(--font-section\)/);
+  assert.match(memberTaskPreview, /\.profile-grid dd\{font-size:var\(--font-control\)/);
+});
+
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
   assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
   assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);
