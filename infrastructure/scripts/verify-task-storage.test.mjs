@@ -13,3 +13,9 @@ test('declares persistent task submission storage and query indexes', () => {
   assert.ok(indexes.some((index) => index.collection === 'taskSubmissions' && index.keys.organizationId === 1 && index.keys.managerId === 1 && index.keys.submittedAt === -1));
   assert.ok(indexes.some((index) => index.collection === 'taskSubmissions' && index.keys.taskId === 1 && index.keys.memberProfileId === 1 && index.keys.version === 1 && index.unique === true));
 });
+
+test('isolates claimed member identities by administrator workspace', () => {
+  assert.ok(indexes.some((index) => index.collection === 'users' && index.keys.openId === 1 && index.unique === true));
+  assert.ok(indexes.some((index) => index.collection === 'memberProfiles' && index.keys.organizationId === 1 && index.keys.managerId === 1 && index.keys.memberNo === 1 && index.unique === true));
+  assert.ok(indexes.some((index) => index.collection === 'memberProfiles' && index.keys.userId === 1 && index.keys.organizationId === 1 && index.keys.managerId === 1));
+});

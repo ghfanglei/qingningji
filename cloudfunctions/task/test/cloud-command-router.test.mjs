@@ -26,3 +26,20 @@ test('routes managers only after trusted context resolution', () => {
 
   assert.deepEqual(router.handle({ openId: 'wx-openid-admin', command: 'task.submissions', input: {} }), { ok: 'manager', userId: 'admin-1' });
 });
+
+test('awaits CloudBase context resolution with a verified workspace selection', async () => {
+  const selections = [];
+  const router = createTaskCloudCommandRouter({
+    resolveContext: async (openId, selection) => {
+      selections.push({ openId, selection });
+      return { kind: 'member', userId: 'member-user', organizationId: selection.organizationId, memberProfileId: 'member-a', grants: [] };
+    },
+    memberHandler: { handle: request => ({ ok: 'member', profile: request.context.memberProfileId }) },
+    managerHandler: { handle: () => ({ ok: 'manager' }) },
+  });
+
+  const result = await router.handle({ openId: 'member-open-id', organizationId: 'org-1', managerId: 'manager-a', command: 'task.mine' });
+
+  assert.deepEqual(result, { ok: 'member', profile: 'member-a' });
+  assert.deepEqual(selections, [{ openId: 'member-open-id', selection: { organizationId: 'org-1', managerId: 'manager-a' } }]);
+});

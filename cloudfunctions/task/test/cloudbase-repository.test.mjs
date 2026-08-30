@@ -2,57 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createCloudBaseTaskRepository } from '../src/cloudbase-repository.ts';
-
-function clone(value) {
-  return value === undefined ? undefined : structuredClone(value);
-}
-
-function createMemoryCloudDatabase() {
-  const collections = new Map();
-  const records = (name) => {
-    if (!collections.has(name)) collections.set(name, new Map());
-    return collections.get(name);
-  };
-
-  function query(name, filters = {}, offset = 0, pageSize = Infinity) {
-    return {
-      where(nextFilters) { return query(name, { ...filters, ...nextFilters }, offset, pageSize); },
-      skip(nextOffset) { return query(name, filters, nextOffset, pageSize); },
-      limit(nextPageSize) { return query(name, filters, offset, nextPageSize); },
-      async get() {
-        const data = [...records(name).values()]
-          .filter((item) => Object.entries(filters).every(([key, value]) => item[key] === value))
-          .slice(offset, offset + pageSize)
-          .map(clone);
-        return { data };
-      },
-    };
-  }
-
-  function collection(name) {
-    return {
-      where(filters) { return query(name, filters); },
-      doc(id) {
-        return {
-          async set({ data }) { records(name).set(id, { ...clone(data), _id: id }); return { stats: { created: 1, updated: 0 } }; },
-          async update({ data }) {
-            const current = records(name).get(id);
-            if (!current) return { stats: { updated: 0 } };
-            records(name).set(id, { ...current, ...clone(data), _id: id });
-            return { stats: { updated: 1 } };
-          },
-          async remove() { return { stats: { removed: records(name).delete(id) ? 1 : 0 } }; },
-        };
-      },
-    };
-  }
-
-  const database = {
-    collection,
-    async runTransaction(callback) { return callback({ collection }); },
-  };
-  return database;
-}
+import { createMemoryCloudDatabase } from './support/memory-cloud-database.mjs';
 
 function task(overrides = {}) {
   return {
