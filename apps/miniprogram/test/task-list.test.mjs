@@ -15,6 +15,9 @@ test('member task list loads personal task status and links returned work back t
   assert.match(script, /需修改/);
   assert.match(script, /已评分/);
   assert.match(view, /修改后重新提交/);
+  assert.match(view, /item\.name/);
+  assert.match(view, /item\.dueAt/);
+  assert.match(view, /item\.fileTypes/);
   assert.match(script, /pages\/task-submit\/index\?taskId=/);
   assert.match(todayView, /我的任务/);
   assert.match(todayScript, /pages\/task-list\/index/);
