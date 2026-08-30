@@ -1,0 +1,81 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createInMemoryTaskRepository = createInMemoryTaskRepository;
+function cloneTask(task) {
+    return { ...task, participantIds: [...task.participantIds] };
+}
+function cloneSubmission(submission) {
+    return { ...submission, fileIds: [...submission.fileIds] };
+}
+function createInMemoryTaskRepository() {
+    const tasks = new Map();
+    const submissions = new Map();
+    const submissionVersions = new Map();
+    return {
+        async saveTask(task) {
+            tasks.set(task.id, cloneTask(task));
+            return cloneTask(task);
+        },
+        async getTask(taskId) {
+            const task = tasks.get(taskId);
+            return task ? cloneTask(task) : undefined;
+        },
+        async listTasksForMember(memberProfileId) {
+            return [...tasks.values()]
+                .filter((task) => task.participantIds.includes(memberProfileId))
+                .map(cloneTask);
+        },
+        async createSubmissionVersion(input) {
+            const task = tasks.get(input.taskId);
+            if (!task)
+                throw new Error('Task not found.');
+            const versionKey = `${input.taskId}:${input.memberProfileId}`;
+            const version = (submissionVersions.get(versionKey) ?? 0) + 1;
+            submissionVersions.set(versionKey, version);
+            const submission = {
+                id: `submission-${input.taskId}-${input.memberProfileId}-${version}`,
+                taskId: input.taskId,
+                organizationId: task.organizationId,
+                managerId: task.managerId,
+                memberProfileId: input.memberProfileId,
+                content: input.content,
+                ...(input.link ? { link: input.link } : {}),
+                fileIds: [...input.fileIds],
+                version,
+                late: input.late,
+                submittedAt: input.submittedAt,
+                status: input.status,
+            };
+            submissions.set(submission.id, submission);
+            return cloneSubmission(submission);
+        },
+        async getSubmission(submissionId) {
+            const submission = submissions.get(submissionId);
+            return submission ? cloneSubmission(submission) : undefined;
+        },
+        async listSubmissionsForMember(memberProfileId) {
+            return [...submissions.values()]
+                .filter((submission) => submission.memberProfileId === memberProfileId)
+                .map(cloneSubmission);
+        },
+        async listSubmissionsForManager(scope) {
+            return [...submissions.values()]
+                .filter((submission) => submission.organizationId === scope.organizationId && submission.managerId === scope.managerId)
+                .map(cloneSubmission);
+        },
+        async updateSubmission(input) {
+            const submission = submissions.get(input.submissionId);
+            if (!submission || submission.organizationId !== input.organizationId || submission.managerId !== input.managerId)
+                return undefined;
+            submission.status = input.status;
+            submission.memberVisibleFeedback = input.memberVisibleFeedback;
+            submission.reviewerUserId = input.reviewerUserId;
+            submission.reviewedAt = input.reviewedAt;
+            if (input.score === undefined)
+                delete submission.score;
+            else
+                submission.score = input.score;
+            return cloneSubmission(submission);
+        },
+    };
+}

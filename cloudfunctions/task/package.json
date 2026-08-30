@@ -1,0 +1,16 @@
+{
+  "name": "@qingning/cloudfunction-task",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.cloudfunction.json"
+  },
+  "dependencies": {
+    "wx-server-sdk": "3.0.1"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}
