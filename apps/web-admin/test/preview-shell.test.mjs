@@ -37,6 +37,13 @@ test('member task center requires a member login session before showing personal
   assert.match(memberTaskPreview, /login-preview\.html\?next=member-task-preview\.html/);
 });
 
+test('member workspace uses the shared brand logo and can sign out to login', () => {
+  assert.match(memberTaskPreview, /src="public\/assets\/logo-qingningji-v1\.png"/);
+  assert.match(memberTaskPreview, /id="memberSignOut"/);
+  assert.match(memberTaskPreview, /sessionStorage\.removeItem\('qingning-member-session'\)/);
+  assert.match(memberTaskPreview, /location\.href='login-preview\.html'/);
+});
+
 test('preview gives every page a consistent content gap and keeps navigation usable on phones', () => {
   assert.match(preview, /\.top\{[^}]*margin-bottom:32px/);
   assert.match(preview, /qingning-design-system/);
