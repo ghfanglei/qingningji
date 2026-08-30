@@ -19,13 +19,17 @@
       <div class="hero"><h1>让每一次投入，<br/>都有回响。</h1><p>把日常的管理与协作，留得更清楚、更轻松。</p></div>
       <div class="foot">© 2026 青柠集 · 长沙飞来石信息科技有限责任公司<br/><a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">湘ICP备2025149219号-2</a></div>
     </section>
-    <section class="login"><h2>登录</h2><p>请使用微信扫码登录。正式版会按你的授权自动进入对应工作区；演示版可选择身份查看页面。</p><div class="qr"></div><div class="entry-actions"><button class="primary" onclick="location.href='preview-v2.html'">管理者进入管理中心</button><button class="secondary" id="memberLogin" title="以演示成员身份登录后查看个人任务">成员登录并进入任务中心</button></div><div class="tip">演示版不调用微信登录，也不会读取你的微信信息。</div></section>
+    <section class="login"><h2>登录</h2><p>请使用微信扫码登录。系统会根据你的权限自动进入管理中心或成员工作区。</p><div class="qr"></div><div class="entry-actions"><button class="primary" id="signIn" title="扫码完成后，将按权限自动进入对应工作区">微信扫码登录</button></div><div class="tip">演示版默认以成员身份模拟登录，不会读取你的微信信息。</div></section>
   </main>
   <script>
-    document.querySelector('#memberLogin').addEventListener('click', () => {
-      sessionStorage.setItem('qingning-member-session', JSON.stringify({ memberProfileId: 'demo-member-linqing', displayName: '林青', role: 'member' }));
-      const next = new URLSearchParams(location.search).get('next');
-      location.href = next === 'member-task-preview.html' ? next : 'member-task-preview.html';
+    function destinationForRole(role) {
+      return role === 'member' ? 'member-task-preview.html' : 'preview-v2.html';
+    }
+    document.querySelector('#signIn').addEventListener('click', () => {
+      const account = { memberProfileId: 'demo-member-linqing', displayName: '林青', role: 'member' };
+      sessionStorage.setItem('qingning-login-session', JSON.stringify(account));
+      if (account.role === 'member') sessionStorage.setItem('qingning-member-session', JSON.stringify(account));
+      location.href = destinationForRole(account.role);
     });
   </script>
 </body>

@@ -20,14 +20,18 @@ test('unified management preview includes an account menu and a logout path', ()
   assert.match(preview, /login-preview\.html/);
 });
 
-test('login preview separates administrator and member web entrances', () => {
-  assert.match(loginPreview, /管理者进入管理中心/);
-  assert.match(loginPreview, /成员登录并进入任务中心/);
+test('login preview routes an account to its authorized workspace', () => {
+  assert.match(loginPreview, /微信扫码登录/);
+  assert.match(loginPreview, /function destinationForRole\(/);
+  assert.match(loginPreview, /role === 'member'/);
+  assert.doesNotMatch(loginPreview, /管理者进入管理中心/);
+  assert.doesNotMatch(loginPreview, /成员登录并进入任务中心/);
   assert.match(loginPreview, /member-task-preview\.html/);
+  assert.match(loginPreview, /preview-v2\.html/);
 });
 
 test('member task center requires a member login session before showing personal work', () => {
-  assert.match(loginPreview, /id="memberLogin"/);
+  assert.match(loginPreview, /id="signIn"/);
   assert.match(loginPreview, /sessionStorage\.setItem\('qingning-member-session'/);
   assert.match(memberTaskPreview, /sessionStorage\.getItem\('qingning-member-session'\)/);
   assert.match(memberTaskPreview, /login-preview\.html\?next=member-task-preview\.html/);
@@ -247,6 +251,14 @@ test('member web task center supports personal submission, feedback, and resubmi
   assert.match(memberTaskPreview, /截止：\$\{escape\(task\.dueAt\)\}/);
   assert.match(memberTaskPreview, /PDF、Word · 单个 20MB 以内/);
   assert.match(memberTaskPreview, /第 1 次提交/);
+});
+
+test('member task center uses an extensible sidebar navigation', () => {
+  assert.match(memberTaskPreview, /const memberModuleRegistry = \[/);
+  assert.match(memberTaskPreview, /function renderMemberNavigation\(/);
+  assert.match(memberTaskPreview, /data-member-module/);
+  assert.match(memberTaskPreview, /签到记录/);
+  assert.match(memberTaskPreview, /我的资料/);
 });
 
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
