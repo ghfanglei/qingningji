@@ -20,6 +20,12 @@ test('unified management preview includes an account menu and a logout path', ()
   assert.match(preview, /login-preview\.html/);
 });
 
+test('login preview separates administrator and member web entrances', () => {
+  assert.match(loginPreview, /管理者进入管理中心/);
+  assert.match(loginPreview, /成员进入任务中心/);
+  assert.match(loginPreview, /member-task-preview\.html/);
+});
+
 test('preview gives every page a consistent content gap and keeps navigation usable on phones', () => {
   assert.match(preview, /\.top\{[^}]*margin-bottom:32px/);
   assert.match(preview, /qingning-design-system/);
