@@ -42,6 +42,7 @@ export function createTaskMemberCommandHandler(options: { service: TaskService; 
           return options.service.submit({
             taskId: stringField(request.input, 'taskId'),
             content: stringField(request.input, 'content', false),
+            link: stringField(request.input, 'link', false) || undefined,
             fileIds: fileIdsFrom(request.input),
             memberProfileId: request.context.memberProfileId,
           });

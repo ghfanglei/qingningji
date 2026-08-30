@@ -8,6 +8,7 @@ type Submission = {
   late: boolean;
   submittedAt: string;
   status: string;
+  link?: string;
   fileIds: string[];
   score?: number;
   memberVisibleFeedback?: string;
@@ -26,7 +27,7 @@ export function createTaskService(options: { now: () => string }) {
   }
   return {
     publish(task: Task) { tasks.set(task.id, { ...task, participantIds: [...task.participantIds] }); return task; },
-    submit(input: { taskId: string; memberProfileId: string; content: string; fileIds?: string[] }) {
+    submit(input: { taskId: string; memberProfileId: string; content: string; link?: string; fileIds?: string[] }) {
       const task = tasks.get(input.taskId);
       if (!task) throw new Error('Task not found.');
       if (!task.participantIds.includes(input.memberProfileId)) throw new Error('Member is not in the task participant snapshot.');
@@ -95,6 +96,7 @@ export function createTaskService(options: { now: () => string }) {
         ...(task?.maxFileSizeMb ? { maxFileSizeMb: task.maxFileSizeMb } : {}),
         submissionId: submission.id,
         content: submission.content,
+        ...(submission.link ? { link: submission.link } : {}),
         fileIds: [...submission.fileIds],
         version: submission.version,
         status: submission.status,

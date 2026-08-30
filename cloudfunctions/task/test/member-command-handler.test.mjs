@@ -13,10 +13,11 @@ test('uses the authenticated member profile when submitting and listing tasks', 
   const handler = createTaskMemberCommandHandler({ service, now });
   const context = { userId: 'user-1', organizationId: 'org-1', memberProfileId: 'member-1', grants };
 
-  const submitted = handler.handle({ context, command: 'task.submit', input: { taskId: 'task-1', content: '我的反馈', fileIds: ['cloud://feedback.pdf'], memberProfileId: 'member-2' } });
+  const submitted = handler.handle({ context, command: 'task.submit', input: { taskId: 'task-1', content: '我的反馈', link: 'https://example.com/work', fileIds: ['cloud://feedback.pdf'], memberProfileId: 'member-2' } });
   const listed = handler.handle({ context, command: 'task.mine', input: { memberProfileId: 'member-2' } });
 
   assert.equal(submitted.memberProfileId, 'member-1');
+  assert.equal(submitted.link, 'https://example.com/work');
   assert.deepEqual(listed.map(item => item.submissionId), [submitted.id]);
 });
 
