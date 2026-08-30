@@ -276,6 +276,12 @@ test('member profile change request records a reason for administrator review', 
   assert.match(memberTaskPreview, /待管理员审核/);
 });
 
+test('member profile changes are available to the administrator review queue in local preview', () => {
+  assert.match(memberTaskPreview, /localStorage\.setItem\('qingning-member-change-requests'/);
+  assert.match(preview, /localStorage\.getItem\('qingning-member-change-requests'/);
+  assert.match(preview, /memberReviewDemo\.push/);
+});
+
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
   assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
   assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);

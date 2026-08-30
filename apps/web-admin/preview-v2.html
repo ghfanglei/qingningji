@@ -82,6 +82,10 @@
       { id:'change-1', memberId:'member-2', memberName:'周柠', type:'资料修改', before:'姓名：周柠', after:'姓名：周青柠', reason:'姓名录入有误', requestedAt:'今天 09:20', status:'pending' },
       { id:'change-2', memberId:'member-3', memberName:'陈果', type:'解除绑定', before:'当前账号：已认领', after:'解除后重新认领', reason:'账号绑定错误', requestedAt:'昨天 16:35', status:'pending' },
     ];
+    try {
+      const savedMemberRequests = JSON.parse(localStorage.getItem('qingning-member-change-requests') || '[]');
+      if (Array.isArray(savedMemberRequests)) memberReviewDemo.push(...savedMemberRequests);
+    } catch { /* 本地演示数据异常时忽略，避免影响管理端。 */ }
     const memberChangeLogDemo = [
       { memberId:'member-1', action:'资料修改已通过', detail:'成员编号 20260000 → 20260001', at:'2026-08-25 14:18' },
       { memberId:'member-2', action:'群组已调整', detail:'加入 项目小组 A', at:'2026-08-26 10:06' },
