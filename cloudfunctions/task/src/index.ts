@@ -1,4 +1,6 @@
 type Task = { id: string; organizationId: string; managerId?: string; name?: string; description?: string; fileTypes?: string; maxFileSizeMb?: number; dueAt: string; allowLate: boolean; participantIds: string[] };
+
+export { createTaskCloudFunction } from './cloud-function-entry.ts';
 type Submission = {
   id: string;
   taskId: string;
