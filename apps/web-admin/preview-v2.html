@@ -618,6 +618,14 @@
         const request = memberReviewDemo.find(item => item.id === button.dataset.requestId);
         if (!request) return;
         request.status = button.dataset.reviewDecision;
+        try {
+          const savedRequests = JSON.parse(localStorage.getItem('qingning-member-change-requests') || '[]');
+          const savedIndex = savedRequests.findIndex(item => item.id === request.id);
+          if (savedIndex >= 0) {
+            savedRequests[savedIndex] = { ...savedRequests[savedIndex], status: request.status, reviewedAt: '刚刚' };
+            localStorage.setItem('qingning-member-change-requests', JSON.stringify(savedRequests));
+          }
+        } catch { /* 本地演示存储不可用时仍保留当前页面审核结果。 */ }
         const action = request.status === 'approved' ? '已通过' : '已驳回';
         memberChangeLogDemo.unshift({ memberId: request.memberId, action: `${request.type}${action}`, detail: `${request.before} → ${request.after}`, at: '刚刚' });
         memberReviewModal.classList.remove('show');

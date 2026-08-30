@@ -282,6 +282,12 @@ test('member profile changes are available to the administrator review queue in 
   assert.match(preview, /memberReviewDemo\.push/);
 });
 
+test('member profile view shows the latest local review decision', () => {
+  assert.match(preview, /memberReviewDemo/);
+  assert.match(memberTaskPreview, /localStorage\.getItem\('qingning-member-change-requests'/);
+  assert.match(memberTaskPreview, /renderProfileReviewState/);
+});
+
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
   assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
   assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);
