@@ -288,6 +288,13 @@ test('member profile view shows the latest local review decision', () => {
   assert.match(memberTaskPreview, /renderProfileReviewState/);
 });
 
+test('member can request a WeChat account rebind with a reason and optional proof', () => {
+  assert.match(memberTaskPreview, /id="requestAccountRebind"/);
+  assert.match(memberTaskPreview, /id="rebindForm"/);
+  assert.match(memberTaskPreview, /type:'更换微信绑定'/);
+  assert.match(memberTaskPreview, /accept="image\/\*"/);
+});
+
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
   assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
   assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);
