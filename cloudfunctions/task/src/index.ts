@@ -1,4 +1,4 @@
-type Task = { id: string; organizationId: string; managerId?: string; dueAt: string; allowLate: boolean; participantIds: string[] };
+type Task = { id: string; organizationId: string; managerId?: string; name?: string; description?: string; fileTypes?: string; maxFileSizeMb?: number; dueAt: string; allowLate: boolean; participantIds: string[] };
 type Submission = {
   id: string;
   taskId: string;
@@ -84,8 +84,15 @@ export function createTaskService(options: { now: () => string }) {
         const current = latestByTask.get(submission.taskId);
         if (!current || submission.version > current.version) latestByTask.set(submission.taskId, submission);
       });
-      return [...latestByTask.values()].map(submission => ({
+      return [...latestByTask.values()].map(submission => {
+        const task = tasks.get(submission.taskId);
+        return {
         taskId: submission.taskId,
+        ...(task?.name ? { name: task.name } : {}),
+        ...(task?.description ? { description: task.description } : {}),
+        ...(task ? { dueAt: task.dueAt } : {}),
+        ...(task?.fileTypes ? { fileTypes: task.fileTypes } : {}),
+        ...(task?.maxFileSizeMb ? { maxFileSizeMb: task.maxFileSizeMb } : {}),
         submissionId: submission.id,
         content: submission.content,
         fileIds: [...submission.fileIds],
@@ -94,7 +101,8 @@ export function createTaskService(options: { now: () => string }) {
         score: submission.score,
         memberVisibleFeedback: submission.memberVisibleFeedback,
         late: submission.late,
-      }));
+      };
+      });
     },
   };
 }
