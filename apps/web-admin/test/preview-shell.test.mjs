@@ -306,6 +306,12 @@ test('member profile uses the shared typography scale for labels and values', ()
   assert.match(memberTaskPreview, /\.profile-grid dd\{font-size:var\(--font-control\)/);
 });
 
+test('member profile retains a concise history of profile and rebind requests', () => {
+  assert.match(memberTaskPreview, /id="profileRequestHistory"/);
+  assert.match(memberTaskPreview, /renderProfileRequestHistory/);
+  assert.match(memberTaskPreview, /最近申请记录/);
+});
+
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
   assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
   assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);
