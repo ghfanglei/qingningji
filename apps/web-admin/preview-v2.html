@@ -157,6 +157,10 @@
     const taskSubmissionDemo = [
       { id:'task-submission-1', taskId:'task-1', memberName:'林青', memberNo:'20260001', submittedAt:'2026-08-29 20:16', text:'我认为本周阅读中的核心观点是目标清晰、拆分行动和及时复盘。', link:'', files:[{ name:'阅读反馈.pdf', fileId:'cloud://task-submissions/demo/reading-feedback.pdf' }], status:'待评分', score:null, comment:'' },
     ];
+    try {
+      const savedTaskSubmissions = JSON.parse(localStorage.getItem('qingning-task-submissions') || '[]');
+      if (Array.isArray(savedTaskSubmissions)) taskSubmissionDemo.push(...savedTaskSubmissions);
+    } catch { /* 本地演示数据异常时忽略，避免影响管理端。 */ }
     const taskWorkspaceState = { source:'all' };
     const attendanceRequestDemo = [
       { id:'attendance-request-1', memberName:'林青', type:'请假申请', activity:'每周主题活动', reason:'身体不适，申请本节课请假。', proofName:'医疗证明截图.png', requestedAt:'今天 08:06', status:'pending' },

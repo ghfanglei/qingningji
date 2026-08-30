@@ -260,6 +260,12 @@ test('member web task center supports personal submission, feedback, and resubmi
   assert.match(memberTaskPreview, /第 1 次提交/);
 });
 
+test('member web submissions are available in the administrator task review list', () => {
+  assert.match(memberTaskPreview, /localStorage\.setItem\('qingning-task-submissions'/);
+  assert.match(preview, /localStorage\.getItem\('qingning-task-submissions'/);
+  assert.match(preview, /taskSubmissionDemo\.push/);
+});
+
 test('member task center uses an extensible sidebar navigation', () => {
   assert.match(memberTaskPreview, /const memberModuleRegistry = \[/);
   assert.match(memberTaskPreview, /function renderMemberNavigation\(/);
