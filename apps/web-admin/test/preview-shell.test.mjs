@@ -236,6 +236,10 @@ test('member web task center supports personal submission, feedback, and resubmi
   assert.match(memberTaskPreview, /管理员反馈/);
   assert.match(memberTaskPreview, /修改后重新提交/);
   assert.match(memberTaskPreview, /已评分 92 分/);
+  assert.match(memberTaskPreview, /dueAt:'2026-09-05 23:00'/);
+  assert.match(memberTaskPreview, /截止：\$\{escape\(task\.dueAt\)\}/);
+  assert.match(memberTaskPreview, /PDF、Word · 单个 20MB 以内/);
+  assert.match(memberTaskPreview, /第 1 次提交/);
 });
 
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
