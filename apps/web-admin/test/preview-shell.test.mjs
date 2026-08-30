@@ -261,6 +261,14 @@ test('member task center uses an extensible sidebar navigation', () => {
   assert.match(memberTaskPreview, /我的资料/);
 });
 
+test('member navigation switches to attendance history and profile content', () => {
+  assert.match(memberTaskPreview, /function switchMemberModule\(/);
+  assert.match(memberTaskPreview, /data-member-panel="attendance"/);
+  assert.match(memberTaskPreview, /我的签到记录/);
+  assert.match(memberTaskPreview, /data-member-panel="profile"/);
+  assert.match(memberTaskPreview, /绑定成员编号/);
+});
+
 test('member check-in preview distinguishes leave proof from iBeacon-required makeup', () => {
   assert.match(servedMemberCheckinPreview, /id="leaveRequest"/);
   assert.match(servedMemberCheckinPreview, /accept="image\/\*"/);
