@@ -266,6 +266,13 @@ test('member web submissions are available in the administrator task review list
   assert.match(preview, /taskSubmissionDemo\.push/);
 });
 
+test('member task center reflects administrator review results from local submissions', () => {
+  assert.match(preview, /function persistLocalTaskSubmission\(/);
+  assert.match(memberTaskPreview, /function syncMemberTaskReviewState\(/);
+  assert.match(memberTaskPreview, /已评分 \$\{latest\.score\} 分/);
+  assert.match(memberTaskPreview, /window\.addEventListener\('focus'/);
+});
+
 test('member task center uses an extensible sidebar navigation', () => {
   assert.match(memberTaskPreview, /const memberModuleRegistry = \[/);
   assert.match(memberTaskPreview, /function renderMemberNavigation\(/);

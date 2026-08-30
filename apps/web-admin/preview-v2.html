@@ -336,6 +336,15 @@
       renderDashboardWorkspace();
       message('任务已删除');
     }
+    function persistLocalTaskSubmission(submission) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('qingning-task-submissions') || '[]');
+        const index = saved.findIndex(item => item.id === submission.id);
+        if (index < 0) return;
+        saved[index] = { ...saved[index], status:submission.status, score:submission.score, comment:submission.comment, reviewedAt:'刚刚' };
+        localStorage.setItem('qingning-task-submissions', JSON.stringify(saved));
+      } catch {}
+    }
     function showTaskSubmissionModal(taskId) {
       const task = taskDemo.find(item => item.id === taskId);
       const submissions = taskSubmissionDemo.filter(item => item.taskId === taskId);
@@ -377,6 +386,7 @@
         submission.score = null;
         submission.comment = reason;
         submission.status = '需修改';
+        persistLocalTaskSubmission(submission);
         modal.classList.remove('show');
         renderTaskWorkspace();
         message('已退回成员修改');
@@ -389,6 +399,7 @@
         submission.score = value;
         submission.comment = comment.value.trim();
         submission.status = '已评分';
+        persistLocalTaskSubmission(submission);
         modal.classList.remove('show');
         renderTaskWorkspace();
         message('评分已保存');
