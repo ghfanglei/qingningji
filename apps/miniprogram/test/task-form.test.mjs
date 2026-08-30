@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { canSubmitTask, validateTaskUploadFile } from '../services/task-form.ts';
+
+const submitPage = await readFile(new URL('../pages/task-submit/index.ts', import.meta.url), 'utf8');
 
 test('requires content and completed uploads before enabling task submission', () => {
   assert.equal(canSubmitTask({ text: '', link: '', uploadedFiles: 0, pendingUploads: 0 }), false);
@@ -25,4 +28,10 @@ test('rejects a task file with an unsupported type or excessive size', () => {
     validateTaskUploadFile({ name: '报告.pdf', size: 21 * 1024 * 1024 }, { fileTypes: 'PDF、Word', maxFileSizeMb: 20 }).error,
     /20MB/,
   );
+});
+
+test('submits member work through the trusted task member command contract', () => {
+  assert.match(submitPage, /command: 'task\.submit'/);
+  assert.match(submitPage, /content: this\.data\.text/);
+  assert.match(submitPage, /fileIds: this\.data\.uploadedFileIds/);
 });

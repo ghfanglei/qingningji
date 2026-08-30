@@ -26,5 +26,5 @@ Page({
       },
     });
   },
-  async submit() { if (!this.data.canSubmit) return; try { await callCommand('task', { command: 'submit', taskId: this.data.taskId, text: this.data.text, link: this.data.link, fileIds: this.data.uploadedFileIds }); wx.showToast({ title: '已提交' }); } catch { this.setData({ error: '提交未完成，请检查网络后重试。' }); } },
+  async submit() { if (!this.data.canSubmit) return; try { await callCommand('task', { command: 'task.submit', taskId: this.data.taskId, content: this.data.text, link: this.data.link, fileIds: this.data.uploadedFileIds }); wx.showToast({ title: '已提交' }); } catch { this.setData({ error: '提交未完成，请检查网络后重试。' }); } },
 });
