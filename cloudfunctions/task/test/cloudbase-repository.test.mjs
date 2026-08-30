@@ -51,3 +51,30 @@ test('pages manager submissions and persists review updates only in the owning s
   assert.deepEqual({ status: reviewed?.status, score: reviewed?.score, reviewer: reviewed?.reviewerUserId }, { status: 'reviewed', score: 92, reviewer: 'manager-a' });
   assert.equal((await createCloudBaseTaskRepository({ database }).getSubmission(submissions[0].id))?.score, 92);
 });
+
+test('persists manager-scoped task updates and removes deleted participant assignments', async () => {
+  const database = createMemoryCloudDatabase();
+  const repository = createCloudBaseTaskRepository({ database });
+  await repository.saveTask(task());
+  await repository.saveTask(task({ id: 'task-b', managerId: 'manager-b', participantIds: ['member-3'] }));
+
+  assert.deepEqual(
+    (await repository.listTasksForManager({ organizationId: 'org-1', managerId: 'manager-a' })).map((item) => item.id),
+    ['task-a'],
+  );
+  assert.equal(await repository.updateTask({
+    organizationId: 'org-1', managerId: 'manager-b', taskId: 'task-a', changes: { name: '越权修改' },
+  }), undefined);
+
+  const updated = await repository.updateTask({
+    organizationId: 'org-1', managerId: 'manager-a', taskId: 'task-a', changes: { name: '阅读反馈（修订）', participantIds: ['member-2'] },
+  });
+  assert.equal(updated?.name, '阅读反馈（修订）');
+  assert.deepEqual(await repository.listTasksForMember('member-1'), []);
+  assert.deepEqual((await repository.listTasksForMember('member-2')).map((item) => item.id), ['task-a']);
+
+  assert.equal(await repository.deleteTask({ organizationId: 'org-1', managerId: 'manager-b', taskId: 'task-a' }), false);
+  assert.equal(await repository.deleteTask({ organizationId: 'org-1', managerId: 'manager-a', taskId: 'task-a' }), true);
+  assert.equal(await repository.getTask('task-a'), undefined);
+  assert.deepEqual(await repository.listTasksForMember('member-2'), []);
+});

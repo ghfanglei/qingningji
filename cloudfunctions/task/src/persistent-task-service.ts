@@ -1,4 +1,4 @@
-import type { StoredTask, StoredTaskSubmission, TaskRepository, TaskScope } from './repository.ts';
+import type { StoredTask, StoredTaskSubmission, TaskChanges, TaskRepository, TaskScope } from './repository.ts';
 
 type PersistentTaskServiceOptions = {
   repository: TaskRepository;
@@ -61,6 +61,26 @@ export function createPersistentTaskService({ repository, now = () => new Date()
   return {
     async publish(task: StoredTask) {
       return repository.saveTask(task);
+    },
+
+    async createForManager(task: StoredTask) {
+      return repository.saveTask(task);
+    },
+
+    async listTasksForManager(scope: TaskScope) {
+      return repository.listTasksForManager(scope);
+    },
+
+    async updateForManager(input: TaskScope & { taskId: string; changes: TaskChanges }) {
+      const task = await repository.updateTask(input);
+      if (!task) throw new Error('Task is not in a managed task workspace.');
+      return task;
+    },
+
+    async deleteForManager(input: TaskScope & { taskId: string }) {
+      const deleted = await repository.deleteTask(input);
+      if (!deleted) throw new Error('Task is not in a managed task workspace.');
+      return true;
     },
 
     async submit(input: SubmitTaskInput) {

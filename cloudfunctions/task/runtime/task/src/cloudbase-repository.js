@@ -56,7 +56,7 @@ function submissionFrom(record) {
     };
 }
 function createCloudBaseTaskRepository({ database, now = () => new Date(), }) {
-    return {
+    const repository = {
         async saveTask(task) {
             return database.runTransaction(async (transaction) => {
                 const tasks = transaction.collection('tasks');
@@ -111,6 +111,40 @@ function createCloudBaseTaskRepository({ database, now = () => new Date(), }) {
             const participantRecords = await listRecords(database.collection('taskParticipants'), { memberProfileId, status: 'active' });
             const taskRecords = await Promise.all(participantRecords.map((record) => firstRecord(database.collection('tasks'), { _id: documentId(String(record.taskId)) })));
             return taskRecords.filter((record) => Boolean(record)).map(taskFrom);
+        },
+        async listTasksForManager(scope) {
+            return (await listRecords(database.collection('tasks'), scope))
+                .map(taskFrom)
+                .sort((left, right) => left.id.localeCompare(right.id));
+        },
+        async updateTask(input) {
+            const current = await firstRecord(database.collection('tasks'), { _id: documentId(input.taskId) });
+            if (!current || current.organizationId !== input.organizationId || current.managerId !== input.managerId)
+                return undefined;
+            const task = taskFrom(current);
+            return repository.saveTask({
+                ...task,
+                ...input.changes,
+                id: task.id,
+                organizationId: task.organizationId,
+                managerId: task.managerId,
+                participantIds: [...(input.changes.participantIds ?? task.participantIds)],
+            });
+        },
+        async deleteTask(input) {
+            return database.runTransaction(async (transaction) => {
+                const tasks = transaction.collection('tasks');
+                const current = await firstRecord(tasks, { _id: documentId(input.taskId) });
+                if (!current || current.organizationId !== input.organizationId || current.managerId !== input.managerId)
+                    return false;
+                const participants = transaction.collection('taskParticipants');
+                const participantRecords = await listRecords(participants, { taskId: input.taskId });
+                for (const record of participantRecords) {
+                    await participants.doc(documentId(input.taskId, String(record.memberProfileId))).remove();
+                }
+                await tasks.doc(documentId(input.taskId)).remove();
+                return true;
+            });
         },
         async createSubmissionVersion(input) {
             return database.runTransaction(async (transaction) => {
@@ -180,4 +214,5 @@ function createCloudBaseTaskRepository({ database, now = () => new Date(), }) {
             });
         },
     };
+    return repository;
 }

@@ -24,7 +24,7 @@ Add tests proving that managers list only their own tasks, update only tasks in 
 
 **Step 2: Run tests to verify they fail**
 
-Run: `node --test cloudfunctions/task/test/repository.test.mjs cloudfunctions/task/test/cloudbase-repository.test.mjs`
+Run: `node --experimental-strip-types --test cloudfunctions/task/test/repository.test.mjs cloudfunctions/task/test/cloudbase-repository.test.mjs`
 
 Expected: FAIL because manager list, update, and delete repository methods do not exist.
 
@@ -50,7 +50,7 @@ Add tests for `task.list`, `task.create`, `task.update`, and `task.delete`. Incl
 
 **Step 2: Run tests to verify they fail**
 
-Run: `node --test cloudfunctions/task/test/persistent-task-service.test.mjs cloudfunctions/task/test/persistent-command-chain.test.mjs`
+Run: `node --experimental-strip-types --test cloudfunctions/task/test/persistent-task-service.test.mjs cloudfunctions/task/test/persistent-command-chain.test.mjs`
 
 Expected: FAIL because the service and commands are missing.
 
@@ -74,7 +74,7 @@ Define the expected gateway calls for list, create, update, delete, submissions,
 
 **Step 2: Run test to verify it fails**
 
-Run: `node --test apps/web-admin/src/test/task-workspace.test.mjs`
+Run: `node --experimental-strip-types --test apps/web-admin/src/test/task-workspace.test.mjs`
 
 Expected: FAIL because the gateway module does not exist.
 
@@ -93,11 +93,11 @@ Run the same focused test command. Expected: PASS.
 
 **Step 1: Run task module tests**
 
-Run: `node --test cloudfunctions/task/test/*.test.mjs`
+Run: `node --experimental-strip-types --test cloudfunctions/task/test/*.test.mjs`
 
 **Step 2: Run Web service tests**
 
-Run: `node --test apps/web-admin/src/test/*.test.mjs`
+Run: `node --experimental-strip-types --test apps/web-admin/src/test/*.test.mjs`
 
 **Step 3: Run project checks**
 
@@ -106,4 +106,3 @@ Run: `pnpm test` and `pnpm typecheck`.
 **Step 4: Commit**
 
 Commit only the plan, tests, and implementation files from this batch. Preserve unrelated user files.
-

@@ -74,3 +74,26 @@ test('updates a submission only inside its administrator workspace', async () =>
     { status: 'reviewed', score: 92, feedback: '结构清晰', reviewer: 'manager-a' },
   );
 });
+
+test('lists, updates, and deletes tasks only inside the owning administrator workspace', async () => {
+  const repository = createInMemoryTaskRepository();
+  await repository.saveTask(taskA());
+  await repository.saveTask(taskA({ id: 'task-b', managerId: 'manager-b', name: '其他管理员任务' }));
+
+  assert.deepEqual(
+    (await repository.listTasksForManager({ organizationId: 'org-1', managerId: 'manager-a' })).map((item) => item.id),
+    ['task-a'],
+  );
+  assert.equal(await repository.updateTask({
+    organizationId: 'org-1', managerId: 'manager-b', taskId: 'task-a', changes: { name: '越权修改' },
+  }), undefined);
+
+  const updated = await repository.updateTask({
+    organizationId: 'org-1', managerId: 'manager-a', taskId: 'task-a', changes: { name: '阅读反馈（修订）', participantIds: ['member-2'] },
+  });
+  assert.equal(updated?.name, '阅读反馈（修订）');
+  assert.deepEqual(updated?.participantIds, ['member-2']);
+  assert.equal(await repository.deleteTask({ organizationId: 'org-1', managerId: 'manager-b', taskId: 'task-a' }), false);
+  assert.equal(await repository.deleteTask({ organizationId: 'org-1', managerId: 'manager-a', taskId: 'task-a' }), true);
+  assert.equal(await repository.getTask('task-a'), undefined);
+});

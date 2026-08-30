@@ -63,3 +63,26 @@ test('rejects persistent task commands without the required active authorization
     /permission/i,
   );
 });
+
+test('uses the trusted manager context for task definition CRUD commands', async () => {
+  const router = await createFixture();
+
+  const created = await router.handle({
+    openId: 'manager-open-id',
+    command: 'task.create',
+    input: {
+      id: 'task-b', organizationId: 'forged-org', managerId: 'manager-b', name: '阶段总结', description: '提交阶段总结。',
+      dueAt: '2026-09-08T09:00:00Z', allowLate: true, participantIds: ['member-1'], fileTypes: 'PDF', maxFileSizeMb: 10,
+    },
+  });
+  assert.deepEqual({ organizationId: created.organizationId, managerId: created.managerId }, { organizationId: 'org-1', managerId: 'manager-a' });
+  assert.deepEqual((await router.handle({ openId: 'manager-open-id', command: 'task.list' })).map((item) => item.id), ['task-a', 'task-b']);
+
+  const updated = await router.handle({
+    openId: 'manager-open-id', command: 'task.update', input: { taskId: 'task-b', name: '阶段总结（修订）', managerId: 'manager-b' },
+  });
+  assert.equal(updated.name, '阶段总结（修订）');
+  assert.equal(updated.managerId, 'manager-a');
+  assert.equal(await router.handle({ openId: 'manager-open-id', command: 'task.delete', input: { taskId: 'task-b', managerId: 'manager-b' } }), true);
+  assert.deepEqual((await router.handle({ openId: 'manager-open-id', command: 'task.list' })).map((item) => item.id), ['task-a']);
+});

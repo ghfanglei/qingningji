@@ -35,6 +35,24 @@ function createPersistentTaskService({ repository, now = () => new Date() }) {
         async publish(task) {
             return repository.saveTask(task);
         },
+        async createForManager(task) {
+            return repository.saveTask(task);
+        },
+        async listTasksForManager(scope) {
+            return repository.listTasksForManager(scope);
+        },
+        async updateForManager(input) {
+            const task = await repository.updateTask(input);
+            if (!task)
+                throw new Error('Task is not in a managed task workspace.');
+            return task;
+        },
+        async deleteForManager(input) {
+            const deleted = await repository.deleteTask(input);
+            if (!deleted)
+                throw new Error('Task is not in a managed task workspace.');
+            return true;
+        },
         async submit(input) {
             const task = await repository.getTask(input.taskId);
             if (!task)

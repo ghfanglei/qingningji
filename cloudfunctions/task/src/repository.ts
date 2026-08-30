@@ -1,5 +1,9 @@
 export type TaskScope = { organizationId: string; managerId: string };
 
+export type TaskChanges = Partial<Pick<StoredTask,
+  'name' | 'description' | 'fileTypes' | 'maxFileSizeMb' | 'dueAt' | 'allowLate' | 'participantIds'
+>>;
+
 export type StoredTask = {
   id: string;
   organizationId: string;
@@ -51,6 +55,9 @@ export type TaskRepository = {
   saveTask(task: StoredTask): Promise<StoredTask>;
   getTask(taskId: string): Promise<StoredTask | undefined>;
   listTasksForMember(memberProfileId: string): Promise<StoredTask[]>;
+  listTasksForManager(scope: TaskScope): Promise<StoredTask[]>;
+  updateTask(input: TaskScope & { taskId: string; changes: TaskChanges }): Promise<StoredTask | undefined>;
+  deleteTask(input: TaskScope & { taskId: string }): Promise<boolean>;
   createSubmissionVersion(input: CreateSubmissionVersionInput): Promise<StoredTaskSubmission>;
   getSubmission(submissionId: string): Promise<StoredTaskSubmission | undefined>;
   listSubmissionsForMember(memberProfileId: string): Promise<StoredTaskSubmission[]>;
@@ -86,6 +93,33 @@ export function createInMemoryTaskRepository(): TaskRepository {
       return [...tasks.values()]
         .filter((task) => task.participantIds.includes(memberProfileId))
         .map(cloneTask);
+    },
+
+    async listTasksForManager(scope) {
+      return [...tasks.values()]
+        .filter((task) => task.organizationId === scope.organizationId && task.managerId === scope.managerId)
+        .map(cloneTask);
+    },
+
+    async updateTask(input) {
+      const task = tasks.get(input.taskId);
+      if (!task || task.organizationId !== input.organizationId || task.managerId !== input.managerId) return undefined;
+      const updated = {
+        ...task,
+        ...input.changes,
+        id: task.id,
+        organizationId: task.organizationId,
+        managerId: task.managerId,
+        participantIds: [...(input.changes.participantIds ?? task.participantIds)],
+      };
+      tasks.set(task.id, cloneTask(updated));
+      return cloneTask(updated);
+    },
+
+    async deleteTask(input) {
+      const task = tasks.get(input.taskId);
+      if (!task || task.organizationId !== input.organizationId || task.managerId !== input.managerId) return false;
+      return tasks.delete(input.taskId);
     },
 
     async createSubmissionVersion(input) {

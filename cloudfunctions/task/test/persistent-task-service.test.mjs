@@ -137,3 +137,24 @@ test('returns work for re-submission and lists submissions only in the administr
   assert.equal(returned.memberVisibleFeedback, '请补充来源');
   assert.deepEqual((await service.listForManager(scope)).map((item) => item.id), [mine.id]);
 });
+
+test('creates, lists, updates, and deletes task definitions only in the administrator workspace', async () => {
+  const service = createService();
+  await service.createForManager(task());
+  await service.createForManager(task({ id: 'task-b', managerId: 'manager-b', name: '其他管理员任务' }));
+
+  assert.deepEqual((await service.listTasksForManager(scope)).map((item) => item.id), ['task-a']);
+  await assert.rejects(
+    () => service.updateForManager({ organizationId: 'org-1', managerId: 'manager-b', taskId: 'task-a', changes: { name: '越权修改' } }),
+    /managed task/i,
+  );
+
+  const updated = await service.updateForManager({ ...scope, taskId: 'task-a', changes: { name: '阅读反馈（修订）' } });
+  assert.equal(updated.name, '阅读反馈（修订）');
+  await assert.rejects(
+    () => service.deleteForManager({ organizationId: 'org-1', managerId: 'manager-b', taskId: 'task-a' }),
+    /managed task/i,
+  );
+  assert.equal(await service.deleteForManager({ ...scope, taskId: 'task-a' }), true);
+  assert.deepEqual(await service.listTasksForManager(scope), []);
+});
