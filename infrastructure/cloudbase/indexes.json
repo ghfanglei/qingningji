@@ -16,6 +16,9 @@
     { "collection": "tasks", "keys": { "organizationId": 1, "status": 1, "dueAt": 1 }, "unique": false },
     { "collection": "taskParticipants", "keys": { "taskId": 1, "memberProfileId": 1 }, "unique": true },
     { "collection": "taskParticipants", "keys": { "memberProfileId": 1, "status": 1 }, "unique": false },
+    { "collection": "taskSubmissions", "keys": { "memberProfileId": 1, "submittedAt": -1 }, "unique": false },
+    { "collection": "taskSubmissions", "keys": { "organizationId": 1, "managerId": 1, "submittedAt": -1 }, "unique": false },
+    { "collection": "taskSubmissions", "keys": { "taskId": 1, "memberProfileId": 1, "version": 1 }, "unique": true },
     { "collection": "notifications", "keys": { "userId": 1, "readAt": 1, "createdAt": -1 }, "unique": false },
     { "collection": "auditLogs", "keys": { "organizationId": 1, "targetType": 1, "targetId": 1, "createdAt": -1 }, "unique": false }
   ]
