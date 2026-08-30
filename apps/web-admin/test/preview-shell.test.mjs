@@ -273,6 +273,13 @@ test('member task center reflects administrator review results from local submis
   assert.match(memberTaskPreview, /window\.addEventListener\('focus'/);
 });
 
+test('member task notice follows the latest task status', () => {
+  assert.match(memberTaskPreview, /id="taskNoticeText"/);
+  assert.match(memberTaskPreview, /function renderTaskNotice\(/);
+  assert.match(memberTaskPreview, /tasks\.filter\(item=>item\.status==='returned'\)/);
+  assert.match(memberTaskPreview, /openReturned\.hidden=!returned\.length/);
+});
+
 test('member task center uses an extensible sidebar navigation', () => {
   assert.match(memberTaskPreview, /const memberModuleRegistry = \[/);
   assert.match(memberTaskPreview, /function renderMemberNavigation\(/);
@@ -287,6 +294,11 @@ test('member navigation switches to attendance history and profile content', () 
   assert.match(memberTaskPreview, /我的签到记录/);
   assert.match(memberTaskPreview, /data-member-panel="profile"/);
   assert.match(memberTaskPreview, /绑定成员编号/);
+});
+
+test('member attendance record status stays compact with centered text', () => {
+  assert.match(memberTaskPreview, /\.record-row\{[^}]*align-items:center/);
+  assert.match(memberTaskPreview, /\.status\{[^}]*display:inline-flex[^}]*align-items:center[^}]*justify-content:center/);
 });
 
 test('member profile change request records a reason for administrator review', () => {
