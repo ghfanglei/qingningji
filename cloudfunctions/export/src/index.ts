@@ -1,7 +1,11 @@
 type ExportJob = { id: string; groupIds: string[]; kind: string; status: 'queued' | 'completed'; expiresAt?: string };
 
 export { createExportCommandHandler } from './command-handler.ts';
+export { createExportCloudFunction } from './cloud-function-entry.ts';
+export { createCloudBaseExportContextResolver } from './cloudbase-context-resolver.ts';
+export { createCloudBaseManagerExportSources } from './cloudbase-sources.ts';
 export { createManagerExportQueryService } from './manager-query.ts';
+export type { ExportCloudDatabase } from './cloudbase-sources.ts';
 export type { ExportColumn, ExportKind, ExportScope, ManagerExportSources } from './manager-query.ts';
 
 export function createExportService(options: { now: () => string }) {
