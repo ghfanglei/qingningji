@@ -29,5 +29,7 @@ test('builds a deployable Web application shell with shared assets and clear nav
   assert.match(app, /device-binding/);
   assert.match(app, /data-view-submissions/);
   assert.match(app, /data-save-submission/);
+  assert.match(app, /member-search/);
+  assert.match(app, /member-row/);
   assert.match(styles, /@media\(max-width:720px\)/);
 });
