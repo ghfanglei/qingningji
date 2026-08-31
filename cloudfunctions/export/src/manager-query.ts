@@ -1,5 +1,5 @@
 export type ExportScope = { organizationId: string; managerId: string };
-export type ExportKind = 'members' | 'tasks' | 'submissions';
+export type ExportKind = 'members' | 'tasks' | 'submissions' | 'attendance';
 export type ExportCell = string | number;
 export type ExportColumn = { key: string; label: string };
 
@@ -21,11 +21,23 @@ type ExportSubmission = {
   memberVisibleFeedback?: string;
   fileIds: string[];
 };
+type ExportAttendanceRecord = {
+  activityName: string;
+  activityDate: string;
+  location: string;
+  groupName: string;
+  memberName: string;
+  memberNo: string;
+  status: string;
+  checkedAt?: string;
+  method?: string;
+};
 
 export type ManagerExportSources = {
   listMembers(scope: ExportScope): Promise<ExportMember[]>;
   listTasks(scope: ExportScope): Promise<ExportTask[]>;
   listSubmissions(scope: ExportScope): Promise<ExportSubmission[]>;
+  listAttendance(scope: ExportScope, activityId: string): Promise<ExportAttendanceRecord[]>;
 };
 
 type ManagerExportQueryOptions = { sources: ManagerExportSources; now: () => Date };
@@ -53,11 +65,22 @@ const columns = {
     { key: 'feedback', label: '评语' },
     { key: 'fileIds', label: '附件编号' },
   ],
+  attendance: [
+    { key: 'activityName', label: '活动名称' },
+    { key: 'activityDate', label: '活动日期' },
+    { key: 'location', label: '活动地点' },
+    { key: 'groupName', label: '目标群组' },
+    { key: 'memberName', label: '成员姓名' },
+    { key: 'memberNo', label: '成员编号' },
+    { key: 'status', label: '签到状态' },
+    { key: 'checkedAt', label: '签到时间' },
+    { key: 'method', label: '签到方式' },
+  ],
 } satisfies Record<ExportKind, ExportColumn[]>;
 
 export function createManagerExportQueryService({ sources, now }: ManagerExportQueryOptions) {
   return {
-    async query(input: { scope: ExportScope; kind: ExportKind }) {
+    async query(input: { scope: ExportScope; kind: ExportKind; activityId?: string }) {
       const generatedAt = now().toISOString();
       if (input.kind === 'members') {
         const members = await sources.listMembers(input.scope);
@@ -98,6 +121,26 @@ export function createManagerExportQueryService({ sources, now }: ManagerExportQ
             score: submission.score ?? '',
             feedback: submission.memberVisibleFeedback ?? '',
             fileIds: submission.fileIds.join('；'),
+          })),
+        };
+      }
+      if (input.kind === 'attendance') {
+        if (!input.activityId) throw new Error('activityId is required.');
+        const attendance = await sources.listAttendance(input.scope, input.activityId);
+        return {
+          kind: input.kind,
+          generatedAt,
+          columns: columns.attendance,
+          rows: attendance.map((record) => ({
+            activityName: record.activityName,
+            activityDate: record.activityDate,
+            location: record.location,
+            groupName: record.groupName,
+            memberName: record.memberName,
+            memberNo: record.memberNo,
+            status: record.status,
+            checkedAt: record.checkedAt ?? '',
+            method: record.method ?? '',
           })),
         };
       }

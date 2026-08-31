@@ -2,10 +2,10 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createCloudBaseManagerExportSources = createCloudBaseManagerExportSources;
 const PAGE_SIZE = 100;
-async function listRecords(database, collectionName, scope) {
+async function listRecords(database, collectionName, filters) {
     const records = [];
     for (let offset = 0;; offset += PAGE_SIZE) {
-        const page = await database.collection(collectionName).where(scope).skip(offset).limit(PAGE_SIZE).get();
+        const page = await database.collection(collectionName).where(filters).skip(offset).limit(PAGE_SIZE).get();
         records.push(...page.data);
         if (page.data.length < PAGE_SIZE)
             return records;
@@ -49,6 +49,20 @@ function createCloudBaseManagerExportSources({ database }) {
                 ...(typeof record.score === 'number' ? { score: record.score } : {}),
                 ...(typeof record.memberVisibleFeedback === 'string' ? { memberVisibleFeedback: record.memberVisibleFeedback } : {}),
                 fileIds: stringArray(record.fileIds),
+            }));
+        },
+        async listAttendance(scope, activityId) {
+            return (await listRecords(database, 'attendanceRecords', { ...scope, activityId })).map((record) => ({
+                id: recordId(record),
+                activityName: String(record.activityName ?? ''),
+                activityDate: String(record.activityDate ?? ''),
+                location: String(record.location ?? ''),
+                groupName: String(record.groupName ?? ''),
+                memberName: String(record.memberName ?? ''),
+                memberNo: String(record.memberNo ?? ''),
+                status: String(record.status ?? ''),
+                ...(typeof record.checkedAt === 'string' ? { checkedAt: record.checkedAt } : {}),
+                ...(typeof record.method === 'string' ? { method: record.method } : {}),
             }));
         },
     };

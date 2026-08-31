@@ -13,10 +13,10 @@ export type ExportCloudDatabase = { collection(name: string): CloudCollection };
 
 const PAGE_SIZE = 100;
 
-async function listRecords(database: ExportCloudDatabase, collectionName: string, scope: ExportScope) {
+async function listRecords(database: ExportCloudDatabase, collectionName: string, filters: CloudRecord) {
   const records: CloudRecord[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
-    const page = await database.collection(collectionName).where(scope).skip(offset).limit(PAGE_SIZE).get();
+    const page = await database.collection(collectionName).where(filters).skip(offset).limit(PAGE_SIZE).get();
     records.push(...page.data);
     if (page.data.length < PAGE_SIZE) return records;
   }
@@ -64,6 +64,21 @@ export function createCloudBaseManagerExportSources({ database }: { database: Ex
         ...(typeof record.score === 'number' ? { score: record.score } : {}),
         ...(typeof record.memberVisibleFeedback === 'string' ? { memberVisibleFeedback: record.memberVisibleFeedback } : {}),
         fileIds: stringArray(record.fileIds),
+      }));
+    },
+
+    async listAttendance(scope, activityId) {
+      return (await listRecords(database, 'attendanceRecords', { ...scope, activityId })).map((record) => ({
+        id: recordId(record),
+        activityName: String(record.activityName ?? ''),
+        activityDate: String(record.activityDate ?? ''),
+        location: String(record.location ?? ''),
+        groupName: String(record.groupName ?? ''),
+        memberName: String(record.memberName ?? ''),
+        memberNo: String(record.memberNo ?? ''),
+        status: String(record.status ?? ''),
+        ...(typeof record.checkedAt === 'string' ? { checkedAt: record.checkedAt } : {}),
+        ...(typeof record.method === 'string' ? { method: record.method } : {}),
       }));
     },
   };

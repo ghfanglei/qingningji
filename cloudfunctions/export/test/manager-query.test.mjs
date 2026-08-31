@@ -31,6 +31,11 @@ test('derives every export scope from the authenticated administrator', async ()
         scopes.push(scope);
         return [{ id: 'submission-1', taskId: 'task-1', memberProfileId: 'member-1', version: 1, status: 'reviewed', submittedAt: '2026-09-07T08:00:00Z', fileIds: ['file-1'], score: 92, memberVisibleFeedback: '结构清晰' }];
       },
+      async listAttendance(scope, activityId) {
+        scopes.push(scope);
+        assert.equal(activityId, 'activity-1');
+        return [{ activityName: '每周主题活动', activityDate: '2026-09-01', location: 'A201', groupName: '秋季成员', memberName: '林青', memberNo: '20260001', status: 'checked_in', checkedAt: '2026-09-01T07:52:00Z', method: 'iBeacon' }];
+      },
     },
   });
   const handler = createExportCommandHandler({ service, now });
@@ -43,8 +48,10 @@ test('derives every export scope from the authenticated administrator', async ()
   });
   const tasks = await handler.handle({ context, command: 'export.query', input: { kind: 'tasks', managerId: 'admin-b' } });
   const submissions = await handler.handle({ context, command: 'export.query', input: { kind: 'submissions', managerId: 'admin-b' } });
+  const attendance = await handler.handle({ context, command: 'export.query', input: { kind: 'attendance', activityId: 'activity-1', managerId: 'admin-b' } });
 
   assert.deepEqual(scopes, [
+    { organizationId: 'org-1', managerId: 'admin-a' },
     { organizationId: 'org-1', managerId: 'admin-a' },
     { organizationId: 'org-1', managerId: 'admin-a' },
     { organizationId: 'org-1', managerId: 'admin-a' },
@@ -53,6 +60,7 @@ test('derives every export scope from the authenticated administrator', async ()
   assert.deepEqual(members.rows, [{ name: '林青', memberNo: '20260001', groups: '秋季成员' }]);
   assert.deepEqual(tasks.rows, [{ name: '阅读反馈', dueAt: '2026-09-08T08:00:00Z', allowLate: '允许', fileTypes: '', maxFileSizeMb: '' }]);
   assert.deepEqual(submissions.rows, [{ taskId: 'task-1', memberProfileId: 'member-1', version: 1, status: 'reviewed', submittedAt: '2026-09-07T08:00:00Z', score: 92, feedback: '结构清晰', fileIds: 'file-1' }]);
+  assert.deepEqual(attendance.rows, [{ activityName: '每周主题活动', activityDate: '2026-09-01', location: 'A201', groupName: '秋季成员', memberName: '林青', memberNo: '20260001', status: 'checked_in', checkedAt: '2026-09-01T07:52:00Z', method: 'iBeacon' }]);
   assert.equal(members.generatedAt, '2026-09-01T08:00:00.000Z');
 });
 
@@ -63,6 +71,7 @@ test('requires export permission and rejects unsupported export kinds', async ()
       async listMembers() { return []; },
       async listTasks() { return []; },
       async listSubmissions() { return []; },
+      async listAttendance() { return []; },
     },
   });
   const handler = createExportCommandHandler({ service, now });
@@ -78,5 +87,9 @@ test('requires export permission and rejects unsupported export kinds', async ()
   await assert.rejects(
     () => handler.handle({ context: { userId: 'admin-a', organizationId: 'org-1', grants }, command: 'export.query', input: { kind: 'unknown' } }),
     /not supported/i,
+  );
+  await assert.rejects(
+    () => handler.handle({ context: { userId: 'admin-a', organizationId: 'org-1', grants }, command: 'export.query', input: { kind: 'attendance' } }),
+    /activityId is required/i,
   );
 });
