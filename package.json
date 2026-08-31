@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@11.19.0",
   "scripts": {
-    "build:cloudfunctions": "npm --prefix cloudfunctions/task run build && npm --prefix cloudfunctions/export run build",
+    "build:cloudfunctions": "npm --prefix cloudfunctions/task run build && npm --prefix cloudfunctions/export run build && npm --prefix cloudfunctions/attendance run build",
     "preflight:task": "node infrastructure/scripts/verify-task-deployment.mjs",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",

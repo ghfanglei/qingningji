@@ -1,0 +1,40 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createAttendanceCloudFunction = createAttendanceCloudFunction;
+const cloudbase_context_resolver_ts_1 = require("./cloudbase-context-resolver.js");
+const cloudbase_repository_ts_1 = require("./cloudbase-repository.js");
+const persistent_manager_command_handler_ts_1 = require("./persistent-manager-command-handler.js");
+const persistent_service_ts_1 = require("./persistent-service.js");
+function commandFrom(event) {
+    if (typeof event.command !== 'string' || !event.command)
+        throw new Error('Attendance command is required.');
+    return event.command;
+}
+function inputFrom(event) {
+    const reserved = new Set(['command', 'input', 'openId', 'organizationId', 'managerId']);
+    const flatInput = Object.fromEntries(Object.entries(event).filter(([key]) => !reserved.has(key)));
+    if (event.input === undefined)
+        return flatInput;
+    if (!event.input || typeof event.input !== 'object' || Array.isArray(event.input))
+        throw new Error('Attendance command input must be an object.');
+    return { ...flatInput, ...event.input };
+}
+function createAttendanceCloudFunction({ cloud, now = () => new Date(), }) {
+    cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+    const database = cloud.database();
+    const service = (0, persistent_service_ts_1.createPersistentAttendanceService)({ repository: (0, cloudbase_repository_ts_1.createCloudBaseAttendanceRepository)({ database, now }) });
+    const handler = (0, persistent_manager_command_handler_ts_1.createAttendanceManagerCommandHandler)({ service, now });
+    const resolveContext = (0, cloudbase_context_resolver_ts_1.createCloudBaseAttendanceContextResolver)({ database, now });
+    return async function main(event) {
+        const openId = cloud.getWXContext().OPENID;
+        if (!openId)
+            throw new Error('A trusted WeChat identity is required.');
+        const command = commandFrom(event);
+        const input = inputFrom(event);
+        const organizationId = typeof event.organizationId === 'string' && event.organizationId ? event.organizationId : undefined;
+        const context = await resolveContext(openId, organizationId);
+        if (!context)
+            throw new Error('An authorized administrator workspace is required.');
+        return handler.handle({ context, command, input });
+    };
+}

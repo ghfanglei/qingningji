@@ -3,4 +3,5 @@ packages:
   - cloudfunctions/*
   - '!cloudfunctions/task'
   - '!cloudfunctions/export'
+  - '!cloudfunctions/attendance'
   - packages/*
