@@ -413,3 +413,12 @@ test('super administrator can authorize a device and activities use only assigne
   assert.match(preview, /先录入设备，再选择管理员授权/);
   assert.doesNotMatch(preview, /label:'场地与设备'/);
 });
+
+test('data export workspace downloads members, tasks, and submission scores as CSV', () => {
+  assert.match(preview, /renderDataExportWorkspace/);
+  assert.match(preview, /data-export-kind="members"/);
+  assert.match(preview, /data-export-kind="tasks"/);
+  assert.match(preview, /data-export-kind="submissions"/);
+  assert.match(preview, /text\/csv;charset=utf-8/);
+  assert.match(preview, /当前导出本地演示数据/);
+});
