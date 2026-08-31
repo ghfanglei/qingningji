@@ -1,5 +1,9 @@
 type ExportJob = { id: string; groupIds: string[]; kind: string; status: 'queued' | 'completed'; expiresAt?: string };
 
+export { createExportCommandHandler } from './command-handler.ts';
+export { createManagerExportQueryService } from './manager-query.ts';
+export type { ExportColumn, ExportKind, ExportScope, ManagerExportSources } from './manager-query.ts';
+
 export function createExportService(options: { now: () => string }) {
   const jobs = new Map<string, ExportJob>();
   let nextId = 1;

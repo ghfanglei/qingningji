@@ -24,7 +24,7 @@ Add tests that request member, task, and submission exports, assert stable colum
 
 **Step 2: Run the tests and verify RED**
 
-Run: `node --test cloudfunctions/export/test/manager-query.test.mjs`
+Run: `node --experimental-strip-types --test cloudfunctions/export/test/manager-query.test.mjs`
 
 Expected: FAIL because the manager query and command handler modules do not exist.
 
@@ -34,7 +34,7 @@ Add `createManagerExportQueryService` with `members`, `tasks`, and `submissions`
 
 **Step 4: Run the focused tests and verify GREEN**
 
-Run: `node --test cloudfunctions/export/test/manager-query.test.mjs cloudfunctions/export/test/export.test.mjs`
+Run: `node --experimental-strip-types --test cloudfunctions/export/test/manager-query.test.mjs cloudfunctions/export/test/export.test.mjs`
 
 Expected: all export tests PASS.
 
@@ -50,7 +50,7 @@ Assert that the gateway calls `export.query` with the selected kind and does not
 
 **Step 2: Run the test and verify RED**
 
-Run: `node --test apps/web-admin/src/test/export-workspace.test.mjs`
+Run: `node --experimental-strip-types --test apps/web-admin/src/test/export-workspace.test.mjs`
 
 Expected: FAIL because the gateway module does not exist.
 
