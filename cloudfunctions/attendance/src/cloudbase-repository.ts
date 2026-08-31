@@ -56,6 +56,7 @@ function activityFrom(record: CloudRecord): StoredActivity {
     endAt: String(record.endAt ?? ''),
     location: String(record.location ?? ''),
     groupName: String(record.groupName ?? ''),
+    ...(typeof record.deviceId === 'string' ? { deviceId: record.deviceId } : {}),
     status: record.status as StoredActivity['status'],
   };
 }

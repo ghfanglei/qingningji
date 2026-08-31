@@ -9,6 +9,7 @@ export type StoredActivity = AttendanceScope & {
   endAt: string;
   location: string;
   groupName: string;
+  deviceId?: string;
   status: ActivityStatus;
 };
 
