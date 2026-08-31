@@ -25,5 +25,7 @@ test('builds a deployable Web application shell with shared assets and clear nav
   assert.match(app, /member-file/);
   assert.match(app, /data-export/);
   assert.match(app, /maxFileSizeMb/);
+  assert.match(app, /data-bind-device/);
+  assert.match(app, /device-binding/);
   assert.match(styles, /@media\(max-width:720px\)/);
 });
