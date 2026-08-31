@@ -2,13 +2,14 @@ export type WebContext = { hasWebAccess: boolean; role: 'super_admin' | 'admin' 
 export type NavigationModule = { id: string; label: string; path: string; permission?: string; superOnly?: boolean };
 
 export const defaultNavigation: NavigationModule[] = [
-  { id: 'today', label: '我的工作台', path: '/today' },
-  { id: 'activities', label: '我的活动', path: '/activities', permission: 'attendance.manage' },
-  { id: 'tasks', label: '我的任务', path: '/tasks', permission: 'task.manage' },
-  { id: 'members', label: '我的成员与群组', path: '/members', permission: 'member.manage' },
-  { id: 'venues', label: '我的场地与设备', path: '/venues', permission: 'venue.manage' },
-  { id: 'data', label: '我的数据与导出', path: '/data', permission: 'export.manage' },
-  { id: 'settings', label: '组织与设置', path: '/settings', superOnly: true },
+  { id: 'today', label: '工作台', path: '/today' },
+  { id: 'activities', label: '活动管理', path: '/activities', permission: 'attendance.manage' },
+  { id: 'tasks', label: '任务管理', path: '/tasks', permission: 'task.manage' },
+  { id: 'members', label: '成员名册', path: '/members', permission: 'member.manage' },
+  { id: 'data', label: '数据导出', path: '/data', permission: 'export.manage' },
+  { id: 'venues', label: '设备', path: '/venues', permission: 'venue.manage' },
+  { id: 'extensions', label: '功能中心', path: '/extensions', permission: 'extension.manage' },
+  { id: 'settings', label: '权限与设置', path: '/settings', superOnly: true },
 ];
 
 export function getNavigation(context: WebContext, modules: NavigationModule[] = defaultNavigation) {

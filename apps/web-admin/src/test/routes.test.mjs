@@ -10,7 +10,7 @@ test('shows an explicit no-permission view when Web management is unavailable', 
 test('filters ordinary administrator navigation to granted modules', () => {
   const navigation = getNavigation({ hasWebAccess: true, role: 'admin', permissions: ['attendance.manage', 'member.manage'] });
   assert.deepEqual(navigation.map((item) => item.id), ['today', 'activities', 'members']);
-  assert.deepEqual(navigation.map((item) => item.label), ['我的工作台', '我的活动', '我的成员与群组']);
+  assert.deepEqual(navigation.map((item) => item.label), ['工作台', '活动管理', '成员名册']);
 });
 
 test('reserves organization settings for the super administrator', () => {
