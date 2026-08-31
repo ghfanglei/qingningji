@@ -10,6 +10,8 @@ importers:
 
   apps/web-admin: {}
 
+  cloudfunctions/device: {}
+
   packages/domain: {}
 
   packages/test-fixtures: {}
