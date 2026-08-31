@@ -3,5 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --experimental-strip-types --test test/*.test.mjs" }
+  "scripts": { "build": "tsc -p tsconfig.cloudfunction.json", "test": "node --experimental-strip-types --test test/*.test.mjs" },
+  "dependencies": { "wx-server-sdk": "3.0.1" },
+  "devDependencies": { "typescript": "5.8.3" }
 }
