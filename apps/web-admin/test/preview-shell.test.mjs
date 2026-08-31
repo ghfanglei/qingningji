@@ -423,6 +423,15 @@ test('data export workspace downloads members, tasks, and submission scores as C
   assert.match(preview, /当前导出本地演示数据/);
 });
 
+test('data export workspace includes an attendance roster with status and verification details', () => {
+  assert.match(preview, /attendanceRecordDemo/);
+  assert.match(preview, /data-export-kind="attendance"/);
+  assert.match(preview, /签到清单/);
+  assert.match(preview, /签到状态/);
+  assert.match(preview, /签到时间/);
+  assert.match(preview, /签到方式/);
+});
+
 test('feature center separates available capabilities from planned independent modules', () => {
   assert.match(preview, /renderFeatureCenterWorkspace/);
   assert.match(preview, /当前可用/);
