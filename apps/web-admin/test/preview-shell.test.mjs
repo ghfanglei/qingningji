@@ -432,6 +432,14 @@ test('data export workspace includes an attendance roster with status and verifi
   assert.match(preview, /签到方式/);
 });
 
+test('attendance details are exported for the selected activity only', () => {
+  assert.match(preview, /id="attendanceExportActivity"/);
+  assert.match(preview, /选择活动/);
+  assert.match(preview, /record\.activityId === activityId/);
+  assert.match(preview, /签到明细-\$\{date\}\.csv/);
+  assert.match(preview, /请先选择活动/);
+});
+
 test('feature center separates available capabilities from planned independent modules', () => {
   assert.match(preview, /renderFeatureCenterWorkspace/);
   assert.match(preview, /当前可用/);
