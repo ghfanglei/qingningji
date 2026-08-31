@@ -422,3 +422,17 @@ test('data export workspace downloads members, tasks, and submission scores as C
   assert.match(preview, /text\/csv;charset=utf-8/);
   assert.match(preview, /当前导出本地演示数据/);
 });
+
+test('feature center separates available capabilities from planned independent modules', () => {
+  assert.match(preview, /renderFeatureCenterWorkspace/);
+  assert.match(preview, /当前可用/);
+  assert.match(preview, /后续规划/);
+  assert.match(preview, /target:'activities'/);
+  assert.match(preview, /target:'tasks'/);
+  assert.match(preview, /data-feature-target="\$\{feature\.target\}"/);
+  assert.match(preview, /毕设项目资源/);
+  assert.match(preview, /心理减压/);
+  assert.match(preview, /面积迷宫/);
+  assert.match(preview, /已开放/);
+  assert.match(preview, /规划中/);
+});
