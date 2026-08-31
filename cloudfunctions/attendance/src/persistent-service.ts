@@ -54,6 +54,31 @@ export function createPersistentAttendanceService({ repository }: { repository: 
       return repository.publishRosterActivity({ activity, participants: input.activity.participants });
     },
 
+    async updateRosterActivity(input: { scope: AttendanceScope; activity: CreateRosterActivityInput }) {
+      const existing = await repository.findActivity({ ...input.scope, activityId: input.activity.id });
+      if (!existing) throw new Error('Activity was not found in this administrator workspace.');
+      validateSchedule(input.activity);
+      validateParticipants(input.activity.participants);
+      const updatedActivity: StoredActivity = {
+        ...existing,
+        name: input.activity.name,
+        startAt: input.activity.startAt,
+        endAt: input.activity.endAt,
+        location: input.activity.location,
+        groupName: input.activity.groupName,
+        ...(input.activity.deviceId ? { deviceId: input.activity.deviceId } : {}),
+      };
+      if (!input.activity.deviceId) delete updatedActivity.deviceId;
+      return repository.publishRosterActivity({
+        activity: updatedActivity,
+        participants: input.activity.participants,
+      });
+    },
+
+    async deleteActivity(scope: AttendanceScope, activityId: string) {
+      return { deleted: await repository.deleteActivity({ ...scope, activityId }) };
+    },
+
     listActivities(scope: AttendanceScope) {
       return repository.listActivities(scope);
     },

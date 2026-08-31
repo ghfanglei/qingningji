@@ -37,6 +37,8 @@ export type StoredAttendanceRecord = AttendanceScope & {
 
 export type AttendanceRepository = {
   publishRosterActivity(input: { activity: StoredActivity; participants: ActivityParticipantSnapshot[] }): Promise<{ activity: StoredActivity; records: StoredAttendanceRecord[] }>;
+  findActivity(input: AttendanceScope & { activityId: string }): Promise<StoredActivity | undefined>;
+  deleteActivity(input: AttendanceScope & { activityId: string }): Promise<boolean>;
   listActivities(scope: AttendanceScope): Promise<StoredActivity[]>;
   listAttendanceRecords(input: AttendanceScope & { activityId: string }): Promise<StoredAttendanceRecord[]>;
 };
@@ -89,6 +91,23 @@ export function createInMemoryAttendanceRepository(): AttendanceRepository {
       return [...activities.values()]
         .filter((activity) => activity.organizationId === scope.organizationId && activity.managerId === scope.managerId)
         .map(cloneActivity);
+    },
+
+    async findActivity(input) {
+      const activity = activities.get(input.activityId);
+      return activity && activity.organizationId === input.organizationId && activity.managerId === input.managerId
+        ? cloneActivity(activity)
+        : undefined;
+    },
+
+    async deleteActivity(input) {
+      const activity = activities.get(input.activityId);
+      if (!activity || activity.organizationId !== input.organizationId || activity.managerId !== input.managerId) return false;
+      activities.delete(input.activityId);
+      for (const [id, record] of records) {
+        if (record.organizationId === input.organizationId && record.managerId === input.managerId && record.activityId === input.activityId) records.delete(id);
+      }
+      return true;
     },
 
     async listAttendanceRecords(input) {

@@ -132,6 +132,38 @@ export function createCloudBaseAttendanceRepository({ database, now = () => new 
       return (await listRecords(database.collection('activities'), scope)).map(activityFrom).sort((left, right) => left.startAt.localeCompare(right.startAt) || left.id.localeCompare(right.id));
     },
 
+    async findActivity(input) {
+      const record = await firstRecord(database.collection('activities'), {
+        id: input.activityId,
+        organizationId: input.organizationId,
+        managerId: input.managerId,
+      });
+      return record ? activityFrom(record) : undefined;
+    },
+
+    async deleteActivity(input) {
+      return database.runTransaction(async (transaction) => {
+        const activities = transaction.collection('activities');
+        const attendanceRecords = transaction.collection('attendanceRecords');
+        const activity = await firstRecord(activities, {
+          id: input.activityId,
+          organizationId: input.organizationId,
+          managerId: input.managerId,
+        });
+        if (!activity) return false;
+        await activities.doc(String(activity._id ?? documentId(input.activityId))).remove();
+        const records = await listRecords(attendanceRecords, {
+          activityId: input.activityId,
+          organizationId: input.organizationId,
+          managerId: input.managerId,
+        });
+        for (const record of records) {
+          await attendanceRecords.doc(String(record._id ?? documentId(String(record.id ?? '')))).remove();
+        }
+        return true;
+      });
+    },
+
     async listAttendanceRecords(input) {
       return (await listRecords(database.collection('attendanceRecords'), input)).map(attendanceFrom).sort((left, right) => left.memberNo.localeCompare(right.memberNo) || left.id.localeCompare(right.id));
     },

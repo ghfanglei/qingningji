@@ -37,3 +37,15 @@ test('rejects a CloudBase activity workspace ownership change', async () => {
     /workspace/i,
   );
 });
+
+test('deletes a CloudBase activity and its attendance snapshot within manager scope', async () => {
+  const database = createMemoryCloudDatabase();
+  const repository = createCloudBaseAttendanceRepository({ database });
+  await repository.publishRosterActivity({ activity, participants });
+
+  assert.deepEqual(await repository.findActivity({ organizationId: 'org-1', managerId: 'admin-a', activityId: 'activity-1' }), activity);
+  assert.equal(await repository.deleteActivity({ organizationId: 'org-1', managerId: 'admin-b', activityId: 'activity-1' }), false);
+  assert.equal(await repository.deleteActivity({ organizationId: 'org-1', managerId: 'admin-a', activityId: 'activity-1' }), true);
+  assert.deepEqual(await repository.listActivities({ organizationId: 'org-1', managerId: 'admin-a' }), []);
+  assert.deepEqual(await repository.listAttendanceRecords({ organizationId: 'org-1', managerId: 'admin-a', activityId: 'activity-1' }), []);
+});

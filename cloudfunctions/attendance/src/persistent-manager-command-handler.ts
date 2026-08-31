@@ -56,6 +56,14 @@ export function createAttendanceManagerCommandHandler(options: { service: Persis
         case 'activity.create':
           authorizeManager(request.context, 'activity.manage');
           return options.service.createRosterActivity({ scope, activity: activityFrom(request.input) });
+        case 'activity.update': {
+          authorizeManager(request.context, 'activity.manage');
+          const activityId = requiredString(request.input, 'activityId');
+          return options.service.updateRosterActivity({ scope, activity: activityFrom({ ...request.input, id: activityId }) });
+        }
+        case 'activity.delete':
+          authorizeManager(request.context, 'activity.manage');
+          return options.service.deleteActivity(scope, requiredString(request.input, 'activityId'));
         case 'activity.list':
           authorizeManager(request.context, 'activity.manage');
           return options.service.listActivities(scope);
