@@ -20,5 +20,10 @@ test('builds a deployable Web application shell with shared assets and clear nav
   assert.doesNotMatch(html, /src\/main\.ts/);
   assert.match(routes, /活动管理/);
   assert.match(app, /退出登录/);
+  assert.match(app, /data-edit-activity/);
+  assert.match(app, /data-edit-task/);
+  assert.match(app, /member-file/);
+  assert.match(app, /data-export/);
+  assert.match(app, /maxFileSizeMb/);
   assert.match(styles, /@media\(max-width:720px\)/);
 });
