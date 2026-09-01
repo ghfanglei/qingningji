@@ -36,7 +36,7 @@ function readState(): DemoState {
 }
 function saveState(state: DemoState) { localStorage.setItem('qingning-web-demo', JSON.stringify(state)); }
 function esc(value: unknown) { return String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char] || char)); }
-function currentPath() { const path = location.hash.replace(/^#/, ''); return path.startsWith('/') ? path : '/today'; }
+function currentPath() { const path = location.hash.replace(/^#/, '').split('?')[0]; return path.startsWith('/') ? path : '/today'; }
 function formatDate(value: string) { return value ? value.replace('T', ' ') : '—'; }
 
 const copy: Record<string, { eyebrow: string; title: string; description: string; action?: string }> = {
