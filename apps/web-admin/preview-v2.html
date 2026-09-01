@@ -118,15 +118,18 @@
     }
     function confirmDemoRosterImport() {
       const result = { ...previewDemoRosterImport(), newRows: pendingRosterRows || previewDemoRosterImport().newRows };
-      if (!result.newRows.length) return message('这份本地演示名册已经导入过了');
-      memberWorkspaceDemo.members.push(...result.newRows.map(row => ({ ...row, id:`member-${row.memberNo}` })));
+      if (!result.newRows.length && !pendingRosterRows?.length) return message('这份本地演示名册已经导入过了');
+      if (pendingRosterRows) {
+        const previous = new Map(memberWorkspaceDemo.members.map(member => [member.memberNo, member]));
+        memberWorkspaceDemo.members = pendingRosterRows.map(row => ({ ...(previous.get(row.memberNo) || {}), ...row, id: previous.get(row.memberNo)?.id || `member-${row.memberNo}` }));
+      } else memberWorkspaceDemo.members.push(...result.newRows.map(row => ({ ...row, id:`member-${row.memberNo}` })));
       memberWorkspaceDemo.groups = summarizeDemoGroups();
       memberWorkspaceState.query = '';
       memberWorkspaceState.group = '';
       memberWorkspaceState.page = 1;
       rosterImportModal.classList.remove('show');
       if (activeModuleId === 'members') renderMemberWorkspace(memberWorkspaceDemo);
-      message(`已导入 ${result.newRows.length} 名演示成员，群组已同步更新`);
+      message(pendingRosterRows ? `已按最新名单更新 ${memberWorkspaceDemo.members.length} 名成员，姓名、群组和顺序已同步` : `已导入 ${result.newRows.length} 名演示成员，群组已同步更新`);
     }
     function escapeMemberText(value) { return String(value).replace(/[&<>'"]/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' })[character]); }
     function renderMemberWorkspace(workspace) {
@@ -686,7 +689,7 @@
       try { pendingRosterRows = await parseRosterFile(file); } catch (error) { pendingRosterRows = null; document.querySelector('#importResult').textContent = error.message || '文件读取失败'; return; }
       const result = previewDemoRosterImport();
       if (pendingRosterRows) { const memberNos = new Set(memberWorkspaceDemo.members.map(member => member.memberNo)); result.newRows = pendingRosterRows.filter(row => !memberNos.has(row.memberNo)); result.skippedCount = pendingRosterRows.length - result.newRows.length; result.groupCount = new Set(result.newRows.flatMap(row => row.groups)).size; }
-      document.querySelector('#rosterConfirm').disabled = !result.newRows.length;
+      document.querySelector('#rosterConfirm').disabled = !result.newRows.length && !pendingRosterRows?.length;
       document.querySelector('#importResult').innerHTML = `<b>${file.name}</b> 已读取。<br/>预检结果：可新增 <b>${result.newRows.length}</b> 名成员，涉及 <b>${new Set(result.newRows.flatMap(row => row.groups)).size}</b> 个群组${result.skippedCount ? `；${result.skippedCount} 名已存在，将跳过。` : '。'}<br/><small>确认导入后将刷新成员表格和群组汇总。</small>`;
     };
     document.querySelector('#rosterConfirm').onclick = confirmDemoRosterImport;
