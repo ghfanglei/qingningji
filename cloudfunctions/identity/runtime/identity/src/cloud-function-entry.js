@@ -19,6 +19,17 @@ function createIdentityCloudFunction({ cloud, now = () => new Date() }) {
         const organizationId = typeof event.organizationId === 'string' ? event.organizationId : undefined;
         const grants = organizationId ? ((await database.collection('roleGrants').where({ userId, organizationId, status: 'active' }).limit(100).get()).data ?? []) : [];
         const input = { ...event, organizationId };
+        if (event.command === 'claimMember') {
+            if (!organizationId || typeof event.name !== 'string' || typeof event.memberNo !== 'string')
+                throw new Error('Organization, name and member number are required.');
+            const matches = (await database.collection('memberProfiles').where({ organizationId, name: event.name.trim(), memberNo: event.memberNo.trim() }).limit(2).get()).data ?? [];
+            if (matches.length !== 1)
+                throw new Error('Member roster record was not found.');
+            const claimed = await repository.claimMember({ organizationId, managerId: String(matches[0].managerId), memberId: String(matches[0].id ?? matches[0]._id), userId });
+            if (!claimed)
+                throw new Error('Member roster record is already claimed.');
+            return { memberProfileId: claimed.id, userId: claimed.userId };
+        }
         return handler.handle({ context: { userId, grants: grants }, command: event.command, input });
     };
 }
