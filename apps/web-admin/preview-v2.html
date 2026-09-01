@@ -94,6 +94,18 @@
       { name:'夏予', memberNo:'20260014', groups:['2026 秋季成员', '项目小组 C'] },
       { name:'谢澄', memberNo:'20260015', groups:['2026 秋季成员', '项目小组 C'] },
     ];
+    let pendingRosterRows = null;
+    async function parseRosterFile(file) {
+      if (file.name.toLowerCase().endsWith('.csv')) {
+        const lines = (await file.text()).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        return lines.slice(1).map(line => line.split(/[,，\t]/).map(value => value.trim())).filter(row => row[0] && row[1]).map(row => ({ name: row[0], memberNo: row[1], groups: (row[2] || '未分组').split(/[；;]/).map(value => value.trim()).filter(Boolean) }));
+      }
+      if (file.name.toLowerCase().endsWith('.xlsx')) {
+        const parser = await import('./public/xlsx-roster-parser.js'); const rows = await parser.readRosterXlsx(file);
+        return rows.slice(1).filter(row => row[0] && row[1]).map(row => ({ name: row[0], memberNo: row[1], groups: (row[2] || '未分组').split(/[；;]/).map(value => value.trim()).filter(Boolean) }));
+      }
+      throw new Error('仅支持 .xlsx 或 .csv 文件');
+    }
     function summarizeDemoGroups() {
       const counts = new Map();
       memberWorkspaceDemo.members.forEach(member => member.groups.forEach(group => counts.set(group, (counts.get(group) || 0) + 1)));
@@ -105,7 +117,7 @@
       return { newRows, skippedCount: rosterImportDemoRows.length - newRows.length, groupCount: new Set(newRows.flatMap(row => row.groups)).size };
     }
     function confirmDemoRosterImport() {
-      const result = previewDemoRosterImport();
+      const result = { ...previewDemoRosterImport(), newRows: pendingRosterRows || previewDemoRosterImport().newRows };
       if (!result.newRows.length) return message('这份本地演示名册已经导入过了');
       memberWorkspaceDemo.members.push(...result.newRows.map(row => ({ ...row, id:`member-${row.memberNo}` })));
       memberWorkspaceDemo.groups = summarizeDemoGroups();
@@ -663,16 +675,19 @@
     function showRosterImportModal() { rosterImportModal.classList.add('show'); }
     document.querySelector('#rosterFile').onchange = event => {
       const file = event.target.files?.[0];
+      pendingRosterRows = null;
       document.querySelector('#rosterPreview').disabled = !file;
       document.querySelector('#rosterConfirm').disabled = true;
       document.querySelector('#importResult').innerHTML = file ? `<b>${file.name}</b> 已选择，点击“预检 Excel”继续。` : '';
     };
-    document.querySelector('#rosterPreview').onclick = () => {
+    document.querySelector('#rosterPreview').onclick = async () => {
       const file = document.querySelector('#rosterFile').files?.[0];
       if (!file) return;
+      try { pendingRosterRows = await parseRosterFile(file); } catch (error) { pendingRosterRows = null; document.querySelector('#importResult').textContent = error.message || '文件读取失败'; return; }
       const result = previewDemoRosterImport();
+      if (pendingRosterRows) { const memberNos = new Set(memberWorkspaceDemo.members.map(member => member.memberNo)); result.newRows = pendingRosterRows.filter(row => !memberNos.has(row.memberNo)); result.skippedCount = pendingRosterRows.length - result.newRows.length; result.groupCount = new Set(result.newRows.flatMap(row => row.groups)).size; }
       document.querySelector('#rosterConfirm').disabled = !result.newRows.length;
-      document.querySelector('#importResult').innerHTML = `<b>${file.name}</b> 已选择。<br/>本地演示名册预检：可新增 <b>${result.newRows.length}</b> 名成员，涉及 <b>${result.groupCount}</b> 个群组${result.skippedCount ? `；${result.skippedCount} 名已存在，将跳过。` : '。'}<br/><small>预览页使用本地演示名册验证流程；正式版会解析并校验上传的 Excel。</small>`;
+      document.querySelector('#importResult').innerHTML = `<b>${file.name}</b> 已读取。<br/>预检结果：可新增 <b>${result.newRows.length}</b> 名成员，涉及 <b>${new Set(result.newRows.flatMap(row => row.groups)).size}</b> 个群组${result.skippedCount ? `；${result.skippedCount} 名已存在，将跳过。` : '。'}<br/><small>确认导入后将刷新成员表格和群组汇总。</small>`;
     };
     document.querySelector('#rosterConfirm').onclick = confirmDemoRosterImport;
     document.querySelector('#rosterCancel').onclick = () => rosterImportModal.classList.remove('show');
