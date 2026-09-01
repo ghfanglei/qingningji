@@ -120,8 +120,9 @@
       const result = { ...previewDemoRosterImport(), newRows: pendingRosterRows || previewDemoRosterImport().newRows };
       if (!result.newRows.length && !pendingRosterRows?.length) return message('这份本地演示名册已经导入过了');
       if (pendingRosterRows) {
+        const importedAt = Date.now();
         const previous = new Map(memberWorkspaceDemo.members.map(member => [member.memberNo, member]));
-        memberWorkspaceDemo.members = pendingRosterRows.map(row => ({ ...(previous.get(row.memberNo) || {}), ...row, id: previous.get(row.memberNo)?.id || `member-${row.memberNo}` }));
+        memberWorkspaceDemo.members = pendingRosterRows.map(row => ({ ...(previous.get(row.memberNo) || {}), ...row, importedAt, id: previous.get(row.memberNo)?.id || `member-${row.memberNo}` }));
       } else memberWorkspaceDemo.members.push(...result.newRows.map(row => ({ ...row, id:`member-${row.memberNo}` })));
       memberWorkspaceDemo.groups = summarizeDemoGroups();
       memberWorkspaceState.query = '';
@@ -133,7 +134,7 @@
     }
     function escapeMemberText(value) { return String(value).replace(/[&<>'"]/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' })[character]); }
     function renderMemberWorkspace(workspace) {
-      const allMembers = workspace.members ?? [];
+      const allMembers = [...(workspace.members ?? [])].sort((left, right) => (Number(right.importedAt) || 0) - (Number(left.importedAt) || 0));
       const groups = workspace.groups ?? [];
       const keyword = memberWorkspaceState.query.trim().toLowerCase();
       const filtered = allMembers.filter(member => (!memberWorkspaceState.group || member.groups.includes(memberWorkspaceState.group)) && (!keyword || `${member.name} ${member.memberNo} ${member.groups.join(' ')}`.toLowerCase().includes(keyword)));
