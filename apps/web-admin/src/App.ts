@@ -78,6 +78,10 @@ function modal(title: string, body: string, submit = '保存') { return `<div cl
 function field(label: string, name: string, value = '', type = 'text', hint = '') { return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" required />${hint ? `<small>${hint}</small>` : ''}</label>`; }
 
 export function renderApp(root: HTMLDivElement) {
+  if (currentPath() === '/members' && !location.pathname.endsWith('/preview-v2.html')) {
+    location.replace('../preview-v2.html#members');
+    return;
+  }
   const session = sessionFromStorage();
   const state = readState();
   let sideOpen = false;
