@@ -10,6 +10,22 @@
       "runtime": "Nodejs20.19",
       "handler": "index.main",
       "description": "青柠集任务提交与审核"
+    },
+    {
+      "name": "attendance",
+      "timeout": 20,
+      "memorySize": 256,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "description": "青柠集签到与考勤"
+    },
+    {
+      "name": "export",
+      "timeout": 20,
+      "memorySize": 256,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "description": "青柠集数据导出"
     }
   ]
 }
