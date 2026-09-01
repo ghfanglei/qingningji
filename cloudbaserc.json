@@ -26,6 +26,14 @@
       "runtime": "Nodejs20.19",
       "handler": "index.main",
       "description": "青柠集数据导出"
+    },
+    {
+      "name": "identity",
+      "timeout": 20,
+      "memorySize": 256,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "description": "青柠集成员身份与名册"
     }
   ]
 }
