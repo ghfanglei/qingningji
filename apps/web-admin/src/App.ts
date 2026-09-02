@@ -12,11 +12,7 @@ type DemoState = { activities: Activity[]; tasks: Task[]; members: Member[]; dev
 
 const previewSession: WebSession = { hasWebAccess: true, role: 'super_admin', permissions: [], displayName: '方磊', organizationName: '青柠集', organizationId: 'org-1', managerId: 'admin-a' };
 const initialState: DemoState = {
-  activities: [{ id: 'activity-1', name: '每周主题活动', location: '教学楼 A201', group: '2026 秋季成员', startAt: '2026-09-01 08:00', endAt: '2026-12-25 17:00', status: '进行中' }],
-  tasks: [{ id: 'task-1', name: '本周阅读反馈', content: '提交一份本周阅读摘要。', target: '每周主题活动', dueAt: '随活动结束', fileTypes: 'PDF、Word', maxFileSizeMb: 20, status: '已发布', submissions: 1 }],
-  members: [{ id: 'm-1', name: '林青', memberNo: '20260001', group: '2026 秋季成员' }, { id: 'm-2', name: '周柯', memberNo: '20260003', group: '2026 秋季成员' }],
-  devices: [{ id: 'd-1', name: '青柠信标 01', serial: 'QN-IB-2026-001', administrator: '方磊' }],
-  submissions: [{ id: 's-1', taskId: 'task-1', member: '林青', submittedAt: '2026-09-12 20:30', attachment: '阅读反馈.pdf', status: '待评分' }],
+  activities: [], tasks: [], members: [], devices: [], submissions: [],
   managerApplications: [],
 };
 const deviceCatalog = [{ id: 'd-1', name: '青柠信标 01', serial: 'QN-IB-2026-001' }, { id: 'd-2', name: '青柠信标 02', serial: 'QN-IB-2026-002' }, { id: 'd-3', name: '青柠信标 03', serial: 'QN-IB-2026-003' }];
@@ -31,7 +27,7 @@ function sessionFromStorage(): WebSession {
 }
 
 function readState(): DemoState {
-  try { const value = JSON.parse(localStorage.getItem('qingning-web-demo') || 'null') as Partial<DemoState> | null; if (value?.activities && value.tasks && value.members && value.devices) return { ...structuredClone(initialState), ...value, submissions: value.submissions || [], managerApplications: value.managerApplications || [] }; } catch { /* 使用默认演示数据 */ }
+  try { localStorage.removeItem('qingning-web-demo'); } catch { /* ignore storage access failures */ }
   return structuredClone(initialState);
 }
 function saveState(state: DemoState) { localStorage.setItem('qingning-web-demo', JSON.stringify(state)); }

@@ -214,6 +214,19 @@
       { id:'beacon-002', name:'青柠信标 02', serial:'QN-IB-2026-002', bindingCode:'LIME-0922', administratorId:'', administratorName:'', status:'待绑定' },
       { id:'beacon-003', name:'青柠信标 03', serial:'QN-IB-2026-003', bindingCode:'LIME-1018', administratorId:'admin-lin', administratorName:'林老师', status:'已绑定' },
     ];
+    // 生产预览不加载演示记录，数据仅来自已接入的云端接口。
+    memberWorkspaceDemo.members.length = 0;
+    memberWorkspaceDemo.groups.length = 0;
+    memberReviewDemo.length = 0;
+    memberChangeLogDemo.length = 0;
+    rosterImportDemoRows.length = 0;
+    activityDemo.length = 0;
+    taskDemo.length = 0;
+    taskSubmissionDemo.length = 0;
+    attendanceRequestDemo.length = 0;
+    attendanceRecordDemo.length = 0;
+    interactionRecordDemo.length = 0;
+    deviceAssignmentDemo.length = 0;
     function assignedDevicesForCurrentAdmin() {
       return deviceAssignmentDemo.filter(device => device.administratorId === currentAdministrator.id);
     }
