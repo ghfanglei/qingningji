@@ -27,6 +27,10 @@ test('builds a deployable Web application shell with shared assets and clear nav
   assert.match(app, /maxFileSizeMb/);
   assert.match(app, /data-bind-device/);
   assert.match(app, /device-binding/);
+  assert.match(app, /field\('iBeacon UUID', 'uuid'/);
+  assert.match(app, /field\('Major', 'major'/);
+  assert.match(app, /field\('Minor', 'minor'/);
+  assert.match(app, /iBeacon 标识/);
   assert.match(app, /data-view-submissions/);
   assert.match(app, /data-save-submission/);
   assert.match(app, /member-search/);

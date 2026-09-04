@@ -7,7 +7,7 @@ export type DeviceCloudDatabase = { collection(name: string): Collection };
 
 const PAGE_SIZE = 100;
 function idOf(value: string) { return encodeURIComponent(value); }
-function fromRecord(record: RecordValue): StoredDevice { return { organizationId: String(record.organizationId || ''), id: String(record.id || record._id || ''), name: String(record.name || ''), serial: String(record.serial || ''), ...(typeof record.boundManagerId === 'string' && record.boundManagerId ? { boundManagerId: record.boundManagerId } : {}), status: record.status === 'disabled' ? 'disabled' : 'active' }; }
+function fromRecord(record: RecordValue): StoredDevice { return { organizationId: String(record.organizationId || ''), id: String(record.id || record._id || ''), name: String(record.name || ''), serial: String(record.serial || ''), uuid: String(record.uuid || ''), major: Number(record.major), minor: Number(record.minor), ...(typeof record.boundManagerId === 'string' && record.boundManagerId ? { boundManagerId: record.boundManagerId } : {}), status: record.status === 'disabled' ? 'disabled' : 'active' }; }
 async function listRecords(collection: Collection, filters: RecordValue) { const records: RecordValue[] = []; for (let offset = 0; ; offset += PAGE_SIZE) { const page = await collection.where(filters).skip(offset).limit(PAGE_SIZE).get(); records.push(...page.data); if (page.data.length < PAGE_SIZE) return records; } }
 
 export function createCloudBaseDeviceRepository({ database }: { database: DeviceCloudDatabase }): DeviceRepository {

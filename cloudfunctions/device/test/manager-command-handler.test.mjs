@@ -7,8 +7,10 @@ const grants = [{ userId: 'super-a', organizationId: 'org-1', role: 'super_admin
 
 test('only super administrators can register, while administrators can bind', async () => {
   const handler = createDeviceManagerCommandHandler({ service: createDeviceService(createInMemoryDeviceRepository()) });
-  await assert.rejects(() => handler.handle({ context: { userId: 'admin-a', organizationId: 'org-1', grants }, command: 'device.register', input: { id: 'd-1', name: '信标', serial: 'QN-1' } }), /super administrator/i);
-  await handler.handle({ context: { userId: 'super-a', organizationId: 'org-1', grants }, command: 'device.register', input: { id: 'd-1', name: '信标', serial: 'QN-1' } });
+  const deviceInput = { id: 'd-1', name: '信标', serial: 'QN-1', uuid: 'FDA50693-A4E2-4FB1-AFCF-C6EB07647825', major: 100, minor: 1 };
+  await assert.rejects(() => handler.handle({ context: { userId: 'admin-a', organizationId: 'org-1', grants }, command: 'device.register', input: deviceInput }), /super administrator/i);
+  const registered = await handler.handle({ context: { userId: 'super-a', organizationId: 'org-1', grants }, command: 'device.register', input: deviceInput });
+  assert.equal(registered.uuid, deviceInput.uuid);
   const bound = await handler.handle({ context: { userId: 'admin-a', organizationId: 'org-1', grants }, command: 'device.bind', input: { deviceId: 'd-1', managerId: 'admin-a' } });
   assert.equal(bound.boundManagerId, 'admin-a');
 });

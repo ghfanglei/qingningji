@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.main = void 0;
+const wx_server_sdk_1 = require("wx-server-sdk");
+const cloud_function_entry_ts_1 = require("./cloud-function-entry.js");
+const cloudbase_context_resolver_ts_1 = require("./cloudbase-context-resolver.js");
+const cloudbase_repository_ts_1 = require("./cloudbase-repository.js");
+const index_ts_1 = require("./index.js");
+const database = wx_server_sdk_1.default.database();
+exports.main = (0, cloud_function_entry_ts_1.createDeviceCloudFunction)({ cloud: wx_server_sdk_1.default, service: (0, index_ts_1.createDeviceService)((0, cloudbase_repository_ts_1.createCloudBaseDeviceRepository)({ database })), resolveContext: (0, cloudbase_context_resolver_ts_1.createDeviceContextResolver)({ database }) });
