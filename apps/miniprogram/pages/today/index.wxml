@@ -1,22 +1,27 @@
 <view class="page">
-  <view class="top">
-    <view><text class="brand">青柠点到</text><view class="org">{{organizationName}}</view></view>
+  <view class="top" style="padding-top: {{headerTop}}px; padding-right: {{headerRight}}px">
+    <view class="identity"><text class="brand">青柠点到</text><view class="org">{{organizationName}}</view></view>
     <view class="profile" bindtap="goProfile">我</view>
   </view>
-  <view class="hello">{{name}}</view>
-  <view class="sub">进入活动场地后，小程序会自动感应签到设备。</view>
-  <view class="beacon-card {{beaconState}}">
-    <view class="pulse"><view class="pulse-core"></view></view>
+  <view class="intro">
+    <view class="hello">{{name}}</view>
+    <view class="sub">进入活动场地，小程序会自动感应签到设备。</view>
+  </view>
+  <view class="beacon-console {{beaconState}}">
+    <view class="signal-orbit"><view class="signal-core"></view></view>
     <view class="beacon-copy">
+      <text class="beacon-kicker">现场签到</text>
       <text class="beacon-title">{{nearbyActivity ? nearbyActivity.name : '正在寻找附近活动'}}</text>
       <text class="beacon-note">{{nearbyActivity ? nearbyActivity.location : beaconMessage}}</text>
     </view>
     <button wx:if="{{nearbyActivity}}" class="checkin-button" bindtap="confirmBeaconCheckIn">确认打卡</button>
     <button wx:elif="{{beaconState === 'needs_action'}}" class="retry-button" bindtap="startNearbyDetection">重新检测</button>
   </view>
-  <button class="scan-fallback" bindtap="scanActivityCode">备用扫码</button>
+  <view class="secondary-actions">
+    <button class="scan-fallback" bindtap="scanActivityCode">备用扫码</button>
+    <button class="task-entry" bindtap="goTasks">我的任务</button>
+  </view>
   <view wx:if="{{scanError}}" class="inline-message error" role="alert">{{scanError}}</view>
-  <button class="task-entry" bindtap="goTasks">我的任务</button>
   <block wx:if="{{pending.length}}">
     <view wx:for="{{pending}}" wx:key="title" class="leaf"><view class="time">{{item.time}}</view><view class="task">{{item.title}}</view><view class="detail">{{item.detail}}</view><button>{{item.action}}</button></view>
   </block>

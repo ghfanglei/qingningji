@@ -31,6 +31,22 @@ test('keeps scanning as a secondary fallback', () => {
   assert.match(view, /bindtap="scanActivityCode"/);
 });
 
+test('keeps the custom header clear of the WeChat menu capsule', () => {
+  for (const script of [source, runtime]) {
+    assert.match(script, /getMenuButtonBoundingClientRect/);
+    assert.match(script, /headerTop/);
+    assert.match(script, /headerRight/);
+  }
+  assert.match(view, /padding-top: \{\{headerTop\}\}px/);
+  assert.match(view, /padding-right: \{\{headerRight\}\}px/);
+});
+
+test('uses one focused beacon panel and a compact secondary action row', () => {
+  assert.match(view, /class="beacon-console/);
+  assert.match(view, /class="secondary-actions"/);
+  assert.match(view, /class="signal-orbit"/);
+});
+
 test('does not start an obsolete discovery request after the page is hidden', async () => {
   let pageDefinition;
   let resolveConfig;

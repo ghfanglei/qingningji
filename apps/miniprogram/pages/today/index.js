@@ -7,7 +7,12 @@ function resultFrom(response) { return response && response.result ? response.re
 Page({
   detectionSession: 0,
   pageVisible: false,
-  data: { name: '你好', organizationName: '成员信息登录后显示', pending: [], beaconState: 'searching', beaconMessage: '正在寻找附近活动…', nearbyActivity: null, detectedBeacon: null, scanError: '', resolvingBeacon: false },
+  data: { name: '你好', organizationName: '成员信息登录后显示', pending: [], beaconState: 'searching', beaconMessage: '正在寻找附近活动…', nearbyActivity: null, detectedBeacon: null, scanError: '', resolvingBeacon: false, headerTop: 24, headerRight: 96 },
+  onLoad: function () {
+    var menu = wx.getMenuButtonBoundingClientRect();
+    var windowWidth = wx.getWindowInfo().windowWidth;
+    this.setData({ headerTop: Math.max(20, menu.top), headerRight: Math.max(72, windowWidth - menu.left - 16) });
+  },
   onShow: function () { this.pageVisible = true; this.startNearbyDetection(); },
   onHide: function () { this.pageVisible = false; this.detectionSession += 1; beaconService.stopBeaconDetection(); },
   onUnload: function () { this.pageVisible = false; this.detectionSession += 1; beaconService.stopBeaconDetection(); },

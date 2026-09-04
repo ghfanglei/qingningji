@@ -17,7 +17,15 @@ Page({
     pending: [] as Array<{ time: string; title: string; detail: string; action: string }>,
     beaconState: 'searching', beaconMessage: '正在寻找附近活动…',
     nearbyActivity: null as NearbyActivity | null, detectedBeacon: null as DetectedBeacon | null,
-    scanError: '', resolvingBeacon: false,
+    scanError: '', resolvingBeacon: false, headerTop: 24, headerRight: 96,
+  },
+  onLoad() {
+    const menu = wx.getMenuButtonBoundingClientRect();
+    const windowWidth = wx.getWindowInfo().windowWidth;
+    this.setData({
+      headerTop: Math.max(20, menu.top),
+      headerRight: Math.max(72, windowWidth - menu.left - 16),
+    });
   },
   onShow() { this.pageVisible = true; void this.startNearbyDetection(); },
   onHide() { this.pageVisible = false; this.detectionSession += 1; stopBeaconDetection(); },
