@@ -5,11 +5,18 @@
 .profile { width:64rpx; height:64rpx; line-height:64rpx; text-align:center; border-radius:50%; background:#DDF2EE; }
 .hello { margin-top:80rpx; font-size:48rpx; font-weight:600; }
 .sub { color:#6A7E70; margin-top:16rpx; line-height:1.65; }
-.activity-entry { width:100%; margin-top:40rpx; padding:34rpx 32rpx; border:0; border-radius:32rpx 32rpx 32rpx 8rpx; background:#9EDB23; color:#175238; text-align:left; box-shadow:0 16rpx 36rpx rgba(91,148,16,.16); }
-.activity-entry::after { border:0; }
-.activity-entry-title,.activity-entry-note { display:block; }
-.activity-entry-title { font-size:34rpx; font-weight:700; }
-.activity-entry-note { margin-top:10rpx; font-size:24rpx; line-height:1.55; opacity:.78; }
+.beacon-card { margin-top:40rpx; padding:34rpx 32rpx; border-radius:32rpx 32rpx 32rpx 8rpx; background:#ddf2ee; color:#175238; box-shadow:0 16rpx 36rpx rgba(23,82,56,.1); }
+.beacon-card.found { background:#9edb23; }
+.beacon-card.needs_action { background:#fff7e5; }
+.pulse { display:flex; width:58rpx; height:58rpx; align-items:center; justify-content:center; border-radius:50%; background:rgba(255,255,255,.65); }
+.pulse-core { width:20rpx; height:20rpx; border-radius:50%; background:#5b9410; box-shadow:0 0 0 12rpx rgba(91,148,16,.15); }
+.beacon-copy { margin-top:24rpx; }
+.beacon-title,.beacon-note { display:block; }
+.beacon-title { font-size:34rpx; font-weight:700; }
+.beacon-note { margin-top:10rpx; font-size:25rpx; line-height:1.55; opacity:.8; }
+.checkin-button,.retry-button { margin:28rpx 0 0; border:0; border-radius:22rpx; background:#175238; color:#fff; font-weight:700; }
+.checkin-button::after,.retry-button::after { border:0; }
+.scan-fallback { width:100%; margin-top:20rpx; border:1rpx solid #bedba7; border-radius:24rpx; background:#fff; color:#6a7e70; font-size:25rpx; }
 .inline-message { margin-top:18rpx; padding:22rpx 26rpx; border-radius:20rpx; font-size:25rpx; line-height:1.55; }
 .inline-message.error { background:#fff1ed; color:#b84a36; }
 .task-entry { width:100%; margin-top:20rpx; border:1rpx solid #bedba7; border-radius:24rpx; background:#fff; color:#356b53; font-size:29rpx; font-weight:600; }

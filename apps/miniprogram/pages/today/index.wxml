@@ -4,15 +4,21 @@
     <view class="profile" bindtap="goProfile">我</view>
   </view>
   <view class="hello">{{name}}</view>
-  <view class="sub">活动信息会从现场活动码自动识别，打开微信扫一扫即可参加。</view>
-  <button class="activity-entry" bindtap="goActivityEntry">
-    <text class="activity-entry-title">扫码参加活动</text>
-    <text class="activity-entry-note">固定名册、自主登记和访客签到都会自动识别</text>
-  </button>
+  <view class="sub">进入活动场地后，小程序会自动感应签到设备。</view>
+  <view class="beacon-card {{beaconState}}">
+    <view class="pulse"><view class="pulse-core"></view></view>
+    <view class="beacon-copy">
+      <text class="beacon-title">{{nearbyActivity ? nearbyActivity.name : '正在寻找附近活动'}}</text>
+      <text class="beacon-note">{{nearbyActivity ? nearbyActivity.location : beaconMessage}}</text>
+    </view>
+    <button wx:if="{{nearbyActivity}}" class="checkin-button" bindtap="confirmBeaconCheckIn">确认打卡</button>
+    <button wx:elif="{{beaconState === 'needs_action'}}" class="retry-button" bindtap="startNearbyDetection">重新检测</button>
+  </view>
+  <button class="scan-fallback" bindtap="scanActivityCode">备用扫码</button>
   <view wx:if="{{scanError}}" class="inline-message error" role="alert">{{scanError}}</view>
   <button class="task-entry" bindtap="goTasks">我的任务</button>
   <block wx:if="{{pending.length}}">
     <view wx:for="{{pending}}" wx:key="title" class="leaf"><view class="time">{{item.time}}</view><view class="task">{{item.title}}</view><view class="detail">{{item.detail}}</view><button>{{item.action}}</button></view>
   </block>
-  <view wx:else class="empty"><view>今天没有待处理事项</view><text>你可以扫码参加活动，或查看已经关联的任务。</text></view>
+  <view wx:else class="empty"><view>今天没有待处理事项</view><text>进入活动场地可自动发现签到，或查看已经关联的任务。</text></view>
 </view>
