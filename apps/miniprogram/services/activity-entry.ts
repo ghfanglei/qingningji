@@ -57,6 +57,13 @@ export function resolveActivityLocator(options: Record<string, unknown>): Activi
   return organizationId && activityId ? { organizationId, activityId } : undefined;
 }
 
+export function isActivityScanCancelled(error: unknown) {
+  const message = error instanceof Error
+    ? error.message
+    : trimmedString((error as { errMsg?: unknown } | null)?.errMsg) || trimmedString(error);
+  return /cancel/i.test(message);
+}
+
 const nameField: EntryField = { name: 'name', label: '姓名', placeholder: '请输入真实姓名' };
 const unitField: EntryField = { name: 'unit', label: '单位', placeholder: '例如学校、公司或社团' };
 const memberNoField: EntryField = { name: 'memberNo', label: '工号 / 学号', placeholder: '请输入工号或学号' };

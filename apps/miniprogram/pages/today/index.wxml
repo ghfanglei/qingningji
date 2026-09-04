@@ -9,6 +9,7 @@
     <text class="activity-entry-title">扫码参加活动</text>
     <text class="activity-entry-note">固定名册、自主登记和访客签到都会自动识别</text>
   </button>
+  <view wx:if="{{scanError}}" class="inline-message error" role="alert">{{scanError}}</view>
   <button class="task-entry" bindtap="goTasks">我的任务</button>
   <block wx:if="{{pending.length}}">
     <view wx:for="{{pending}}" wx:key="title" class="leaf"><view class="time">{{item.time}}</view><view class="task">{{item.title}}</view><view class="detail">{{item.detail}}</view><button>{{item.action}}</button></view>

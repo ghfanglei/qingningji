@@ -10,6 +10,8 @@
 .activity-entry-title,.activity-entry-note { display:block; }
 .activity-entry-title { font-size:34rpx; font-weight:700; }
 .activity-entry-note { margin-top:10rpx; font-size:24rpx; line-height:1.55; opacity:.78; }
+.inline-message { margin-top:18rpx; padding:22rpx 26rpx; border-radius:20rpx; font-size:25rpx; line-height:1.55; }
+.inline-message.error { background:#fff1ed; color:#b84a36; }
 .task-entry { width:100%; margin-top:20rpx; border:1rpx solid #bedba7; border-radius:24rpx; background:#fff; color:#356b53; font-size:29rpx; font-weight:600; }
 .leaf { margin-top:36rpx; padding:36rpx; border-radius:32rpx 32rpx 32rpx 8rpx; background:#fff; box-shadow:0 12rpx 32rpx rgba(23,82,56,.07); }
 .time { color:#5B9410; font-size:24rpx; }

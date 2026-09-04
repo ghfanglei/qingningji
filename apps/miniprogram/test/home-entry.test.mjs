@@ -14,9 +14,11 @@ test('opens the neutral home page before asking a user to join an activity', () 
   assert.doesNotMatch(view, /组织 ID|认领身份/);
 });
 
-test('routes the home activity action to the scanner page in source and runtime code', () => {
+test('scans from the home activity action and routes valid codes to the activity page', () => {
   for (const script of [source, runtime]) {
     assert.match(script, /goActivityEntry/);
-    assert.match(script, /url: ['"]\/pages\/claim\/index['"]/);
+    assert.match(script, /wx\.scanCode/);
+    assert.match(script, /resolveActivityLocator/);
+    assert.match(script, /\/pages\/claim\/index\?organizationId=/);
   }
 });

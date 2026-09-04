@@ -35,6 +35,13 @@ function resolveActivityLocator(options) {
   return organizationId && activityId ? { organizationId: organizationId, activityId: activityId } : undefined;
 }
 
+function isActivityScanCancelled(error) {
+  var message = error instanceof Error
+    ? error.message
+    : trimmedString(error && error.errMsg) || trimmedString(error);
+  return /cancel/i.test(message);
+}
+
 var nameField = { name: 'name', label: '姓名', placeholder: '请输入真实姓名' };
 var unitField = { name: 'unit', label: '单位', placeholder: '例如学校、公司或社团' };
 var memberNoField = { name: 'memberNo', label: '工号 / 学号', placeholder: '请输入工号或学号' };
@@ -53,4 +60,4 @@ function validateEntryFields(mode, fields) {
   return undefined;
 }
 
-module.exports = { entryPresentationFor: entryPresentationFor, resolveActivityLocator: resolveActivityLocator, validateEntryFields: validateEntryFields };
+module.exports = { entryPresentationFor: entryPresentationFor, isActivityScanCancelled: isActivityScanCancelled, resolveActivityLocator: resolveActivityLocator, validateEntryFields: validateEntryFields };

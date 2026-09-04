@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   entryPresentationFor,
+  isActivityScanCancelled,
   resolveActivityLocator,
   validateEntryFields,
 } from '../services/activity-entry.ts';
@@ -31,6 +32,12 @@ test('reads organization and activity from a scanned mini program path or url', 
     resolveActivityLocator({ path: 'https://one.qingningji.cn/checkin?organizationId=org-3&activityId=activity-10' }),
     { organizationId: 'org-3', activityId: 'activity-10' },
   );
+});
+
+test('recognizes WeChat scan cancellation without treating other failures as cancellation', () => {
+  assert.equal(isActivityScanCancelled({ errMsg: 'scanCode:fail cancel' }), true);
+  assert.equal(isActivityScanCancelled(new Error('scanCode:fail cancel')), true);
+  assert.equal(isActivityScanCancelled({ errMsg: 'scanCode:fail permission denied' }), false);
 });
 
 test('defines distinct forms for roster, first registration, and guest attendance', () => {
