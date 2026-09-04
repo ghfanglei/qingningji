@@ -1,11 +1,18 @@
 var entry = require('../../services/activity-entry');
 
 function resultFrom(response) { return response && response.result ? response.result : response; }
+function resolveBeaconProof(options) {
+  var uuid = typeof options.uuid === 'string' ? decodeURIComponent(options.uuid).trim() : '';
+  var major = Number(options.major);
+  var minor = Number(options.minor);
+  return uuid && Number.isInteger(major) && Number.isInteger(minor) ? { uuid: uuid, major: major, minor: minor } : null;
+}
 
 Page({
-  data: { locator: null, activity: null, fields: [], title: '', description: '', buttonText: '', name: '', unit: '', memberNo: '', loading: false, submitting: false, success: false, error: '' },
+  data: { locator: null, activity: null, beacon: null, fields: [], title: '', description: '', buttonText: '', name: '', unit: '', memberNo: '', loading: false, submitting: false, success: false, error: '' },
   onLoad: function (options) {
     var locator = entry.resolveActivityLocator(options || {});
+    this.setData({ beacon: resolveBeaconProof(options || {}) });
     if (locator) this.loadActivity(locator);
   },
   scanActivityCode: async function () {
@@ -39,16 +46,18 @@ Page({
     var locator = this.data.locator;
     var activity = this.data.activity;
     if (!locator || !activity) return;
+    var beacon = this.data.beacon;
+    if (!beacon) return this.setData({ error: '请靠近签到设备，在首页重新检测后进入活动。' });
     var validationError = entry.validateEntryFields(activity.entryMode, { name: this.data.name, unit: this.data.unit, memberNo: this.data.memberNo });
     if (validationError) return this.setData({ error: validationError });
     this.setData({ submitting: true, error: '' });
     try {
-      await wx.cloud.callFunction({ name: 'attendance', data: { command: 'attendance.check-in', organizationId: locator.organizationId, activityId: locator.activityId, name: this.data.name, unit: this.data.unit, memberNo: this.data.memberNo } });
+      await wx.cloud.callFunction({ name: 'attendance', data: { command: 'attendance.check-in', organizationId: locator.organizationId, activityId: locator.activityId, name: this.data.name, unit: this.data.unit, memberNo: this.data.memberNo, uuid: beacon.uuid, major: beacon.major, minor: beacon.minor } });
       this.setData({ success: true });
     } catch (error) {
       var message = error && error.message ? error.message : String(error || '');
       this.setData({ error: /member|roster|成员|名册/i.test(message) ? '未匹配到成员名册，请核对姓名和工号或学号。' : '签到未完成，请检查网络后重试。' });
     } finally { this.setData({ submitting: false }); }
   },
-  scanAnother: function () { this.setData({ locator: null, activity: null, fields: [], success: false, name: '', unit: '', memberNo: '', error: '' }); }
+  scanAnother: function () { this.setData({ locator: null, activity: null, beacon: null, fields: [], success: false, name: '', unit: '', memberNo: '', error: '' }); }
 });

@@ -19,6 +19,15 @@ type EntryActivity = {
   status: string;
 };
 
+type BeaconProof = { uuid: string; major: number; minor: number };
+
+function resolveBeaconProof(options: Record<string, unknown>): BeaconProof | null {
+  const uuid = typeof options.uuid === 'string' ? decodeURIComponent(options.uuid).trim() : '';
+  const major = Number(options.major);
+  const minor = Number(options.minor);
+  return uuid && Number.isInteger(major) && Number.isInteger(minor) ? { uuid, major, minor } : null;
+}
+
 function resultFrom<T>(response: unknown): T {
   const value = response as { result?: T };
   return value?.result ?? (response as T);
@@ -27,6 +36,7 @@ function resultFrom<T>(response: unknown): T {
 Page({
   data: {
     locator: null as ActivityLocator | null,
+    beacon: null as BeaconProof | null,
     activity: null as EntryActivity | null,
     fields: [] as ReturnType<typeof entryPresentationFor>['fields'],
     title: '',
@@ -43,6 +53,7 @@ Page({
 
   onLoad(options: Record<string, unknown>) {
     const locator = resolveActivityLocator(options);
+    this.setData({ beacon: resolveBeaconProof(options) });
     if (locator) void this.loadActivity(locator);
   },
 
@@ -92,6 +103,8 @@ Page({
     const locator = this.data.locator;
     const activity = this.data.activity;
     if (!locator || !activity) return;
+    const beacon = this.data.beacon;
+    if (!beacon) return this.setData({ error: '请靠近签到设备，在首页重新检测后进入活动。' });
     const form: ActivityEntryFields = {
       name: this.data.name,
       unit: this.data.unit,
@@ -108,6 +121,9 @@ Page({
         name: this.data.name,
         unit: this.data.unit,
         memberNo: this.data.memberNo,
+        uuid: beacon.uuid,
+        major: beacon.major,
+        minor: beacon.minor,
       });
       this.setData({ success: true });
     } catch (error) {
@@ -124,6 +140,6 @@ Page({
   },
 
   scanAnother() {
-    this.setData({ locator: null, activity: null, fields: [], success: false, name: '', unit: '', memberNo: '', error: '' });
+    this.setData({ locator: null, activity: null, beacon: null, fields: [], success: false, name: '', unit: '', memberNo: '', error: '' });
   },
 });

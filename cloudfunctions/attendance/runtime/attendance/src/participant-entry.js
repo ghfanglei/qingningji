@@ -51,6 +51,31 @@ function requireCheckInTime(activity, at) {
         throw new Error('Check-in is outside the activity time range.');
     }
 }
+function beaconNumber(value) {
+    const parsed = typeof value === 'number' ? value : Number(value);
+    return Number.isInteger(parsed) && parsed >= 0 && parsed <= 65535 ? parsed : undefined;
+}
+async function requireActivityBeacon(transaction, activity, input) {
+    const uuid = clean(input.uuid).toLowerCase();
+    const major = beaconNumber(input.major);
+    const minor = beaconNumber(input.minor);
+    if (!uuid || major === undefined || minor === undefined)
+        throw new Error('A complete iBeacon signal is required.');
+    const deviceId = clean(activity.deviceId);
+    if (!deviceId)
+        throw new Error('The iBeacon device does not match this activity.');
+    const device = await first(transaction.collection('devices'), {
+        id: deviceId,
+        organizationId: clean(activity.organizationId),
+        status: 'active',
+    });
+    if (!device
+        || clean(device.uuid).toLowerCase() !== uuid
+        || beaconNumber(device.major) !== major
+        || beaconNumber(device.minor) !== minor) {
+        throw new Error('The iBeacon device does not match this activity.');
+    }
+}
 function requireWritableStatus(record) {
     const status = clean(record?.status);
     if (!record || status === 'pending')
@@ -110,6 +135,7 @@ function createAttendanceParticipantEntry({ database, now = () => new Date(), me
                 const mode = activity.entryMode === 'self_registration' || activity.entryMode === 'guest' ? activity.entryMode : 'roster';
                 const currentTime = now();
                 requireCheckInTime(activity, currentTime);
+                await requireActivityBeacon(transaction, activity, input);
                 const timestamp = currentTime.toISOString();
                 const managerId = clean(activity.managerId);
                 const userId = await resolvePlatformUserId(transaction, input.openId, timestamp);
@@ -150,7 +176,7 @@ function createAttendanceParticipantEntry({ database, now = () => new Date(), me
                         unit: clean(member.unit),
                         status: 'checked_in',
                         checkedAt: clean(rosterRecord.checkedAt) || timestamp,
-                        method: 'qrcode',
+                        method: 'ibeacon',
                         updatedAt: timestamp,
                     };
                     await attendance.doc(recordDocumentId(rosterRecord, clean(rosterRecord.id))).set({ data: checkedRecord });
@@ -234,7 +260,7 @@ function createAttendanceParticipantEntry({ database, now = () => new Date(), me
                     unit: input.unit,
                     status: 'checked_in',
                     checkedAt: clean(existing?.checkedAt) || timestamp,
-                    method: 'qrcode',
+                    method: 'ibeacon',
                     createdAt: clean(existing?.createdAt) || timestamp,
                     updatedAt: timestamp,
                 };

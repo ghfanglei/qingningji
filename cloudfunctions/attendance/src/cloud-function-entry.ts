@@ -80,6 +80,9 @@ export function createAttendanceCloudFunction({
         name: typeof input.name === 'string' ? input.name : '',
         unit: typeof input.unit === 'string' ? input.unit : '',
         memberNo: typeof input.memberNo === 'string' ? input.memberNo : '',
+        uuid: input.uuid,
+        major: input.major,
+        minor: input.minor,
       });
     }
     const context = await resolveContext(openId, organizationId);

@@ -31,6 +31,17 @@ test('submits the activity locator and user fields through one trusted attendanc
   assert.match(script, /name: this\.data\.name/);
   assert.match(script, /unit: this\.data\.unit/);
   assert.match(script, /memberNo: this\.data\.memberNo/);
+  assert.match(script, /uuid: beacon\.uuid/);
+  assert.match(script, /major: beacon\.major/);
+  assert.match(script, /minor: beacon\.minor/);
   assert.match(runtimeScript, /command: 'attendance\.check-in'/);
   assert.match(runtimeScript, /memberNo: this\.data\.memberNo/);
+  assert.match(runtimeScript, /uuid: beacon\.uuid/);
+});
+
+test('requires a nearby iBeacon signal even when a QR code locates the activity', () => {
+  assert.match(script, /resolveBeaconProof/);
+  assert.match(script, /请靠近签到设备/);
+  assert.match(runtimeScript, /请靠近签到设备/);
+  assert.match(view, /现场签到设备/);
 });

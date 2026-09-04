@@ -24,6 +24,7 @@
       <text class="activity-label">本次活动</text>
       <view class="activity-name">{{activity.name}}</view>
       <view class="activity-meta">{{activity.location}}</view>
+      <view class="activity-meta">需靠近现场签到设备完成验证</view>
     </view>
     <view class="title">{{title}}</view>
     <view class="hint">{{description}}</view>

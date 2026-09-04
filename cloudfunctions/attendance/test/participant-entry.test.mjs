@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createAttendanceParticipantEntry } from '../src/participant-entry.ts';
+import { createAttendanceParticipantEntry as createParticipantEntry } from '../src/participant-entry.ts';
 import { createMemoryCloudDatabase } from '../../task/test/support/memory-cloud-database.mjs';
 
 async function seed(database, collection, id, data) {
@@ -15,11 +15,62 @@ async function list(database, collection, filters) {
 async function seedActivity(database, entryMode) {
   await seed(database, 'activities', 'activity-1', {
     organizationId: 'org-1', managerId: 'manager-a', name: '青柠开放日', startAt: '2026-09-04T08:00:00Z', endAt: '2026-09-04T10:00:00Z',
-    location: '一楼大厅', groupName: '开放参与', entryMode, status: 'published',
+    location: '一楼大厅', groupName: '开放参与', entryMode, status: 'published', deviceId: 'device-1',
+  });
+  await seed(database, 'devices', 'device-1', {
+    organizationId: 'org-1', status: 'active', uuid: 'FDA50693-A4E2-4FB1-AFCF-C6EB07647825', major: 100, minor: 1,
   });
 }
 
 const fixedNow = () => new Date('2026-09-04T08:30:00Z');
+const beaconProof = { uuid: 'fda50693-a4e2-4fb1-afcf-c6eb07647825', major: 100, minor: 1 };
+const createAttendanceParticipantEntry = (options) => {
+  const service = createParticipantEntry(options);
+  return { checkIn: (input) => service.checkIn({ ...beaconProof, ...input }) };
+};
+
+test('rejects check-in without a complete iBeacon tuple before writing data', async () => {
+  for (const proof of [{}, { uuid: beaconProof.uuid }, { ...beaconProof, minor: undefined }]) {
+    const database = createMemoryCloudDatabase();
+    await seedActivity(database, 'guest');
+    const service = createParticipantEntry({ database, now: fixedNow });
+
+    await assert.rejects(
+      () => service.checkIn({ openId: 'openid-guest', organizationId: 'org-1', activityId: 'activity-1', name: '临时访客', unit: '社区居民', memberNo: '', ...proof }),
+      /iBeacon signal is required/i,
+    );
+    assert.deepEqual(await list(database, 'attendanceRecords', { activityId: 'activity-1' }), []);
+    assert.deepEqual(await list(database, 'users', { openId: 'openid-guest' }), []);
+  }
+});
+
+test('rejects a wrong, disabled, or activity-mismatched iBeacon device', async () => {
+  for (const mutate of [
+    async () => ({ ...beaconProof, minor: 9 }),
+    async (database) => { await seed(database, 'devices', 'device-1', { organizationId: 'org-1', status: 'disabled', ...beaconProof }); return beaconProof; },
+    async (database) => { await seed(database, 'devices', 'device-2', { organizationId: 'org-1', status: 'active', ...beaconProof }); return { ...beaconProof, minor: 2 }; },
+  ]) {
+    const database = createMemoryCloudDatabase();
+    await seedActivity(database, 'guest');
+    const proof = await mutate(database);
+    const service = createParticipantEntry({ database, now: fixedNow });
+
+    await assert.rejects(
+      () => service.checkIn({ openId: 'openid-guest', organizationId: 'org-1', activityId: 'activity-1', name: '临时访客', unit: '社区居民', memberNo: '', ...proof }),
+      /iBeacon device does not match this activity/i,
+    );
+  }
+});
+
+test('checks in with an exact active iBeacon device and stores the method', async () => {
+  const database = createMemoryCloudDatabase();
+  await seedActivity(database, 'guest');
+  const service = createAttendanceParticipantEntry({ database, now: fixedNow });
+
+  const result = await service.checkIn({ openId: 'openid-guest', organizationId: 'org-1', activityId: 'activity-1', name: '临时访客', unit: '社区居民', memberNo: '', ...beaconProof });
+
+  assert.equal(result.record.method, 'ibeacon');
+});
 
 test('claims a matching roster member and checks in the existing attendance record', async () => {
   const database = createMemoryCloudDatabase();
@@ -32,7 +83,7 @@ test('claims a matching roster member and checks in the existing attendance reco
 
   const result = await service.checkIn({ openId: 'openid-fang', organizationId: 'org-1', activityId: 'activity-1', name: '方磊', unit: '', memberNo: '20260001' });
 
-  assert.deepEqual({ status: result.record.status, method: result.record.method, participantType: result.record.participantType }, { status: 'checked_in', method: 'qrcode', participantType: 'member' });
+  assert.deepEqual({ status: result.record.status, method: result.record.method, participantType: result.record.participantType }, { status: 'checked_in', method: 'ibeacon', participantType: 'member' });
   assert.equal((await list(database, 'memberProfiles', { id: 'member-1' }))[0].userId, 'wechat-user__openid-fang');
   assert.equal((await list(database, 'users', { openId: 'openid-fang' }))[0].id, 'wechat-user__openid-fang');
   assert.deepEqual((await list(database, 'roleGrants', { userId: 'wechat-user__openid-fang' })).map((grant) => ({ role: grant.role, organizationId: grant.organizationId, status: grant.status })), [
