@@ -34,7 +34,7 @@ test('derives every export scope from the authenticated administrator', async ()
       async listAttendance(scope, activityId) {
         scopes.push(scope);
         assert.equal(activityId, 'activity-1');
-        return [{ activityName: '每周主题活动', activityDate: '2026-09-01', location: 'A201', groupName: '秋季成员', memberName: '林青', memberNo: '20260001', status: 'checked_in', checkedAt: '2026-09-01T07:52:00Z', method: 'iBeacon' }];
+        return [{ activityName: '每周主题活动', activityDate: '2026-09-01', location: 'A201', groupName: '秋季成员', memberName: '临时访客', memberNo: '', unit: '社区居民', participantType: 'guest', status: 'checked_in', checkedAt: '2026-09-01T07:52:00Z', method: 'qrcode' }];
       },
     },
   });
@@ -60,7 +60,7 @@ test('derives every export scope from the authenticated administrator', async ()
   assert.deepEqual(members.rows, [{ name: '林青', memberNo: '20260001', groups: '秋季成员' }]);
   assert.deepEqual(tasks.rows, [{ name: '阅读反馈', dueAt: '2026-09-08T08:00:00Z', allowLate: '允许', fileTypes: '', maxFileSizeMb: '' }]);
   assert.deepEqual(submissions.rows, [{ taskId: 'task-1', memberProfileId: 'member-1', version: 1, status: 'reviewed', submittedAt: '2026-09-07T08:00:00Z', score: 92, feedback: '结构清晰', fileIds: 'file-1' }]);
-  assert.deepEqual(attendance.rows, [{ activityName: '每周主题活动', activityDate: '2026-09-01', location: 'A201', groupName: '秋季成员', memberName: '林青', memberNo: '20260001', status: 'checked_in', checkedAt: '2026-09-01T07:52:00Z', method: 'iBeacon' }]);
+  assert.deepEqual(attendance.rows, [{ activityName: '每周主题活动', activityDate: '2026-09-01', location: 'A201', groupName: '秋季成员', memberName: '临时访客', memberNo: '', unit: '社区居民', participantType: 'guest', status: 'checked_in', checkedAt: '2026-09-01T07:52:00Z', method: 'qrcode' }]);
   assert.equal(members.generatedAt, '2026-09-01T08:00:00.000Z');
 });
 

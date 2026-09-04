@@ -1,5 +1,6 @@
 export type AttendanceScope = { organizationId: string; managerId: string };
 export type ActivityStatus = 'draft' | 'published' | 'in_progress' | 'ended' | 'cancelled';
+export type ActivityEntryMode = 'roster' | 'self_registration' | 'guest';
 export type AttendanceStatus = 'pending' | 'checked_in' | 'late_pending_review' | 'late' | 'leave_pending_review' | 'approved_leave' | 'rejected' | 'absent' | 'revoked';
 
 export type StoredActivity = AttendanceScope & {
@@ -9,6 +10,7 @@ export type StoredActivity = AttendanceScope & {
   endAt: string;
   location: string;
   groupName: string;
+  entryMode: ActivityEntryMode;
   deviceId?: string;
   status: ActivityStatus;
 };
@@ -31,6 +33,9 @@ export type StoredAttendanceRecord = AttendanceScope & {
   memberName: string;
   memberNo: string;
   status: AttendanceStatus;
+  participantType?: 'member' | 'guest';
+  userId?: string;
+  unit?: string;
   checkedAt?: string;
   method?: string;
 };
@@ -38,6 +43,7 @@ export type StoredAttendanceRecord = AttendanceScope & {
 export type AttendanceRepository = {
   publishRosterActivity(input: { activity: StoredActivity; participants: ActivityParticipantSnapshot[] }): Promise<{ activity: StoredActivity; records: StoredAttendanceRecord[] }>;
   findActivity(input: AttendanceScope & { activityId: string }): Promise<StoredActivity | undefined>;
+  findPublicActivity(input: { organizationId: string; activityId: string }): Promise<StoredActivity | undefined>;
   deleteActivity(input: AttendanceScope & { activityId: string }): Promise<boolean>;
   listActivities(scope: AttendanceScope): Promise<StoredActivity[]>;
   listAttendanceRecords(input: AttendanceScope & { activityId: string }): Promise<StoredAttendanceRecord[]>;
@@ -68,6 +74,17 @@ function attendanceRecord(activity: StoredActivity, participant: ActivityPartici
   };
 }
 
+function refreshRecord(activity: StoredActivity, record: StoredAttendanceRecord): StoredAttendanceRecord {
+  return {
+    ...record,
+    organizationId: activity.organizationId,
+    managerId: activity.managerId,
+    activityName: activity.name,
+    activityDate: activity.startAt.slice(0, 10),
+    location: activity.location,
+  };
+}
+
 export function createInMemoryAttendanceRepository(): AttendanceRepository {
   const activities = new Map<string, StoredActivity>();
   const records = new Map<string, StoredAttendanceRecord>();
@@ -79,11 +96,25 @@ export function createInMemoryAttendanceRepository(): AttendanceRepository {
         throw new Error('An activity cannot move to another administrator workspace.');
       }
       activities.set(activity.id, cloneActivity(activity));
+      const current = [...records.values()].filter((record) => record.activityId === activity.id);
+      const byMember = new Map(current.filter((record) => record.memberProfileId).map((record) => [record.memberProfileId, record]));
+      const participantIds = new Set(participants.map((participant) => participant.memberProfileId));
       for (const [id, record] of records) {
-        if (record.activityId === activity.id) records.delete(id);
+        if (record.activityId !== activity.id) continue;
+        const isUnusedPendingRoster = record.participantType !== 'guest'
+          && record.status === 'pending'
+          && !participantIds.has(record.memberProfileId);
+        if (isUnusedPendingRoster) records.delete(id);
+        else records.set(id, refreshRecord(activity, record));
       }
-      const snapshots = participants.map((participant) => attendanceRecord(activity, participant));
-      snapshots.forEach((record) => records.set(record.id, cloneRecord(record)));
+      for (const participant of participants) {
+        const existingRecord = byMember.get(participant.memberProfileId);
+        const snapshot = existingRecord
+          ? refreshRecord(activity, { ...existingRecord, groupName: participant.groupName || activity.groupName, memberName: participant.memberName, memberNo: participant.memberNo })
+          : attendanceRecord(activity, participant);
+        records.set(snapshot.id, cloneRecord(snapshot));
+      }
+      const snapshots = [...records.values()].filter((record) => record.activityId === activity.id);
       return { activity: cloneActivity(activity), records: snapshots.map(cloneRecord) };
     },
 
@@ -98,6 +129,11 @@ export function createInMemoryAttendanceRepository(): AttendanceRepository {
       return activity && activity.organizationId === input.organizationId && activity.managerId === input.managerId
         ? cloneActivity(activity)
         : undefined;
+    },
+
+    async findPublicActivity(input) {
+      const activity = activities.get(input.activityId);
+      return activity && activity.organizationId === input.organizationId ? cloneActivity(activity) : undefined;
     },
 
     async deleteActivity(input) {

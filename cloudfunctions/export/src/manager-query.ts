@@ -28,6 +28,8 @@ type ExportAttendanceRecord = {
   groupName: string;
   memberName: string;
   memberNo: string;
+  unit: string;
+  participantType: 'member' | 'guest';
   status: string;
   checkedAt?: string;
   method?: string;
@@ -72,6 +74,8 @@ const columns = {
     { key: 'groupName', label: '目标群组' },
     { key: 'memberName', label: '成员姓名' },
     { key: 'memberNo', label: '成员编号' },
+    { key: 'unit', label: '单位' },
+    { key: 'participantType', label: '参与类型' },
     { key: 'status', label: '签到状态' },
     { key: 'checkedAt', label: '签到时间' },
     { key: 'method', label: '签到方式' },
@@ -138,6 +142,8 @@ export function createManagerExportQueryService({ sources, now }: ManagerExportQ
             groupName: record.groupName,
             memberName: record.memberName,
             memberNo: record.memberNo,
+            unit: record.unit,
+            participantType: record.participantType,
             status: record.status,
             checkedAt: record.checkedAt ?? '',
             method: record.method ?? '',

@@ -5,6 +5,10 @@ const PAGE_SIZE = 100;
 function documentId(...parts) {
     return parts.map((part) => encodeURIComponent(part)).join('__');
 }
+function storedData(record) {
+    const { _id: _ignored, ...data } = record;
+    return data;
+}
 async function listRecords(collection, filters) {
     const records = [];
     for (let offset = 0;; offset += PAGE_SIZE) {
@@ -27,6 +31,7 @@ function activityFrom(record) {
         endAt: String(record.endAt ?? ''),
         location: String(record.location ?? ''),
         groupName: String(record.groupName ?? ''),
+        entryMode: record.entryMode === 'self_registration' || record.entryMode === 'guest' ? record.entryMode : 'roster',
         ...(typeof record.deviceId === 'string' ? { deviceId: record.deviceId } : {}),
         status: record.status,
     };
@@ -45,6 +50,9 @@ function attendanceFrom(record) {
         memberName: String(record.memberName ?? ''),
         memberNo: String(record.memberNo ?? ''),
         status: record.status,
+        ...(record.participantType === 'member' || record.participantType === 'guest' ? { participantType: record.participantType } : {}),
+        ...(typeof record.userId === 'string' ? { userId: record.userId } : {}),
+        ...(typeof record.unit === 'string' ? { unit: record.unit } : {}),
         ...(typeof record.checkedAt === 'string' ? { checkedAt: record.checkedAt } : {}),
         ...(typeof record.method === 'string' ? { method: record.method } : {}),
     };
@@ -63,6 +71,16 @@ function attendanceRecord(activity, participant) {
         memberName: participant.memberName,
         memberNo: participant.memberNo,
         status: 'pending',
+    };
+}
+function refreshRecord(activity, record) {
+    return {
+        ...record,
+        organizationId: activity.organizationId,
+        managerId: activity.managerId,
+        activityName: activity.name,
+        activityDate: activity.startAt.slice(0, 10),
+        location: activity.location,
     };
 }
 function createCloudBaseAttendanceRepository({ database, now = () => new Date() }) {
@@ -84,14 +102,50 @@ function createCloudBaseAttendanceRepository({ database, now = () => new Date() 
                         createdBy: activity.managerId,
                     },
                 });
-                for (const record of await listRecords(attendanceRecords, { activityId: activity.id })) {
-                    await attendanceRecords.doc(String(record._id ?? documentId(String(record.id ?? '')))).remove();
+                const existingRecords = await listRecords(attendanceRecords, { activityId: activity.id });
+                const byMember = new Map(existingRecords
+                    .filter((record) => typeof record.memberProfileId === 'string' && record.memberProfileId)
+                    .map((record) => [String(record.memberProfileId), record]));
+                const participantIds = new Set(participants.map((participant) => participant.memberProfileId));
+                const keptRecords = [];
+                for (const source of existingRecords) {
+                    const record = attendanceFrom(source);
+                    const isUnusedPendingRoster = record.participantType !== 'guest'
+                        && record.status === 'pending'
+                        && !participantIds.has(record.memberProfileId);
+                    if (isUnusedPendingRoster) {
+                        await attendanceRecords.doc(String(source._id ?? documentId(record.id))).remove();
+                        continue;
+                    }
+                    const refreshed = refreshRecord(activity, record);
+                    await attendanceRecords.doc(String(source._id ?? documentId(record.id))).set({
+                        data: { ...storedData(source), ...refreshed, updatedAt: timestamp },
+                    });
+                    keptRecords.push(refreshed);
                 }
-                const records = participants.map((participant) => attendanceRecord(activity, participant));
-                for (const record of records) {
-                    await attendanceRecords.doc(documentId(record.id)).set({ data: { ...record, createdAt: timestamp, updatedAt: timestamp, createdBy: activity.managerId } });
+                const records = [...keptRecords];
+                for (const participant of participants) {
+                    const source = byMember.get(participant.memberProfileId);
+                    const prior = source ? attendanceFrom(source) : undefined;
+                    const record = prior
+                        ? refreshRecord(activity, { ...prior, groupName: participant.groupName || activity.groupName, memberName: participant.memberName, memberNo: participant.memberNo })
+                        : attendanceRecord(activity, participant);
+                    const sourceId = source?._id;
+                    await attendanceRecords.doc(typeof sourceId === 'string' ? sourceId : documentId(record.id)).set({
+                        data: {
+                            ...(source ? storedData(source) : {}),
+                            ...record,
+                            createdAt: typeof source?.createdAt === 'string' ? source.createdAt : timestamp,
+                            updatedAt: timestamp,
+                            createdBy: typeof source?.createdBy === 'string' ? source.createdBy : activity.managerId,
+                        },
+                    });
+                    const keptIndex = records.findIndex((item) => item.id === record.id);
+                    if (keptIndex >= 0)
+                        records.splice(keptIndex, 1);
+                    records.push(record);
                 }
-                return { activity: activityFrom(activity), records: records.map((record) => attendanceFrom(record)) };
+                return { activity: activityFrom(activity), records };
             });
         },
         async listActivities(scope) {
@@ -102,6 +156,13 @@ function createCloudBaseAttendanceRepository({ database, now = () => new Date() 
                 id: input.activityId,
                 organizationId: input.organizationId,
                 managerId: input.managerId,
+            });
+            return record ? activityFrom(record) : undefined;
+        },
+        async findPublicActivity(input) {
+            const record = await firstRecord(database.collection('activities'), {
+                id: input.activityId,
+                organizationId: input.organizationId,
             });
             return record ? activityFrom(record) : undefined;
         },

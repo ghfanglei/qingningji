@@ -32,6 +32,7 @@ function createPersistentAttendanceService({ repository }) {
                 endAt: input.activity.endAt,
                 location: input.activity.location,
                 groupName: input.activity.groupName,
+                entryMode: input.activity.entryMode ?? 'roster',
                 ...(input.activity.deviceId ? { deviceId: input.activity.deviceId } : {}),
                 status: 'published',
             };
@@ -50,6 +51,7 @@ function createPersistentAttendanceService({ repository }) {
                 endAt: input.activity.endAt,
                 location: input.activity.location,
                 groupName: input.activity.groupName,
+                entryMode: input.activity.entryMode ?? existing.entryMode,
                 ...(input.activity.deviceId ? { deviceId: input.activity.deviceId } : {}),
             };
             if (!input.activity.deviceId)

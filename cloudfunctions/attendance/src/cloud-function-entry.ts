@@ -2,6 +2,7 @@ import { createCloudBaseAttendanceContextResolver } from './cloudbase-context-re
 import { createCloudBaseAttendanceRepository, type AttendanceCloudDatabase } from './cloudbase-repository.ts';
 import { createAttendanceManagerCommandHandler } from './persistent-manager-command-handler.ts';
 import { createPersistentAttendanceService } from './persistent-service.ts';
+import { createAttendanceParticipantEntry } from './participant-entry.ts';
 
 type CloudSdk = {
   DYNAMIC_CURRENT_ENV?: unknown;
@@ -38,7 +39,9 @@ export function createAttendanceCloudFunction({
 }) {
   cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   const database = cloud.database();
-  const service = createPersistentAttendanceService({ repository: createCloudBaseAttendanceRepository({ database, now }) });
+  const repository = createCloudBaseAttendanceRepository({ database, now });
+  const service = createPersistentAttendanceService({ repository });
+  const participantEntry = createAttendanceParticipantEntry({ database, now });
   const handler = createAttendanceManagerCommandHandler({ service, now });
   const resolveContext = createCloudBaseAttendanceContextResolver({ database, now });
 
@@ -48,6 +51,33 @@ export function createAttendanceCloudFunction({
     const command = commandFrom(event);
     const input = inputFrom(event);
     const organizationId = typeof event.organizationId === 'string' && event.organizationId ? event.organizationId : undefined;
+    if (command === 'attendance.entry-context') {
+      const activityId = typeof input.activityId === 'string' && input.activityId.trim() ? input.activityId.trim() : undefined;
+      if (!organizationId || !activityId) throw new Error('Organization and activity are required.');
+      const activity = await repository.findPublicActivity({ organizationId, activityId });
+      if (!activity) throw new Error('Activity was not found.');
+      return {
+        organizationId: activity.organizationId,
+        activityId: activity.id,
+        name: activity.name,
+        startAt: activity.startAt,
+        endAt: activity.endAt,
+        location: activity.location,
+        entryMode: activity.entryMode,
+        status: activity.status,
+      };
+    }
+    if (command === 'attendance.check-in') {
+      if (!organizationId) throw new Error('Organization is required.');
+      return participantEntry.checkIn({
+        openId,
+        organizationId,
+        activityId: typeof input.activityId === 'string' ? input.activityId : '',
+        name: typeof input.name === 'string' ? input.name : '',
+        unit: typeof input.unit === 'string' ? input.unit : '',
+        memberNo: typeof input.memberNo === 'string' ? input.memberNo : '',
+      });
+    }
     const context = await resolveContext(openId, organizationId);
     if (!context) throw new Error('An authorized administrator workspace is required.');
     return handler.handle({ context, command, input });

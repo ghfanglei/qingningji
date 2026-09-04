@@ -1,1 +1,48 @@
-.page { padding: 96rpx 48rpx; background: #F7FAF3; min-height: 100vh; }.logo { width: 112rpx; height: 112rpx; margin-bottom: 16rpx; background: transparent; mix-blend-mode: multiply; }.lime { color: #5B9410; font-weight: 600; letter-spacing: 4rpx; }.title { font-size: 48rpx; font-weight: 600; margin: 32rpx 0 16rpx; }.hint { color: #6A7E70; margin-bottom: 56rpx; } input { background: #fff; padding: 28rpx; border-radius: 24rpx; margin-top: 20rpx; }.primary { background: #9EDB23; color: #175238; margin-top: 40rpx; font-weight: 600; }.error { color: #E56C59; margin-top: 24rpx; }
+.page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 72rpx 40rpx 64rpx;
+  background: #f7faf3;
+}
+
+.brand-row { display: flex; align-items: center; gap: 18rpx; }
+.logo { width: 88rpx; height: 88rpx; background: transparent; mix-blend-mode: multiply; }
+.brand-copy text { display: block; }
+.brand { color: #5b9410; font-size: 30rpx; font-weight: 700; letter-spacing: 4rpx; }
+.brand-note { margin-top: 5rpx; color: #829185; font-size: 22rpx; }
+.scan-panel, .entry-panel, .state-panel, .success-panel { margin-top: 64rpx; }
+.eyebrow, .activity-label { color: #5b9410; font-size: 24rpx; font-weight: 700; letter-spacing: 3rpx; }
+.title { margin-top: 18rpx; color: #175238; font-size: 48rpx; font-weight: 700; line-height: 1.22; }
+.hint, .state-detail { margin-top: 18rpx; color: #6a7e70; font-size: 28rpx; line-height: 1.65; }
+
+.mode-list {
+  margin-top: 44rpx;
+  overflow: hidden;
+  border: 1rpx solid #deead6;
+  border-radius: 28rpx;
+  background: #fff;
+}
+.mode-list view { display: flex; justify-content: space-between; gap: 24rpx; padding: 26rpx 28rpx; border-bottom: 1rpx solid #edf2e8; }
+.mode-list view:last-child { border-bottom: 0; }
+.mode-list text:first-child { flex: 0 0 auto; color: #175238; font-weight: 700; }
+.mode-list text:last-child { color: #6a7e70; text-align: right; }
+
+.activity-card { padding: 28rpx 30rpx; border-left: 8rpx solid #9edb23; border-radius: 8rpx 24rpx 24rpx 8rpx; background: #edf6e5; }
+.activity-name { margin-top: 10rpx; color: #175238; font-size: 34rpx; font-weight: 700; }
+.activity-meta { margin-top: 8rpx; color: #6a7e70; font-size: 25rpx; }
+.field { margin-top: 30rpx; }
+.field-label { display: block; margin: 0 4rpx 12rpx; color: #356b53; font-size: 26rpx; font-weight: 600; }
+.field input { box-sizing: border-box; height: 104rpx; padding: 0 28rpx; border: 1rpx solid #e2eadc; border-radius: 24rpx; background: #fff; color: #175238; font-size: 30rpx; }
+.message { margin-top: 24rpx; padding: 22rpx 24rpx; border-radius: 18rpx; font-size: 26rpx; line-height: 1.55; }
+.error { background: #fff1ee; color: #b64d3f; }
+.primary, .secondary { height: 96rpx; margin-top: 38rpx; border-radius: 24rpx; font-size: 30rpx; font-weight: 700; }
+.primary { background: #9edb23; color: #175238; }
+.scan-button { box-shadow: 0 18rpx 36rpx rgba(104, 153, 21, 0.18); }
+.secondary { border: 1rpx solid #cae1b7; background: #fff; color: #356b53; }
+.link-button { margin-top: 18rpx; background: transparent; color: #6a7e70; font-size: 25rpx; }
+.state-panel { padding: 48rpx 36rpx; border-radius: 28rpx; background: #fff; }
+.state-title { color: #175238; font-size: 34rpx; font-weight: 700; }
+.success-panel { padding: 64rpx 36rpx; border-radius: 32rpx; background: #fff; text-align: center; }
+.success-mark { display: grid; width: 92rpx; height: 92rpx; margin: 0 auto; place-items: center; border-radius: 50%; background: #dff3cc; color: #347044; font-size: 50rpx; font-weight: 700; }
+.success-title { margin-top: 26rpx; color: #175238; font-size: 42rpx; font-weight: 700; }
+.success-detail { margin-top: 14rpx; color: #6a7e70; font-size: 26rpx; }

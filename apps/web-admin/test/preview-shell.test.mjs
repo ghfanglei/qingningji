@@ -440,6 +440,15 @@ test('attendance details are exported for the selected activity only', () => {
   assert.match(preview, /请先选择活动/);
 });
 
+test('activity editor configures the member entry mode used by the mini program', () => {
+  assert.match(preview, /name="entryMode"/);
+  assert.match(preview, /名册验证/);
+  assert.match(preview, /自主登记/);
+  assert.match(preview, /访客签到/);
+  assert.match(preview, /无需管理员审核/);
+  assert.match(preview, /entryMode:String\(data\.get\('entryMode'\)/);
+});
+
 test('feature center separates available capabilities from planned independent modules', () => {
   assert.match(preview, /renderFeatureCenterWorkspace/);
   assert.match(preview, /当前可用/);

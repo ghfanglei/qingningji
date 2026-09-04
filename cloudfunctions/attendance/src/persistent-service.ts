@@ -1,4 +1,5 @@
 import type {
+  ActivityEntryMode,
   ActivityParticipantSnapshot,
   AttendanceRepository,
   AttendanceScope,
@@ -12,6 +13,7 @@ export type CreateRosterActivityInput = {
   endAt: string;
   location: string;
   groupName: string;
+  entryMode?: ActivityEntryMode;
   deviceId?: string;
   participants: ActivityParticipantSnapshot[];
 };
@@ -48,6 +50,7 @@ export function createPersistentAttendanceService({ repository }: { repository: 
         endAt: input.activity.endAt,
         location: input.activity.location,
         groupName: input.activity.groupName,
+        entryMode: input.activity.entryMode ?? 'roster',
         ...(input.activity.deviceId ? { deviceId: input.activity.deviceId } : {}),
         status: 'published',
       };
@@ -66,6 +69,7 @@ export function createPersistentAttendanceService({ repository }: { repository: 
         endAt: input.activity.endAt,
         location: input.activity.location,
         groupName: input.activity.groupName,
+        entryMode: input.activity.entryMode ?? existing.entryMode,
         ...(input.activity.deviceId ? { deviceId: input.activity.deviceId } : {}),
       };
       if (!input.activity.deviceId) delete updatedActivity.deviceId;

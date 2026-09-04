@@ -48,3 +48,48 @@ test('rejects missing trusted identity, commands, and malformed input', async ()
   await assert.rejects(() => trusted({}), /command is required/i);
   await assert.rejects(() => trusted({ command: 'activity.list', input: [] }), /input must be an object/i);
 });
+
+test('returns a public activity entry context without administrator permissions', async () => {
+  const database = createMemoryCloudDatabase();
+  await seed(database, 'activities', 'activity-1', {
+    organizationId: 'org-1',
+    managerId: 'manager-a',
+    name: '青柠开放日',
+    startAt: '2026-09-03T08:00:00Z',
+    endAt: '2026-09-03T10:00:00Z',
+    location: '一楼大厅',
+    entryMode: 'guest',
+    status: 'published',
+  });
+  const cloud = {
+    init() {},
+    database: () => database,
+    getWXContext: () => ({ OPENID: 'visitor-open-id' }),
+  };
+  const main = createAttendanceCloudFunction({ cloud });
+
+  assert.deepEqual(
+    await main({
+      command: 'attendance.entry-context',
+      organizationId: 'org-1',
+      activityId: 'activity-1',
+      entryMode: 'roster',
+      managerId: 'forged-manager',
+    }),
+    {
+      organizationId: 'org-1',
+      activityId: 'activity-1',
+      name: '青柠开放日',
+      startAt: '2026-09-03T08:00:00Z',
+      endAt: '2026-09-03T10:00:00Z',
+      location: '一楼大厅',
+      entryMode: 'guest',
+      status: 'published',
+    },
+  );
+
+  await assert.rejects(
+    () => main({ command: 'attendance.entry-context', organizationId: 'org-1', activityId: 'missing' }),
+    /activity.*not found/i,
+  );
+});

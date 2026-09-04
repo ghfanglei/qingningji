@@ -60,6 +60,8 @@ function createCloudBaseManagerExportSources({ database }) {
                 groupName: String(record.groupName ?? ''),
                 memberName: String(record.memberName ?? ''),
                 memberNo: String(record.memberNo ?? ''),
+                unit: String(record.unit ?? ''),
+                participantType: record.participantType === 'guest' ? 'guest' : 'member',
                 status: String(record.status ?? ''),
                 ...(typeof record.checkedAt === 'string' ? { checkedAt: record.checkedAt } : {}),
                 ...(typeof record.method === 'string' ? { method: record.method } : {}),

@@ -23,6 +23,16 @@ function attendanceRecord(activity, participant) {
         status: 'pending',
     };
 }
+function refreshRecord(activity, record) {
+    return {
+        ...record,
+        organizationId: activity.organizationId,
+        managerId: activity.managerId,
+        activityName: activity.name,
+        activityDate: activity.startAt.slice(0, 10),
+        location: activity.location,
+    };
+}
 function createInMemoryAttendanceRepository() {
     const activities = new Map();
     const records = new Map();
@@ -33,12 +43,28 @@ function createInMemoryAttendanceRepository() {
                 throw new Error('An activity cannot move to another administrator workspace.');
             }
             activities.set(activity.id, cloneActivity(activity));
+            const current = [...records.values()].filter((record) => record.activityId === activity.id);
+            const byMember = new Map(current.filter((record) => record.memberProfileId).map((record) => [record.memberProfileId, record]));
+            const participantIds = new Set(participants.map((participant) => participant.memberProfileId));
             for (const [id, record] of records) {
-                if (record.activityId === activity.id)
+                if (record.activityId !== activity.id)
+                    continue;
+                const isUnusedPendingRoster = record.participantType !== 'guest'
+                    && record.status === 'pending'
+                    && !participantIds.has(record.memberProfileId);
+                if (isUnusedPendingRoster)
                     records.delete(id);
+                else
+                    records.set(id, refreshRecord(activity, record));
             }
-            const snapshots = participants.map((participant) => attendanceRecord(activity, participant));
-            snapshots.forEach((record) => records.set(record.id, cloneRecord(record)));
+            for (const participant of participants) {
+                const existingRecord = byMember.get(participant.memberProfileId);
+                const snapshot = existingRecord
+                    ? refreshRecord(activity, { ...existingRecord, groupName: participant.groupName || activity.groupName, memberName: participant.memberName, memberNo: participant.memberNo })
+                    : attendanceRecord(activity, participant);
+                records.set(snapshot.id, cloneRecord(snapshot));
+            }
+            const snapshots = [...records.values()].filter((record) => record.activityId === activity.id);
             return { activity: cloneActivity(activity), records: snapshots.map(cloneRecord) };
         },
         async listActivities(scope) {
@@ -51,6 +77,10 @@ function createInMemoryAttendanceRepository() {
             return activity && activity.organizationId === input.organizationId && activity.managerId === input.managerId
                 ? cloneActivity(activity)
                 : undefined;
+        },
+        async findPublicActivity(input) {
+            const activity = activities.get(input.activityId);
+            return activity && activity.organizationId === input.organizationId ? cloneActivity(activity) : undefined;
         },
         async deleteActivity(input) {
             const activity = activities.get(input.activityId);

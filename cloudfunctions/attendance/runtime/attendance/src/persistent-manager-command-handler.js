@@ -29,9 +29,17 @@ function activityFrom(input) {
         endAt: requiredString(input, 'endAt'),
         location: requiredString(input, 'location'),
         groupName: requiredString(input, 'groupName'),
+        entryMode: entryModeFrom(input.entryMode),
         ...(typeof input.deviceId === 'string' && input.deviceId.trim() ? { deviceId: input.deviceId.trim() } : {}),
         participants: input.participants.map(participantFrom),
     };
+}
+function entryModeFrom(value) {
+    if (value === undefined || value === '')
+        return undefined;
+    if (value === 'roster' || value === 'self_registration' || value === 'guest')
+        return value;
+    throw new Error('entryMode is invalid.');
 }
 function createAttendanceManagerCommandHandler(options) {
     function authorizeManager(context, requiredPermission) {
