@@ -93,3 +93,52 @@ test('returns a public activity entry context without administrator permissions'
     /activity.*not found/i,
   );
 });
+
+test('returns unique active iBeacon UUIDs for foreground discovery', async () => {
+  const database = createMemoryCloudDatabase();
+  await seed(database, 'devices', 'device-1', { status: 'active', uuid: 'uuid-a', major: 100, minor: 1 });
+  await seed(database, 'devices', 'device-2', { status: 'active', uuid: 'UUID-A', major: 100, minor: 2 });
+  await seed(database, 'devices', 'device-3', { status: 'disabled', uuid: 'UUID-B', major: 100, minor: 3 });
+  const main = createAttendanceCloudFunction({ cloud: {
+    init() {}, database: () => database, getWXContext: () => ({ OPENID: 'visitor-open-id' }),
+  } });
+
+  assert.deepEqual(await main({ command: 'attendance.beacon-discovery-config' }), { uuids: ['UUID-A'] });
+});
+
+test('resolves a full iBeacon identity to the single current activity', async () => {
+  const database = createMemoryCloudDatabase();
+  await seed(database, 'devices', 'device-1', { id: 'device-1', organizationId: 'org-1', status: 'active', uuid: 'UUID-A', major: 100, minor: 1 });
+  await seed(database, 'activities', 'activity-1', {
+    organizationId: 'org-1', managerId: 'manager-a', deviceId: 'device-1', name: '青柠开放日',
+    startAt: '2026-09-04T08:00:00Z', endAt: '2026-09-04T10:00:00Z', location: '一楼大厅', entryMode: 'guest', status: 'published',
+  });
+  const main = createAttendanceCloudFunction({
+    cloud: { init() {}, database: () => database, getWXContext: () => ({ OPENID: 'visitor-open-id' }) },
+    now: () => new Date('2026-09-04T09:00:00Z'),
+  });
+
+  assert.deepEqual(await main({ command: 'attendance.resolve-beacon', uuid: 'uuid-a', major: 100, minor: 1 }), {
+    organizationId: 'org-1', activityId: 'activity-1', name: '青柠开放日', startAt: '2026-09-04T08:00:00Z',
+    endAt: '2026-09-04T10:00:00Z', location: '一楼大厅', entryMode: 'guest', status: 'published',
+  });
+  await assert.rejects(() => main({ command: 'attendance.resolve-beacon', uuid: 'UUID-A' }), /complete beacon identity/i);
+  await assert.rejects(() => main({ command: 'attendance.resolve-beacon', uuid: 'UUID-A', major: -1, minor: 1 }), /complete beacon identity/i);
+  await assert.rejects(() => main({ command: 'attendance.resolve-beacon', uuid: 'UUID-A', major: 100, minor: 65536 }), /complete beacon identity/i);
+  await assert.rejects(() => main({ command: 'attendance.resolve-beacon', uuid: 'UUID-A', major: 100, minor: 2 }), /device.*not found/i);
+});
+
+test('does not resolve an activity outside its time range', async () => {
+  const database = createMemoryCloudDatabase();
+  await seed(database, 'devices', 'device-1', { id: 'device-1', organizationId: 'org-1', status: 'active', uuid: 'UUID-A', major: 100, minor: 1 });
+  await seed(database, 'activities', 'activity-1', {
+    organizationId: 'org-1', managerId: 'manager-a', deviceId: 'device-1', name: '已结束活动',
+    startAt: '2026-09-04T08:00:00Z', endAt: '2026-09-04T10:00:00Z', location: '一楼大厅', entryMode: 'roster', status: 'published',
+  });
+  const main = createAttendanceCloudFunction({
+    cloud: { init() {}, database: () => database, getWXContext: () => ({ OPENID: 'visitor-open-id' }) },
+    now: () => new Date('2026-09-04T10:00:01Z'),
+  });
+
+  await assert.rejects(() => main({ command: 'attendance.resolve-beacon', uuid: 'UUID-A', major: 100, minor: 1 }), /current activity.*not found/i);
+});

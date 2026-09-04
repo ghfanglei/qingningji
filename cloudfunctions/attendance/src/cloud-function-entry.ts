@@ -3,6 +3,7 @@ import { createCloudBaseAttendanceRepository, type AttendanceCloudDatabase } fro
 import { createAttendanceManagerCommandHandler } from './persistent-manager-command-handler.ts';
 import { createPersistentAttendanceService } from './persistent-service.ts';
 import { createAttendanceParticipantEntry } from './participant-entry.ts';
+import { createBeaconActivityResolver } from './beacon-activity-resolver.ts';
 
 type CloudSdk = {
   DYNAMIC_CURRENT_ENV?: unknown;
@@ -44,6 +45,7 @@ export function createAttendanceCloudFunction({
   const participantEntry = createAttendanceParticipantEntry({ database, now });
   const handler = createAttendanceManagerCommandHandler({ service, now });
   const resolveContext = createCloudBaseAttendanceContextResolver({ database, now });
+  const beaconActivity = createBeaconActivityResolver({ database, now });
 
   return async function main(event: AttendanceCloudEvent) {
     const openId = cloud.getWXContext().OPENID;
@@ -51,6 +53,8 @@ export function createAttendanceCloudFunction({
     const command = commandFrom(event);
     const input = inputFrom(event);
     const organizationId = typeof event.organizationId === 'string' && event.organizationId ? event.organizationId : undefined;
+    if (command === 'attendance.beacon-discovery-config') return beaconActivity.discoveryConfig();
+    if (command === 'attendance.resolve-beacon') return beaconActivity.resolve(input);
     if (command === 'attendance.entry-context') {
       const activityId = typeof input.activityId === 'string' && input.activityId.trim() ? input.activityId.trim() : undefined;
       if (!organizationId || !activityId) throw new Error('Organization and activity are required.');

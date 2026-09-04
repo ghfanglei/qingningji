@@ -6,6 +6,7 @@ const cloudbase_repository_ts_1 = require("./cloudbase-repository.js");
 const persistent_manager_command_handler_ts_1 = require("./persistent-manager-command-handler.js");
 const persistent_service_ts_1 = require("./persistent-service.js");
 const participant_entry_ts_1 = require("./participant-entry.js");
+const beacon_activity_resolver_ts_1 = require("./beacon-activity-resolver.js");
 function commandFrom(event) {
     if (typeof event.command !== 'string' || !event.command)
         throw new Error('Attendance command is required.');
@@ -28,6 +29,7 @@ function createAttendanceCloudFunction({ cloud, now = () => new Date(), }) {
     const participantEntry = (0, participant_entry_ts_1.createAttendanceParticipantEntry)({ database, now });
     const handler = (0, persistent_manager_command_handler_ts_1.createAttendanceManagerCommandHandler)({ service, now });
     const resolveContext = (0, cloudbase_context_resolver_ts_1.createCloudBaseAttendanceContextResolver)({ database, now });
+    const beaconActivity = (0, beacon_activity_resolver_ts_1.createBeaconActivityResolver)({ database, now });
     return async function main(event) {
         const openId = cloud.getWXContext().OPENID;
         if (!openId)
@@ -35,6 +37,10 @@ function createAttendanceCloudFunction({ cloud, now = () => new Date(), }) {
         const command = commandFrom(event);
         const input = inputFrom(event);
         const organizationId = typeof event.organizationId === 'string' && event.organizationId ? event.organizationId : undefined;
+        if (command === 'attendance.beacon-discovery-config')
+            return beaconActivity.discoveryConfig();
+        if (command === 'attendance.resolve-beacon')
+            return beaconActivity.resolve(input);
         if (command === 'attendance.entry-context') {
             const activityId = typeof input.activityId === 'string' && input.activityId.trim() ? input.activityId.trim() : undefined;
             if (!organizationId || !activityId)
