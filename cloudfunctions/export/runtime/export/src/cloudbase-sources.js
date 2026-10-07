@@ -51,21 +51,5 @@ function createCloudBaseManagerExportSources({ database }) {
                 fileIds: stringArray(record.fileIds),
             }));
         },
-        async listAttendance(scope, activityId) {
-            return (await listRecords(database, 'attendanceRecords', { ...scope, activityId })).map((record) => ({
-                id: recordId(record),
-                activityName: String(record.activityName ?? ''),
-                activityDate: String(record.activityDate ?? ''),
-                location: String(record.location ?? ''),
-                groupName: String(record.groupName ?? ''),
-                memberName: String(record.memberName ?? ''),
-                memberNo: String(record.memberNo ?? ''),
-                unit: String(record.unit ?? ''),
-                participantType: record.participantType === 'guest' ? 'guest' : 'member',
-                status: String(record.status ?? ''),
-                ...(typeof record.checkedAt === 'string' ? { checkedAt: record.checkedAt } : {}),
-                ...(typeof record.method === 'string' ? { method: record.method } : {}),
-            }));
-        },
     };
 }

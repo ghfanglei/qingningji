@@ -29,8 +29,10 @@ export function createMemoryCloudDatabase() {
       where(filters) { return query(name, filters); },
       doc(id) {
         return {
+          async get() { return { data: clone(records(name).get(id)) }; },
           async set({ data }) { records(name).set(id, { ...clone(data), _id: id }); return { stats: { created: 1, updated: 0 } }; },
           async update({ data }) {
+            if (Object.hasOwn(data, '_id')) throw new Error('不能更新_id的值');
             const current = records(name).get(id);
             if (!current) return { stats: { updated: 0 } };
             records(name).set(id, { ...current, ...clone(data), _id: id });
@@ -44,6 +46,14 @@ export function createMemoryCloudDatabase() {
 
   return {
     collection,
-    async runTransaction(callback) { return callback({ collection }); },
+    async runTransaction(callback) {
+      const snapshot = new Map([...collections].map(([name, items]) => [name, new Map([...items].map(([key, value]) => [key, clone(value)]))]));
+      try { return await callback({ collection }); }
+      catch (error) {
+        collections.clear();
+        for (const [name, items] of snapshot) collections.set(name, items);
+        throw error;
+      }
+    },
   };
 }

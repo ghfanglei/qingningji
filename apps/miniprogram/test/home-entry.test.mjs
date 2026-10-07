@@ -6,19 +6,29 @@ const appConfig = JSON.parse(await readFile(new URL('../app.json', import.meta.u
 const view = await readFile(new URL('../pages/today/index.wxml', import.meta.url), 'utf8');
 const source = await readFile(new URL('../pages/today/index.ts', import.meta.url), 'utf8');
 const runtime = await readFile(new URL('../pages/today/index.js', import.meta.url), 'utf8');
+const profileSource = await readFile(new URL('../pages/profile/index.ts', import.meta.url), 'utf8');
+const profileView = await readFile(new URL('../pages/profile/index.wxml', import.meta.url), 'utf8');
 
-test('opens the neutral home page and detects nearby activities', () => {
+test('keeps the home page focused on sign-in and leaves records and tasks in their tabs', () => {
   assert.equal(appConfig.pages[0], 'pages/today/index');
-  assert.match(view, /正在寻找附近活动/);
-  assert.match(view, /bindtap="confirmBeaconCheckIn"/);
-  assert.doesNotMatch(view, /组织 ID|认领身份/);
+  assert.equal(appConfig.usingComponents['identity-claim'], '/components/identity-claim/index');
+  assert.match(view, /bindtap="goCheckin"/);
+  assert.doesNotMatch(view, /bindtap="goTasks"/);
+  assert.doesNotMatch(view, /组织 ID/);
+  assert.match(view, /identity-claim/);
+  assert.match(view, /<app-nav current="home"\/>/);
+  assert.doesNotMatch(view, /currentTask/);
+  assert.match(view, /<button class="primary" bindtap="goCheckin">签到<\/button>/);
+  assert.doesNotMatch(view, /查看签到记录|查看签到任务/);
+  assert.doesNotMatch(source, /task\.mine|loadTaskSummary/);
 });
 
-test('keeps scanning as a fallback and routes valid codes to the activity page', () => {
-  for (const script of [source, runtime]) {
-    assert.match(script, /scanActivityCode/);
-    assert.match(script, /wx\.scanCode/);
-    assert.match(script, /resolveActivityLocator/);
-    assert.match(script, /\/pages\/claim\/index\?organizationId=/);
-  }
+test('keeps the web login scanner under account actions', () => {
+  assert.match(profileSource, /scanWebLogin/);
+  assert.match(profileSource, /wx\.scanCode/);
+  assert.match(profileSource, /identity\.confirm-web-login/);
+  assert.match(profileView, /bindtap="scanWebLogin"/);
+  assert.doesNotMatch(view, /scanWebLogin/);
+  assert.doesNotMatch(source, /scanWebLogin/);
+  assert.doesNotMatch(runtime, /scanWebLogin/);
 });

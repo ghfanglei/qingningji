@@ -24,19 +24,6 @@ const columns = {
         { key: 'feedback', label: '评语' },
         { key: 'fileIds', label: '附件编号' },
     ],
-    attendance: [
-        { key: 'activityName', label: '活动名称' },
-        { key: 'activityDate', label: '活动日期' },
-        { key: 'location', label: '活动地点' },
-        { key: 'groupName', label: '目标群组' },
-        { key: 'memberName', label: '成员姓名' },
-        { key: 'memberNo', label: '成员编号' },
-        { key: 'unit', label: '单位' },
-        { key: 'participantType', label: '参与类型' },
-        { key: 'status', label: '签到状态' },
-        { key: 'checkedAt', label: '签到时间' },
-        { key: 'method', label: '签到方式' },
-    ],
 };
 function createManagerExportQueryService({ sources, now }) {
     return {
@@ -81,29 +68,6 @@ function createManagerExportQueryService({ sources, now }) {
                         score: submission.score ?? '',
                         feedback: submission.memberVisibleFeedback ?? '',
                         fileIds: submission.fileIds.join('；'),
-                    })),
-                };
-            }
-            if (input.kind === 'attendance') {
-                if (!input.activityId)
-                    throw new Error('activityId is required.');
-                const attendance = await sources.listAttendance(input.scope, input.activityId);
-                return {
-                    kind: input.kind,
-                    generatedAt,
-                    columns: columns.attendance,
-                    rows: attendance.map((record) => ({
-                        activityName: record.activityName,
-                        activityDate: record.activityDate,
-                        location: record.location,
-                        groupName: record.groupName,
-                        memberName: record.memberName,
-                        memberNo: record.memberNo,
-                        unit: record.unit,
-                        participantType: record.participantType,
-                        status: record.status,
-                        checkedAt: record.checkedAt ?? '',
-                        method: record.method ?? '',
                     })),
                 };
             }

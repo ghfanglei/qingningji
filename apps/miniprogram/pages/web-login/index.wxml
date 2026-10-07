@@ -1,0 +1,8 @@
+<view class="page" style="padding-top: {{contentTop}}px">
+  <view class="brand">青柠集</view>
+  <view class="title">确认网页登录</view>
+  <view class="card">请确认网页由你本人打开。确认后，网页将使用当前微信账号登录。</view>
+  <view wx:if="{{error}}" class="status-note status-note--error">{{error}}</view>
+  <view wx:if="{{completed}}" class="status-note status-note--success">已确认，请返回网页继续操作。</view>
+  <button wx:else class="primary" loading="{{submitting}}" disabled="{{submitting || !challengeId}}" bindtap="confirmLogin">确认登录</button>
+</view>

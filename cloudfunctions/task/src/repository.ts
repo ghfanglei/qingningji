@@ -1,7 +1,7 @@
 export type TaskScope = { organizationId: string; managerId: string };
 
 export type TaskChanges = Partial<Pick<StoredTask,
-  'name' | 'description' | 'fileTypes' | 'maxFileSizeMb' | 'dueAt' | 'allowLate' | 'participantIds'
+  'name' | 'description' | 'guidance' | 'fileTypes' | 'maxFileSizeMb' | 'dueAt' | 'lateDueAt' | 'allowLate' | 'onTimeCoefficient' | 'lateCoefficient' | 'participantIds' | 'targetGroups' | 'groupParticipantIds' | 'attachmentFileIds' | 'attachmentFileNames'
 >>;
 
 export type StoredTask = {
@@ -10,10 +10,18 @@ export type StoredTask = {
   managerId: string;
   name?: string;
   description?: string;
+  guidance?: string;
   fileTypes?: string;
   maxFileSizeMb?: number;
   dueAt: string;
+  lateDueAt?: string;
   allowLate: boolean;
+  onTimeCoefficient?: number;
+  lateCoefficient?: number;
+  targetGroups?: string[];
+  groupParticipantIds?: Record<string, string[]>;
+  attachmentFileIds?: string[];
+  attachmentFileNames?: string[];
   participantIds: string[];
 };
 
@@ -33,6 +41,8 @@ export type StoredTaskSubmission = {
   submittedAt: string;
   status: SubmissionStatus;
   score?: number;
+  rawScore?: number;
+  scoreCoefficient?: number;
   memberVisibleFeedback?: string;
   reviewerUserId?: string;
   reviewedAt?: string;
@@ -46,6 +56,8 @@ type UpdateSubmissionInput = TaskScope & {
   submissionId: string;
   status: 'returned' | 'reviewed';
   score?: number;
+  rawScore?: number;
+  scoreCoefficient?: number;
   memberVisibleFeedback: string;
   reviewerUserId: string;
   reviewedAt: string;
@@ -66,7 +78,7 @@ export type TaskRepository = {
 };
 
 function cloneTask(task: StoredTask): StoredTask {
-  return { ...task, participantIds: [...task.participantIds] };
+  return { ...task, participantIds: [...task.participantIds], ...(task.targetGroups ? { targetGroups: [...task.targetGroups] } : {}), ...(task.groupParticipantIds ? { groupParticipantIds: Object.fromEntries(Object.entries(task.groupParticipantIds).map(([name, ids]) => [name, [...ids]])) } : {}), ...(task.attachmentFileIds ? { attachmentFileIds: [...task.attachmentFileIds] } : {}), ...(task.attachmentFileNames ? { attachmentFileNames: [...task.attachmentFileNames] } : {}) };
 }
 
 function cloneSubmission(submission: StoredTaskSubmission): StoredTaskSubmission {
@@ -111,6 +123,10 @@ export function createInMemoryTaskRepository(): TaskRepository {
         organizationId: task.organizationId,
         managerId: task.managerId,
         participantIds: [...(input.changes.participantIds ?? task.participantIds)],
+        targetGroups: [...(input.changes.targetGroups ?? task.targetGroups ?? [])],
+        groupParticipantIds: input.changes.groupParticipantIds ?? task.groupParticipantIds,
+        attachmentFileIds: [...(input.changes.attachmentFileIds ?? task.attachmentFileIds ?? [])],
+        attachmentFileNames: [...(input.changes.attachmentFileNames ?? task.attachmentFileNames ?? [])],
       };
       tasks.set(task.id, cloneTask(updated));
       return cloneTask(updated);
@@ -172,6 +188,10 @@ export function createInMemoryTaskRepository(): TaskRepository {
       submission.reviewedAt = input.reviewedAt;
       if (input.score === undefined) delete submission.score;
       else submission.score = input.score;
+      if (input.rawScore === undefined) delete submission.rawScore;
+      else submission.rawScore = input.rawScore;
+      if (input.scoreCoefficient === undefined) delete submission.scoreCoefficient;
+      else submission.scoreCoefficient = input.scoreCoefficient;
       return cloneSubmission(submission);
     },
   };

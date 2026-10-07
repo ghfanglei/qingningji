@@ -37,6 +37,7 @@ test('shows an assigned task before the member submits it', async () => {
     name: '阅读反馈',
     description: '提交本周阅读反馈。',
     dueAt: '2026-09-01T09:00:00Z',
+    allowLate: true,
     fileTypes: 'PDF、Word',
     maxFileSizeMb: 20,
     status: 'not_submitted',
@@ -61,6 +62,7 @@ test('creates submission versions only for eligible members and returns the late
     name: '阅读反馈',
     description: '提交本周阅读反馈。',
     dueAt: '2026-09-01T09:00:00Z',
+    allowLate: true,
     fileTypes: 'PDF、Word',
     maxFileSizeMb: 20,
     submissionId: second.id,
@@ -82,9 +84,27 @@ test('enforces late-submission rules from the stored task', async () => {
   );
 
   const acceptingService = createService('2026-09-01T10:00:00Z');
-  await acceptingService.publish(task({ allowLate: true }));
+  await acceptingService.publish(task({ allowLate: true, lateDueAt: '2026-09-01T11:00:00Z' }));
   const late = await acceptingService.submit({ taskId: 'task-a', memberProfileId: 'member-1', content: '迟交' });
   assert.deepEqual({ status: late.status, late: late.late }, { status: 'late', late: true });
+
+  const noEndService = createService('2026-09-01T10:00:00Z');
+  await noEndService.publish(task({ allowLate: true }));
+  await assert.rejects(() => noEndService.submit({ taskId: 'task-a', memberProfileId: 'member-1', content: '无截止时间的迟交' }), /late submissions/i);
+});
+
+test('closes a late window and applies the task coefficient to reviewed scores', async () => {
+  const repository = createInMemoryTaskRepository();
+  const definition = task({ dueAt: '2026-09-01T09:00:00Z', lateDueAt: '2026-09-01T11:00:00Z', onTimeCoefficient: 1, lateCoefficient: 0.8 });
+  const lateService = createPersistentTaskService({ repository, now: () => new Date('2026-09-01T10:00:00Z') });
+  await lateService.createForManager(definition);
+  const submission = await lateService.submit({ taskId: definition.id, memberProfileId: 'member-1', content: '完成' });
+  const reviewed = await lateService.reviewForManager({ ...scope, submissionId: submission.id, score: 90, memberVisibleFeedback: '已阅', reviewerUserId: scope.managerId });
+  assert.equal(reviewed.rawScore, 90);
+  assert.equal(reviewed.scoreCoefficient, 0.8);
+  assert.equal(reviewed.score, 72);
+  const closedService = createPersistentTaskService({ repository, now: () => new Date('2026-09-01T11:00:01Z') });
+  await assert.rejects(() => closedService.submit({ taskId: definition.id, memberProfileId: 'member-1', content: '太晚了' }), /late window/i);
 });
 
 test('limits review actions to the task owner and exposes the result to the member', async () => {
@@ -157,4 +177,14 @@ test('creates, lists, updates, and deletes task definitions only in the administ
   );
   assert.equal(await service.deleteForManager({ ...scope, taskId: 'task-a' }), true);
   assert.deepEqual(await service.listTasksForManager(scope), []);
+});
+
+test('task guidance reaches members and submitted tasks keep their records', async () => {
+  const service = createService();
+  await service.createForManager(task());
+  await service.updateForManager({ ...scope, taskId: 'task-a', changes: { guidance: '请根据反馈修改实验报告。' } });
+  assert.equal((await service.listForMember({ memberProfileId: 'member-1' }))[0].guidance, '请根据反馈修改实验报告。');
+  await service.submit({ taskId: 'task-a', memberProfileId: 'member-1', content: '初稿' });
+  await assert.rejects(() => service.deleteForManager({ ...scope, taskId: 'task-a' }), /已有人员提交/);
+  assert.equal((await service.listTasksForManager(scope)).length, 1);
 });

@@ -1,6 +1,8 @@
+import { initCloud } from './services/cloud';
+
 App({
-  globalData: { mode: 'member' },
+  globalData: { mode: 'member', identitySession: null },
   onLaunch() {
-    wx.cloud.init({ env: 'cloud1-d9gk91ogm6d9095ed', traceUser: true });
+    void initCloud().catch(() => { /* 页面会显示环境连接错误 */ });
   },
 });

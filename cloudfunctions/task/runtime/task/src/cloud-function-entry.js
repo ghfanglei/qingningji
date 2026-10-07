@@ -7,6 +7,7 @@ const cloudbase_repository_ts_1 = require("./cloudbase-repository.js");
 const persistent_manager_command_handler_ts_1 = require("./persistent-manager-command-handler.js");
 const persistent_member_command_handler_ts_1 = require("./persistent-member-command-handler.js");
 const persistent_task_service_ts_1 = require("./persistent-task-service.js");
+const participant_validator_ts_1 = require("./participant-validator.js");
 function commandFrom(event) {
     if (typeof event.command !== 'string' || !event.command)
         throw new Error('Task command is required.');
@@ -27,11 +28,14 @@ function createTaskCloudFunction({ cloud, now = () => new Date(), }) {
     const service = (0, persistent_task_service_ts_1.createPersistentTaskService)({ repository: (0, cloudbase_repository_ts_1.createCloudBaseTaskRepository)({ database, now }), now });
     const router = (0, cloud_command_router_ts_1.createTaskCloudCommandRouter)({
         resolveContext: (0, cloudbase_context_resolver_ts_1.createCloudBaseTaskContextResolver)({ database, now }),
-        memberHandler: (0, persistent_member_command_handler_ts_1.createPersistentTaskMemberCommandHandler)({ service, now }),
-        managerHandler: (0, persistent_manager_command_handler_ts_1.createPersistentTaskManagerCommandHandler)({ service, now }),
+        memberHandler: (0, persistent_member_command_handler_ts_1.createPersistentTaskMemberCommandHandler)({ service, now, getTempFileURL: cloud.getTempFileURL?.bind(cloud) }),
+        managerHandler: (0, persistent_manager_command_handler_ts_1.createPersistentTaskManagerCommandHandler)({ service, now, validateParticipants: (0, participant_validator_ts_1.createParticipantValidator)(database) }),
     });
     return async function main(event) {
-        const openId = cloud.getWXContext().OPENID;
+        const wxContext = cloud.getWXContext();
+        const openId = wxContext.FROM_APPID
+            ? wxContext.FROM_APPID === 'wxab3ada00206265b7' && wxContext.FROM_OPENID
+            : wxContext.OPENID;
         if (!openId)
             throw new Error('A trusted WeChat identity is required.');
         return router.handle({

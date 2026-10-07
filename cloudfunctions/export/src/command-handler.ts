@@ -7,14 +7,8 @@ type ExportContext = { userId: string; organizationId: string; grants: Authoriza
 type ExportRequest = { context: ExportContext; command: string; input: Record<string, unknown> };
 
 function exportKindFrom(input: Record<string, unknown>): ExportKind {
-  if (input.kind === 'members' || input.kind === 'tasks' || input.kind === 'submissions' || input.kind === 'attendance') return input.kind;
+  if (input.kind === 'members' || input.kind === 'tasks' || input.kind === 'submissions') return input.kind;
   throw new Error('Export kind is not supported.');
-}
-
-function optionalActivityId(input: Record<string, unknown>, kind: ExportKind) {
-  if (kind !== 'attendance') return undefined;
-  if (typeof input.activityId !== 'string' || !input.activityId) throw new Error('activityId is required.');
-  return input.activityId;
 }
 
 export function createExportCommandHandler(options: { service: ManagerExportQueryService; now: Clock }) {
@@ -29,11 +23,9 @@ export function createExportCommandHandler(options: { service: ManagerExportQuer
         grants: request.context.grants,
       });
       const kind = exportKindFrom(request.input);
-      const activityId = optionalActivityId(request.input, kind);
       return options.service.query({
         scope: { organizationId: request.context.organizationId, managerId: request.context.userId },
         kind,
-        ...(activityId ? { activityId } : {}),
       });
     },
   };

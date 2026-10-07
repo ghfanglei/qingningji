@@ -41,6 +41,16 @@ function createPersistentTaskMemberCommandHandler(options) {
                     });
                 case 'task.mine':
                     return options.service.listForMember({ memberProfileId: request.context.memberProfileId });
+                case 'task.attachment-url': {
+                    const fileId = stringField(request.input, 'fileId');
+                    const mine = await options.service.listForMember({ memberProfileId: request.context.memberProfileId });
+                    if (!mine.some((task) => task.attachmentFileIds?.includes(fileId)))
+                        throw new Error('Task attachment is not assigned to this member.');
+                    if (!options.getTempFileURL)
+                        throw new Error('File service is unavailable.');
+                    const result = await options.getTempFileURL({ fileList: [fileId] });
+                    return { url: result.fileList[0]?.tempFileURL ?? '' };
+                }
                 default:
                     throw new Error('Task member command is not supported.');
             }

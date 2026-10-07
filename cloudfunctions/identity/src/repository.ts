@@ -6,6 +6,8 @@ export type StoredMember = {
   managerId: string;
   name: string;
   memberNo: string;
+  personType?: 'student' | 'employee' | 'unspecified';
+  status?: 'active' | 'archived';
   groups: string[];
   userId?: string;
 };
@@ -56,7 +58,12 @@ export type ReviewMemberChangeRequestResult =
 export type IdentityRepository = {
   insertMembers(items: StoredMember[]): Promise<StoredMember[]>;
   listMembers(scope: IdentityScope): Promise<StoredMember[]>;
+  listArchivedMembers(scope: IdentityScope): Promise<StoredMember[]>;
   claimMember(input: IdentityScope & { memberId: string; userId: string }): Promise<StoredMember | undefined>;
+  updateMember(input: IdentityScope & { memberId: string; changes: Partial<Pick<StoredMember, 'name' | 'memberNo' | 'personType' | 'groups'>> }): Promise<StoredMember | undefined>;
+  archiveMember(input: IdentityScope & { memberId: string }): Promise<boolean>;
+  restoreMember(input: IdentityScope & { memberId: string }): Promise<boolean>;
+  unbindMember(input: IdentityScope & { memberId: string; expectedUserId: string }): Promise<boolean>;
   saveChangeRequest(request: StoredChangeRequest): Promise<StoredChangeRequest>;
   listChangeRequests(scope: IdentityScope): Promise<StoredChangeRequest[]>;
   saveChangeLog(log: StoredChangeLog): Promise<StoredChangeLog>;
@@ -89,13 +96,47 @@ export function createInMemoryIdentityRepository(): IdentityRepository {
 
     async listMembers(scope: IdentityScope) {
       return [...members.values()]
-        .filter((member) => member.organizationId === scope.organizationId && member.managerId === scope.managerId)
+        .filter((member) => member.organizationId === scope.organizationId && member.managerId === scope.managerId && member.status !== 'archived')
         .map(cloneMember);
+    },
+
+    async listArchivedMembers(scope: IdentityScope) {
+      return [...members.values()]
+        .filter((member) => member.organizationId === scope.organizationId && member.managerId === scope.managerId && member.status === 'archived')
+        .map(cloneMember);
+    },
+
+    async updateMember(input) {
+      const member = members.get(input.memberId);
+      if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status === 'archived') return undefined;
+      Object.assign(member, input.changes);
+      return cloneMember(member);
+    },
+
+    async archiveMember(input) {
+      const member = members.get(input.memberId);
+      if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status === 'archived') return false;
+      member.status = 'archived';
+      return true;
+    },
+
+    async restoreMember(input) {
+      const member = members.get(input.memberId);
+      if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status !== 'archived') return false;
+      member.status = 'active';
+      return true;
+    },
+
+    async unbindMember(input) {
+      const member = members.get(input.memberId);
+      if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status === 'archived' || member.userId !== input.expectedUserId) return false;
+      delete member.userId;
+      return true;
     },
 
     async claimMember(input: IdentityScope & { memberId: string; userId: string }) {
       const member = members.get(input.memberId);
-      if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.userId) return undefined;
+      if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status === 'archived' || (member.userId && member.userId !== input.userId)) return undefined;
       member.userId = input.userId;
       return cloneMember(member);
     },

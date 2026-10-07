@@ -4,12 +4,14 @@ import { createCloudBaseTaskRepository, type CloudBaseDatabase } from './cloudba
 import { createPersistentTaskManagerCommandHandler } from './persistent-manager-command-handler.ts';
 import { createPersistentTaskMemberCommandHandler } from './persistent-member-command-handler.ts';
 import { createPersistentTaskService } from './persistent-task-service.ts';
+import { createParticipantValidator } from './participant-validator.ts';
 
 type CloudSdk = {
   DYNAMIC_CURRENT_ENV?: unknown;
   init(options: { env?: unknown }): void;
   database(): CloudBaseDatabase;
-  getWXContext(): { OPENID?: string };
+  getWXContext(): { OPENID?: string; FROM_OPENID?: string; FROM_APPID?: string };
+  getTempFileURL?(input: { fileList: string[] }): Promise<{ fileList: Array<{ tempFileURL?: string }> }>;
 };
 
 type TaskCloudEvent = Record<string, unknown> & {
@@ -44,12 +46,15 @@ export function createTaskCloudFunction({
   const service = createPersistentTaskService({ repository: createCloudBaseTaskRepository({ database, now }), now });
   const router = createTaskCloudCommandRouter({
     resolveContext: createCloudBaseTaskContextResolver({ database, now }),
-    memberHandler: createPersistentTaskMemberCommandHandler({ service, now }),
-    managerHandler: createPersistentTaskManagerCommandHandler({ service, now }),
+    memberHandler: createPersistentTaskMemberCommandHandler({ service, now, getTempFileURL: cloud.getTempFileURL?.bind(cloud) }),
+    managerHandler: createPersistentTaskManagerCommandHandler({ service, now, validateParticipants: createParticipantValidator(database) }),
   });
 
   return async function main(event: TaskCloudEvent) {
-    const openId = cloud.getWXContext().OPENID;
+    const wxContext = cloud.getWXContext();
+    const openId = wxContext.FROM_APPID
+      ? wxContext.FROM_APPID === 'wxab3ada00206265b7' && wxContext.FROM_OPENID
+      : wxContext.OPENID;
     if (!openId) throw new Error('A trusted WeChat identity is required.');
     return router.handle({
       openId,

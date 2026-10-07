@@ -1,0 +1,41 @@
+{
+  "setting": {
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "uglifyFileName": false,
+    "enhance": true,
+    "packNpmRelationList": [],
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "useCompilerPlugins": false,
+    "minifyWXML": true,
+    "compileWorklet": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "minifyWXSS": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "condition": false,
+    "swc": false,
+    "disableSWC": true
+  },
+  "compileType": "miniprogram",
+  "simulatorPluginLibVersion": {},
+  "packOptions": {
+    "ignore": [
+      { "value": ".tmp-mini-ui", "type": "folder" },
+      { "value": ".tmp-mini-ux", "type": "folder" },
+      { "value": "pages/member-identity", "type": "folder" },
+      { "value": "pages/claim", "type": "folder" },
+      { "value": "pages/beacon-poc", "type": "folder" }
+    ],
+    "include": []
+  },
+  "appid": "wxab3ada00206265b7",
+  "editorSetting": {},
+  "libVersion": "3.17.2"
+}

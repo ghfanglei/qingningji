@@ -21,9 +21,6 @@ if (compiled.status !== 0) {
 
 const html = (await readFile(resolve(root, 'index.html'), 'utf8')).replace('/src/main.ts', './src/main.js');
 await writeFile(resolve(dist, 'index.html'), html);
-const mainPath = resolve(dist, 'src/main.js');
-const mainSource = await readFile(mainPath, 'utf8');
-await writeFile(mainPath, mainSource.replace("'./App.js'", "'./App.js?v=20260901-2'"));
 await cp(resolve(root, 'src/styles.css'), resolve(dist, 'src/styles.css'));
 await cp(resolve(root, 'public/assets'), resolve(dist, 'assets'), { recursive: true });
 await cp(resolve(root, 'public/templates'), resolve(dist, 'templates'), { recursive: true });

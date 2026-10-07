@@ -3,16 +3,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.createExportCommandHandler = createExportCommandHandler;
 const authorize_ts_1 = require("../../_shared/src/authorize.js");
 function exportKindFrom(input) {
-    if (input.kind === 'members' || input.kind === 'tasks' || input.kind === 'submissions' || input.kind === 'attendance')
+    if (input.kind === 'members' || input.kind === 'tasks' || input.kind === 'submissions')
         return input.kind;
     throw new Error('Export kind is not supported.');
-}
-function optionalActivityId(input, kind) {
-    if (kind !== 'attendance')
-        return undefined;
-    if (typeof input.activityId !== 'string' || !input.activityId)
-        throw new Error('activityId is required.');
-    return input.activityId;
 }
 function createExportCommandHandler(options) {
     return {
@@ -27,11 +20,9 @@ function createExportCommandHandler(options) {
                 grants: request.context.grants,
             });
             const kind = exportKindFrom(request.input);
-            const activityId = optionalActivityId(request.input, kind);
             return options.service.query({
                 scope: { organizationId: request.context.organizationId, managerId: request.context.userId },
                 kind,
-                ...(activityId ? { activityId } : {}),
             });
         },
     };

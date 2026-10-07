@@ -21,6 +21,56 @@ test('replaces a persisted task participant snapshot without leaving stale assig
   assert.deepEqual((await repository.listTasksForMember('member-3')).map((item) => item.id), ['task-a']);
 });
 
+test('publishes and deletes a task for 200 members without a 100-operation transaction', async () => {
+  const base = createMemoryCloudDatabase();
+  const database = {
+    collection: base.collection,
+    async runTransaction() { throw new Error('Publishing must not use one large transaction.'); },
+  };
+  const repository = createCloudBaseTaskRepository({ database });
+  const participantIds = Array.from({ length: 200 }, (_, index) => `member-${index + 1}`);
+  await repository.saveTask(task({ participantIds }));
+  assert.equal((await repository.getTask('task-a'))?.participantIds.length, 200);
+  assert.deepEqual((await repository.listTasksForMember('member-200')).map((item) => item.id), ['task-a']);
+  const changedIds = [...participantIds.slice(20), ...Array.from({ length: 20 }, (_, index) => `member-new-${index + 1}`)];
+  await repository.saveTask(task({ participantIds: changedIds }));
+  assert.deepEqual(await repository.listTasksForMember('member-1'), []);
+  assert.deepEqual((await repository.listTasksForMember('member-new-20')).map((item) => item.id), ['task-a']);
+  assert.equal(await repository.deleteTask({ organizationId: 'org-1', managerId: 'manager-a', taskId: 'task-a' }), true);
+  assert.deepEqual(await repository.listTasksForMember('member-200'), []);
+});
+
+test('keeps a partly written task hidden and can resume publishing it', async () => {
+  const base = createMemoryCloudDatabase();
+  let failMember = 'member-17';
+  const database = {
+    ...base,
+    collection(name) {
+      const collection = base.collection(name);
+      if (name !== 'taskParticipants') return collection;
+      return {
+        ...collection,
+        doc(id) {
+          const document = collection.doc(id);
+          return { ...document, async set(input) {
+            if (failMember && id.endsWith(failMember)) throw new Error('Transient database failure');
+            return document.set(input);
+          } };
+        },
+      };
+    },
+  };
+  const repository = createCloudBaseTaskRepository({ database });
+  const participantIds = Array.from({ length: 200 }, (_, index) => `member-${index + 1}`);
+  await assert.rejects(repository.saveTask(task({ participantIds })), /Transient database failure/);
+  assert.equal(await repository.getTask('task-a'), undefined);
+  assert.deepEqual(await repository.listTasksForMember('member-1'), []);
+  failMember = '';
+  await repository.saveTask(task({ participantIds }));
+  assert.equal((await repository.getTask('task-a'))?.participantIds.length, 200);
+  assert.deepEqual((await repository.listTasksForMember('member-200')).map((item) => item.id), ['task-a']);
+});
+
 test('persists submission versions across repository instances', async () => {
   const database = createMemoryCloudDatabase();
   const firstRepository = createCloudBaseTaskRepository({ database });

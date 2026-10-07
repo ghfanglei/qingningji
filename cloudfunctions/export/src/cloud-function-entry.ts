@@ -7,7 +7,7 @@ type CloudSdk = {
   DYNAMIC_CURRENT_ENV?: unknown;
   init(options: { env?: unknown }): void;
   database(): ExportCloudDatabase;
-  getWXContext(): { OPENID?: string };
+  getWXContext(): { OPENID?: string; FROM_OPENID?: string; FROM_APPID?: string };
 };
 
 type ExportCloudEvent = Record<string, unknown> & {
@@ -37,7 +37,10 @@ export function createExportCloudFunction({ cloud, now = () => new Date() }: { c
   const resolveContext = createCloudBaseExportContextResolver({ database, now });
 
   return async function main(event: ExportCloudEvent) {
-    const openId = cloud.getWXContext().OPENID;
+    const wxContext = cloud.getWXContext();
+    const openId = wxContext.FROM_APPID
+      ? wxContext.FROM_APPID === 'wxab3ada00206265b7' && wxContext.FROM_OPENID
+      : wxContext.OPENID;
     if (!openId) throw new Error('A trusted WeChat identity is required.');
     const organizationId = typeof event.organizationId === 'string' && event.organizationId ? event.organizationId : undefined;
     const context = await resolveContext(openId, organizationId);

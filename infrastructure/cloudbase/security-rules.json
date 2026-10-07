@@ -6,6 +6,6 @@
     "conditions": ["authenticated", "sameOrganization", "documentIsOwnOrExplicitlyVisible"]
   },
   "clientWrite": { "allowed": [] },
-  "cloudFunctionWrite": { "allowed": ["allBusinessCollections", "auditLogs", "files", "exports"] },
+  "cloudFunctionWrite": { "allowed": ["allBusinessCollections", "auditLogs", "files", "exports", "webLoginChallenges", "webSessions"] },
   "storage": { "default": "private", "temporaryAccess": "cloudFunctionAuthorized" }
 }

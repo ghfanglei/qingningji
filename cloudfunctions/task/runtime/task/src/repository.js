@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createInMemoryTaskRepository = createInMemoryTaskRepository;
 function cloneTask(task) {
-    return { ...task, participantIds: [...task.participantIds] };
+    return { ...task, participantIds: [...task.participantIds], ...(task.targetGroups ? { targetGroups: [...task.targetGroups] } : {}), ...(task.groupParticipantIds ? { groupParticipantIds: Object.fromEntries(Object.entries(task.groupParticipantIds).map(([name, ids]) => [name, [...ids]])) } : {}), ...(task.attachmentFileIds ? { attachmentFileIds: [...task.attachmentFileIds] } : {}), ...(task.attachmentFileNames ? { attachmentFileNames: [...task.attachmentFileNames] } : {}) };
 }
 function cloneSubmission(submission) {
     return { ...submission, fileIds: [...submission.fileIds] };
@@ -41,6 +41,10 @@ function createInMemoryTaskRepository() {
                 organizationId: task.organizationId,
                 managerId: task.managerId,
                 participantIds: [...(input.changes.participantIds ?? task.participantIds)],
+                targetGroups: [...(input.changes.targetGroups ?? task.targetGroups ?? [])],
+                groupParticipantIds: input.changes.groupParticipantIds ?? task.groupParticipantIds,
+                attachmentFileIds: [...(input.changes.attachmentFileIds ?? task.attachmentFileIds ?? [])],
+                attachmentFileNames: [...(input.changes.attachmentFileNames ?? task.attachmentFileNames ?? [])],
             };
             tasks.set(task.id, cloneTask(updated));
             return cloneTask(updated);
@@ -101,6 +105,14 @@ function createInMemoryTaskRepository() {
                 delete submission.score;
             else
                 submission.score = input.score;
+            if (input.rawScore === undefined)
+                delete submission.rawScore;
+            else
+                submission.rawScore = input.rawScore;
+            if (input.scoreCoefficient === undefined)
+                delete submission.scoreCoefficient;
+            else
+                submission.scoreCoefficient = input.scoreCoefficient;
             return cloneSubmission(submission);
         },
     };

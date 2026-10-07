@@ -4,10 +4,10 @@ type Command = (command: string, input: Record<string, unknown>) => Promise<unkn
 type TaskInput = Record<string, unknown>;
 
 const CREATE_FIELDS = [
-  'id', 'name', 'description', 'fileTypes', 'maxFileSizeMb', 'dueAt', 'allowLate', 'participantIds',
+  'id', 'name', 'description', 'guidance', 'fileTypes', 'maxFileSizeMb', 'dueAt', 'lateDueAt', 'allowLate', 'onTimeCoefficient', 'lateCoefficient', 'targetGroups', 'groupParticipantIds', 'attachmentFileIds', 'attachmentFileNames', 'participantIds',
 ] as const;
 const UPDATE_FIELDS = [
-  'name', 'description', 'fileTypes', 'maxFileSizeMb', 'dueAt', 'allowLate', 'participantIds',
+  'name', 'description', 'guidance', 'fileTypes', 'maxFileSizeMb', 'dueAt', 'lateDueAt', 'allowLate', 'onTimeCoefficient', 'lateCoefficient', 'targetGroups', 'groupParticipantIds', 'attachmentFileIds', 'attachmentFileNames', 'participantIds',
 ] as const;
 
 function select(input: TaskInput, fields: readonly string[]) {
@@ -30,6 +30,18 @@ export function createTaskWorkspaceGateway(command: Command = apiCommand) {
     },
     listSubmissions() {
       return command('task.submissions', {});
+    },
+    upload(name: string, base64: string) {
+      return command('task.upload', { name, base64 }) as Promise<{ fileId: string; name: string }>;
+    },
+    fileUrl(fileId: string) {
+      return command('task.file-url', { fileId }) as Promise<{ url: string }>;
+    },
+    previewFile(fileId: string) {
+      return command('task.file-preview', { fileId }) as Promise<{ kind: 'text' | 'pdf' | 'image' | 'unsupported'; text?: string; url?: string }>;
+    },
+    suggestReview(submissionId: string) {
+      return command('task.ai-review', { submissionId }) as Promise<{ score: number; feedback: string; reasoning: string }>;
     },
     review(submissionId: string, score: number, memberVisibleFeedback: string) {
       return command('task.review', { submissionId, score, memberVisibleFeedback });

@@ -3,5 +3,6 @@ packages:
   - cloudfunctions/*
   - '!cloudfunctions/task'
   - '!cloudfunctions/export'
-  - '!cloudfunctions/attendance'
   - packages/*
+allowBuilds:
+  protobufjs: set this to true or false

@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createWebApi } from '../src/web-api.ts';
+import { createWebLoginService } from '../src/web-login.ts';
+import { createCloudBaseTaskRepository } from '../../task/src/cloudbase-repository.ts';
+import { createMemoryCloudDatabase } from '../../task/test/support/memory-cloud-database.mjs';
+
+test('a claimed web account uploads a file and submits only its assigned task', async () => {
+  const database = createMemoryCloudDatabase();
+  const now = () => new Date('2026-10-06T00:00:00Z');
+  await database.collection('users').doc('student').set({ data: { id: 'student', status: 'active' } });
+  await database.collection('memberProfiles').doc('profile-1').set({ data: { id: 'profile-1', userId: 'student', organizationId: 'org', managerId: 'teacher', name: '学员', memberNo: 'S001', status: 'active' } });
+  const repository = createCloudBaseTaskRepository({ database, now });
+  await repository.saveTask({ id: 'task-1', organizationId: 'org', managerId: 'teacher', name: '实验报告', dueAt: '2026-10-07T00:00:00Z', allowLate: false, participantIds: ['profile-1'], fileTypes: 'Word', maxFileSizeMb: 20, attachmentFileIds: ['cloud://env/task.docx'] });
+  await repository.saveTask({ id: 'task-closed', organizationId: 'org', managerId: 'teacher', name: '已截止任务', dueAt: '2026-10-05T00:00:00Z', allowLate: false, participantIds: ['profile-1'] });
+  const login = createWebLoginService({ database, now });
+  const challenge = await login.start();
+  await login.confirm({ challengeId: challenge.challengeId, userId: 'student' });
+  const token = (await login.poll(challenge)).sessionToken;
+  const uploads = [];
+  const api = createWebApi({ database, now, qrDataUrl: async () => '', uploadFile: async (input) => { uploads.push(input); return { fileID: `cloud://env/${input.cloudPath}` }; }, getTempFileURL: async () => ({ fileList: [{ tempFileURL: 'https://example.com/task.docx' }] }) });
+  const request = (route, body) => api({ httpMethod: 'POST', path: `/api/${route}`, headers: { cookie: `qingning_session=${token}` }, body: JSON.stringify({ memberProfileId: 'profile-1', taskId: 'task-1', ...body }) });
+  assert.equal((await request('task.member-upload', { memberProfileId: 'other', name: 'report.docx', base64: Buffer.from('report').toString('base64') })).statusCode, 403);
+  assert.equal((await request('task.member-upload', { name: 'report.pdf', base64: Buffer.from('report').toString('base64') })).statusCode, 400);
+  assert.equal((await request('task.member-upload', { taskId: 'task-closed', name: 'report.docx', base64: Buffer.from('report').toString('base64') })).statusCode, 400);
+  const upload = await request('task.member-upload', { name: 'report.docx', base64: Buffer.from('report').toString('base64') });
+  assert.equal(upload.statusCode, 200);
+  const uploadId = JSON.parse(upload.body).uploadId;
+  assert.equal(uploads.length, 1);
+  assert.equal((await request('task.member-submit', { uploadId: 'wrong' })).statusCode, 403);
+  const submitted = await request('task.member-submit', { uploadId, content: '实验已完成' });
+  assert.equal(submitted.statusCode, 200);
+  assert.deepEqual(JSON.parse(submitted.body).fileIds, [`cloud://env/${uploads[0].cloudPath}`]);
+  assert.equal(JSON.parse((await request('task.mine', {})).body).find((item) => item.taskId === 'task-1').status, 'submitted');
+  assert.equal((await request('task.member-submit', { uploadId })).statusCode, 400);
+  assert.equal(JSON.parse((await request('task.member-file-url', { fileId: 'cloud://env/task.docx' })).body).url, 'https://example.com/task.docx');
+  assert.equal((await request('task.member-file-url', { fileId: 'cloud://env/unrelated.docx' })).statusCode, 404);
+});

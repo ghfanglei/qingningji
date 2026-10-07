@@ -36,3 +36,21 @@ test('imports structured roster rows through the member workspace gateway', asyn
     input: { organizationId: 'org-1', managerId: 'manager-a', rows: [{ name: '林青', memberNo: '20260001', groups: ['秋季成员'] }] },
   }]);
 });
+
+test('updates and archives personnel through the real identity commands', async () => {
+  const calls = [];
+  const gateway = createMemberWorkspaceGateway(async (command, input) => { calls.push({ command, input }); return {}; });
+  const scope = { organizationId: 'org-1', managerId: 'manager-a' };
+  await gateway.updateMember(scope, 'person-1', { personType: 'employee' });
+  await gateway.archiveMember(scope, 'person-1');
+  assert.deepEqual(calls.map((call) => call.command), ['identity.update-member', 'identity.archive-member']);
+  assert.equal(calls[0].input.memberId, 'person-1');
+});
+
+test('unbinds only the selected member record in the current manager workspace', async () => {
+  const calls = [];
+  const gateway = createMemberWorkspaceGateway(async (command, input) => { calls.push({ command, input }); return { memberId: input.memberId, status: 'unbound' }; });
+  const scope = { organizationId: 'org-1', managerId: 'manager-a' };
+  assert.deepEqual(await gateway.unbindMember(scope, 'person-1'), { memberId: 'person-1', status: 'unbound' });
+  assert.deepEqual(calls, [{ command: 'identity.unbind-member', input: { ...scope, memberId: 'person-1' } }]);
+});

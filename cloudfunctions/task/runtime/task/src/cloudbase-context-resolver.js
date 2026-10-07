@@ -81,6 +81,7 @@ function createCloudBaseTaskContextResolver({ database, now = () => new Date(), 
             }
         }
         const profiles = (await listRecords(database, 'memberProfiles', { userId }))
+            .filter((profile) => profile.status !== 'archived')
             .filter((profile) => !selection.organizationId || profile.organizationId === selection.organizationId)
             .filter((profile) => !selection.managerId || profile.managerId === selection.managerId)
             .filter((profile) => selectedGrants.some((grant) => grant.organizationId === profile.organizationId));

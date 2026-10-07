@@ -86,3 +86,12 @@ test('uses the trusted manager context for task definition CRUD commands', async
   assert.equal(await router.handle({ openId: 'manager-open-id', command: 'task.delete', input: { taskId: 'task-b', managerId: 'manager-b' } }), true);
   assert.deepEqual((await router.handle({ openId: 'manager-open-id', command: 'task.list' })).map((item) => item.id), ['task-a']);
 });
+
+test('only an assigned member can obtain a task attachment link', async () => {
+  const service = createPersistentTaskService({ repository: createInMemoryTaskRepository(), now });
+  await service.publish({ id: 'task-file', organizationId: 'org-1', managerId: 'manager-a', dueAt: '2026-09-02T09:00:00Z', allowLate: false, participantIds: ['member-1'], attachmentFileIds: ['cloud://task-file.pdf'] });
+  const handler = createPersistentTaskMemberCommandHandler({ service, now, getTempFileURL: async () => ({ fileList: [{ tempFileURL: 'https://example.com/signed' }] }) });
+  const context = { userId: 'member-user', organizationId: 'org-1', memberProfileId: 'member-1', grants: [memberGrant] };
+  assert.deepEqual(await handler.handle({ context, command: 'task.attachment-url', input: { fileId: 'cloud://task-file.pdf' } }), { url: 'https://example.com/signed' });
+  await assert.rejects(() => handler.handle({ context: { ...context, memberProfileId: 'member-2' }, command: 'task.attachment-url', input: { fileId: 'cloud://task-file.pdf' } }), /not assigned/i);
+});

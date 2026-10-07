@@ -30,16 +30,20 @@ export function authorize(request: AuthorizationRequest): AuthorizationGrant {
     throw new AuthorizationError('Authorization rejected: organization does not match.');
   }
 
-  const grant = organizationGrants.find((candidate) => isEffective(candidate, request.on));
-  if (!grant) {
+  const activeGrants = organizationGrants.filter((candidate) => isEffective(candidate, request.on));
+  if (activeGrants.length === 0) {
     throw new AuthorizationError('Authorization rejected: no active authorization.');
   }
 
-  if (grant.role === 'super_admin') return grant;
-  if (request.requiredPermission && !grant.permissionCodes.includes(request.requiredPermission)) {
+  const permittedGrants = request.requiredPermission
+    ? activeGrants.filter((grant) => grant.role === 'super_admin' || grant.permissionCodes?.includes(request.requiredPermission!))
+    : activeGrants;
+  if (permittedGrants.length === 0) {
     throw new AuthorizationError('Authorization rejected: permission is not granted.');
   }
-  if (request.targetGroupId && !grant.groupIds?.includes(request.targetGroupId)) {
+
+  const grant = permittedGrants.find((candidate) => candidate.role === 'super_admin' || !request.targetGroupId || candidate.groupIds?.includes(request.targetGroupId));
+  if (!grant) {
     throw new AuthorizationError('Authorization rejected: group scope does not include the target.');
   }
   return grant;

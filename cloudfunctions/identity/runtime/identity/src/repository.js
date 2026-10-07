@@ -21,12 +21,45 @@ function createInMemoryIdentityRepository() {
         },
         async listMembers(scope) {
             return [...members.values()]
-                .filter((member) => member.organizationId === scope.organizationId && member.managerId === scope.managerId)
+                .filter((member) => member.organizationId === scope.organizationId && member.managerId === scope.managerId && member.status !== 'archived')
                 .map(cloneMember);
+        },
+        async listArchivedMembers(scope) {
+            return [...members.values()]
+                .filter((member) => member.organizationId === scope.organizationId && member.managerId === scope.managerId && member.status === 'archived')
+                .map(cloneMember);
+        },
+        async updateMember(input) {
+            const member = members.get(input.memberId);
+            if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status === 'archived')
+                return undefined;
+            Object.assign(member, input.changes);
+            return cloneMember(member);
+        },
+        async archiveMember(input) {
+            const member = members.get(input.memberId);
+            if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status === 'archived')
+                return false;
+            member.status = 'archived';
+            return true;
+        },
+        async restoreMember(input) {
+            const member = members.get(input.memberId);
+            if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status !== 'archived')
+                return false;
+            member.status = 'active';
+            return true;
+        },
+        async unbindMember(input) {
+            const member = members.get(input.memberId);
+            if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status === 'archived' || member.userId !== input.expectedUserId)
+                return false;
+            delete member.userId;
+            return true;
         },
         async claimMember(input) {
             const member = members.get(input.memberId);
-            if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.userId)
+            if (!member || member.organizationId !== input.organizationId || member.managerId !== input.managerId || member.status === 'archived' || (member.userId && member.userId !== input.userId))
                 return undefined;
             member.userId = input.userId;
             return cloneMember(member);

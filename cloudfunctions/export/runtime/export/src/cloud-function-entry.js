@@ -26,7 +26,10 @@ function createExportCloudFunction({ cloud, now = () => new Date() }) {
     const handler = (0, command_handler_ts_1.createExportCommandHandler)({ service, now });
     const resolveContext = (0, cloudbase_context_resolver_ts_1.createCloudBaseExportContextResolver)({ database, now });
     return async function main(event) {
-        const openId = cloud.getWXContext().OPENID;
+        const wxContext = cloud.getWXContext();
+        const openId = wxContext.FROM_APPID
+            ? wxContext.FROM_APPID === 'wxab3ada00206265b7' && wxContext.FROM_OPENID
+            : wxContext.OPENID;
         if (!openId)
             throw new Error('A trusted WeChat identity is required.');
         const organizationId = typeof event.organizationId === 'string' && event.organizationId ? event.organizationId : undefined;

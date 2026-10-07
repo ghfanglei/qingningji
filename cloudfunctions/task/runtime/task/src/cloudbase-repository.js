@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createCloudBaseTaskRepository = createCloudBaseTaskRepository;
 const PAGE_SIZE = 100;
+const WRITE_BATCH_SIZE = 20;
 function documentId(...parts) {
     return parts.map((part) => encodeURIComponent(part)).join('__');
 }
@@ -18,6 +19,11 @@ async function firstRecord(collection, filters) {
     const result = await collection.where(filters).limit(1).get();
     return result.data[0];
 }
+async function writeInBatches(items, write) {
+    for (let offset = 0; offset < items.length; offset += WRITE_BATCH_SIZE) {
+        await Promise.all(items.slice(offset, offset + WRITE_BATCH_SIZE).map(write));
+    }
+}
 function stringArray(value) {
     return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
 }
@@ -28,10 +34,18 @@ function taskFrom(record) {
         managerId: String(record.managerId),
         ...(typeof record.name === 'string' ? { name: record.name } : {}),
         ...(typeof record.description === 'string' ? { description: record.description } : {}),
+        ...(typeof record.guidance === 'string' ? { guidance: record.guidance } : {}),
         ...(typeof record.fileTypes === 'string' ? { fileTypes: record.fileTypes } : {}),
         ...(typeof record.maxFileSizeMb === 'number' ? { maxFileSizeMb: record.maxFileSizeMb } : {}),
         dueAt: String(record.dueAt),
+        ...(typeof record.lateDueAt === 'string' ? { lateDueAt: record.lateDueAt } : {}),
         allowLate: record.allowLate === true,
+        ...(typeof record.onTimeCoefficient === 'number' ? { onTimeCoefficient: record.onTimeCoefficient } : {}),
+        ...(typeof record.lateCoefficient === 'number' ? { lateCoefficient: record.lateCoefficient } : {}),
+        targetGroups: stringArray(record.targetGroups),
+        ...(record.groupParticipantIds && typeof record.groupParticipantIds === 'object' && !Array.isArray(record.groupParticipantIds) ? { groupParticipantIds: Object.fromEntries(Object.entries(record.groupParticipantIds).map(([name, ids]) => [name, stringArray(ids)])) } : {}),
+        attachmentFileIds: stringArray(record.attachmentFileIds),
+        attachmentFileNames: stringArray(record.attachmentFileNames),
         participantIds: stringArray(record.participantIds),
     };
 }
@@ -50,6 +64,8 @@ function submissionFrom(record) {
         submittedAt: String(record.submittedAt),
         status: record.status,
         ...(typeof record.score === 'number' ? { score: record.score } : {}),
+        ...(typeof record.rawScore === 'number' ? { rawScore: record.rawScore } : {}),
+        ...(typeof record.scoreCoefficient === 'number' ? { scoreCoefficient: record.scoreCoefficient } : {}),
         ...(typeof record.memberVisibleFeedback === 'string' ? { memberVisibleFeedback: record.memberVisibleFeedback } : {}),
         ...(typeof record.reviewerUserId === 'string' ? { reviewerUserId: record.reviewerUserId } : {}),
         ...(typeof record.reviewedAt === 'string' ? { reviewedAt: record.reviewedAt } : {}),
@@ -58,62 +74,53 @@ function submissionFrom(record) {
 function createCloudBaseTaskRepository({ database, now = () => new Date(), }) {
     const repository = {
         async saveTask(task) {
-            return database.runTransaction(async (transaction) => {
-                const tasks = transaction.collection('tasks');
-                const participants = transaction.collection('taskParticipants');
-                const previousRecord = await firstRecord(tasks, { _id: documentId(task.id) });
-                if (previousRecord && (previousRecord.organizationId !== task.organizationId || previousRecord.managerId !== task.managerId)) {
-                    throw new Error('A persisted task cannot change its administrator workspace.');
-                }
-                const previousParticipantIds = new Set(stringArray(previousRecord?.participantIds));
-                const nextParticipantIds = new Set(task.participantIds);
-                const timestamp = now().toISOString();
-                await tasks.doc(documentId(task.id)).set({
-                    data: {
-                        ...task,
-                        participantIds: [...task.participantIds],
-                        createdAt: typeof previousRecord?.createdAt === 'string' ? previousRecord.createdAt : timestamp,
-                        updatedAt: timestamp,
-                        createdBy: task.managerId,
-                    },
-                });
-                for (const memberProfileId of nextParticipantIds) {
-                    if (previousParticipantIds.has(memberProfileId))
-                        continue;
-                    await participants.doc(documentId(task.id, memberProfileId)).set({
-                        data: {
-                            id: `${task.id}:${memberProfileId}`,
-                            taskId: task.id,
-                            organizationId: task.organizationId,
-                            managerId: task.managerId,
-                            memberProfileId,
-                            status: 'active',
-                            submissionVersion: 0,
-                            createdAt: timestamp,
-                            updatedAt: timestamp,
-                            createdBy: task.managerId,
-                        },
-                    });
-                }
-                for (const memberProfileId of previousParticipantIds) {
-                    if (!nextParticipantIds.has(memberProfileId)) {
-                        await participants.doc(documentId(task.id, memberProfileId)).remove();
-                    }
-                }
-                return taskFrom(task);
-            });
+            const tasks = database.collection('tasks');
+            const participants = database.collection('taskParticipants');
+            const previousRecord = await firstRecord(tasks, { _id: documentId(task.id) });
+            if (previousRecord && (previousRecord.organizationId !== task.organizationId || previousRecord.managerId !== task.managerId)) {
+                throw new Error('A persisted task cannot change its administrator workspace.');
+            }
+            const previousIds = new Set(previousRecord?.publicationStatus === 'publishing' ? [] : stringArray(previousRecord?.participantIds));
+            const nextIds = new Set(task.participantIds);
+            const timestamp = now().toISOString();
+            const taskRecord = {
+                ...task,
+                participantIds: [...task.participantIds],
+                createdAt: typeof previousRecord?.createdAt === 'string' ? previousRecord.createdAt : timestamp,
+                updatedAt: timestamp,
+                createdBy: task.managerId,
+            };
+            const isNew = !previousRecord || previousRecord.publicationStatus === 'publishing';
+            if (isNew)
+                await tasks.doc(documentId(task.id)).set({ data: { ...taskRecord, publicationStatus: 'publishing' } });
+            await writeInBatches(task.participantIds.filter((id) => !previousIds.has(id)), (memberProfileId) => participants.doc(documentId(task.id, memberProfileId)).set({ data: {
+                    id: `${task.id}:${memberProfileId}`,
+                    taskId: task.id,
+                    organizationId: task.organizationId,
+                    managerId: task.managerId,
+                    memberProfileId,
+                    status: 'active',
+                    submissionVersion: 0,
+                    createdAt: timestamp,
+                    updatedAt: timestamp,
+                    createdBy: task.managerId,
+                } }));
+            await tasks.doc(documentId(task.id)).set({ data: { ...taskRecord, publicationStatus: 'active' } });
+            const existingAssignments = await listRecords(participants, { taskId: task.id });
+            await writeInBatches(existingAssignments.filter((record) => !nextIds.has(String(record.memberProfileId))), (record) => participants.doc(documentId(task.id, String(record.memberProfileId))).remove());
+            return taskFrom(task);
         },
         async getTask(taskId) {
             const record = await firstRecord(database.collection('tasks'), { _id: documentId(taskId) });
-            return record ? taskFrom(record) : undefined;
+            return record && record.publicationStatus !== 'publishing' ? taskFrom(record) : undefined;
         },
         async listTasksForMember(memberProfileId) {
             const participantRecords = await listRecords(database.collection('taskParticipants'), { memberProfileId, status: 'active' });
             const taskRecords = await Promise.all(participantRecords.map((record) => firstRecord(database.collection('tasks'), { _id: documentId(String(record.taskId)) })));
-            return taskRecords.filter((record) => Boolean(record)).map(taskFrom);
+            return taskRecords.filter((record) => Boolean(record) && record?.publicationStatus !== 'publishing' && stringArray(record?.participantIds).includes(memberProfileId)).map(taskFrom);
         },
         async listTasksForManager(scope) {
-            return (await listRecords(database.collection('tasks'), scope))
+            return (await listRecords(database.collection('tasks'), scope)).filter((record) => record.publicationStatus !== 'publishing')
                 .map(taskFrom)
                 .sort((left, right) => left.id.localeCompare(right.id));
         },
@@ -129,27 +136,27 @@ function createCloudBaseTaskRepository({ database, now = () => new Date(), }) {
                 organizationId: task.organizationId,
                 managerId: task.managerId,
                 participantIds: [...(input.changes.participantIds ?? task.participantIds)],
+                targetGroups: [...(input.changes.targetGroups ?? task.targetGroups ?? [])],
+                groupParticipantIds: input.changes.groupParticipantIds ?? task.groupParticipantIds,
+                attachmentFileIds: [...(input.changes.attachmentFileIds ?? task.attachmentFileIds ?? [])],
+                attachmentFileNames: [...(input.changes.attachmentFileNames ?? task.attachmentFileNames ?? [])],
             });
         },
         async deleteTask(input) {
-            return database.runTransaction(async (transaction) => {
-                const tasks = transaction.collection('tasks');
-                const current = await firstRecord(tasks, { _id: documentId(input.taskId) });
-                if (!current || current.organizationId !== input.organizationId || current.managerId !== input.managerId)
-                    return false;
-                const participants = transaction.collection('taskParticipants');
-                const participantRecords = await listRecords(participants, { taskId: input.taskId });
-                for (const record of participantRecords) {
-                    await participants.doc(documentId(input.taskId, String(record.memberProfileId))).remove();
-                }
-                await tasks.doc(documentId(input.taskId)).remove();
-                return true;
-            });
+            const tasks = database.collection('tasks');
+            const current = await firstRecord(tasks, { _id: documentId(input.taskId) });
+            if (!current || current.organizationId !== input.organizationId || current.managerId !== input.managerId)
+                return false;
+            const participants = database.collection('taskParticipants');
+            await tasks.doc(documentId(input.taskId)).remove();
+            const participantRecords = await listRecords(participants, { taskId: input.taskId });
+            await writeInBatches(participantRecords, (record) => participants.doc(documentId(input.taskId, String(record.memberProfileId))).remove());
+            return true;
         },
         async createSubmissionVersion(input) {
             return database.runTransaction(async (transaction) => {
                 const taskRecord = await firstRecord(transaction.collection('tasks'), { _id: documentId(input.taskId) });
-                if (!taskRecord)
+                if (!taskRecord || taskRecord.publicationStatus === 'publishing' || !stringArray(taskRecord.participantIds).includes(input.memberProfileId))
                     throw new Error('Task not found.');
                 const participantId = documentId(input.taskId, input.memberProfileId);
                 const participantRecord = await firstRecord(transaction.collection('taskParticipants'), { _id: participantId });
@@ -204,6 +211,8 @@ function createCloudBaseTaskRepository({ database, now = () => new Date(), }) {
                 const changes = {
                     status: input.status,
                     score: input.score ?? null,
+                    rawScore: input.rawScore ?? null,
+                    scoreCoefficient: input.scoreCoefficient ?? null,
                     memberVisibleFeedback: input.memberVisibleFeedback,
                     reviewerUserId: input.reviewerUserId,
                     reviewedAt: input.reviewedAt,

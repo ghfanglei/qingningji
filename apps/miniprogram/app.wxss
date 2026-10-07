@@ -1,3 +1,6 @@
 page { background: #F7FAF3; color: #175238; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
 button { border-radius: 24rpx; }
 button::after { border: 0; }
+.status-note { display: block; margin-top: 24rpx; padding: 22rpx 26rpx; border: 1rpx solid #d7e8ce; border-radius: 20rpx; background: #f3f8ef; color: #315845; font-size: 26rpx; line-height: 1.55; }
+.status-note--success { border-color: #c8e5d0; background: #eef8ef; color: #205c3c; }
+.status-note--error { border-color: #f0d2cd; background: #fff4f1; color: #9a4039; }

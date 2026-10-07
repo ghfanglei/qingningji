@@ -1,1 +1,24 @@
-<view class="page"><view class="brand">我的任务</view><view class="title">一件一件，做到清楚</view><view class="intro">这里会显示你的提交状态、管理员反馈和评分结果。</view><view wx:if="{{loading}}" class="hint">正在加载任务…</view><view wx:if="{{error}}" class="error">{{error}}</view><view wx:if="{{!loading && !error && !tasks.length}}" class="hint">暂时没有需要处理的任务。</view><view wx:for="{{tasks}}" wx:key="submissionId" class="task-card"><view class="task-head"><text>{{item.name || '任务'}}</text><text class="state">{{item.statusText}}</text></view><text wx:if="{{item.description}}" class="description">{{item.description}}</text><text class="meta">截止：{{item.dueAt}} · 第 {{item.version}} 次提交{{item.late ? ' · 已迟交' : ''}}</text><text wx:if="{{item.fileTypes}}" class="meta">文件要求：{{item.fileTypes}}{{item.maxFileSizeMb ? ' · 单个 ' + item.maxFileSizeMb + 'MB 以内' : ''}}</text><text wx:if="{{item.memberVisibleFeedback}}" class="feedback">管理员反馈：{{item.memberVisibleFeedback}}</text><text wx:if="{{item.score !== undefined}}" class="score">评分：{{item.score}} 分</text><button wx:if="{{item.status === 'returned'}}" class="resubmit" data-task-id="{{item.taskId}}" bindtap="resubmit">修改后重新提交</button></view></view>
+<view class="page" style="padding-top: {{contentTop}}px">
+  <view class="brand-row"><text class="brand">青柠集</text></view>
+  <view class="heading"><text class="title">我的任务</text><text class="intro">查看待提交任务、反馈和评分。</text></view>
+  <picker wx:if="{{workspaces.length > 1}}" mode="selector" range="{{workspaces}}" range-key="label" value="{{workspaceIndex}}" bindchange="selectWorkspace"><view class="workspace-picker"><text>当前名册</text><text>{{workspaces[workspaceIndex].label}} ▾</text></view></picker>
+  <view wx:if="{{loading}}" class="status-note">正在加载任务…</view>
+  <view wx:if="{{error}}" class="status-note status-note--error">{{error}}</view>
+  <view wx:if="{{!loading && !error && claimRequired}}" class="empty-state"><text class="empty-title">认领身份，查看任务</text><text>填写名册中的姓名和学号或工号，即可查看分配给你的任务并提交文件。</text><button class="claim-button" bindtap="openClaim">认领身份</button></view>
+  <view wx:if="{{!loading && !error && !claimRequired && !tasks.length}}" class="empty-state"><text class="empty-title">暂无任务</text><text>管理员发布后，与你关联的任务会显示在这里。</text></view>
+  <view wx:if="{{!loading && !error}}">
+  <view wx:for="{{tasks}}" wx:key="taskId" class="task-card">
+    <view class="task-head"><text class="task-name">{{item.name || '任务'}}</text><text class="state state--{{item.statusTone}}">{{item.statusText}}</text></view>
+    <text wx:if="{{item.description}}" class="description">{{item.description}}</text>
+    <view class="deadline"><view><text class="deadline-label">提交截止</text><text class="deadline-value">{{item.displayDueAt}}</text></view><view wx:if="{{item.displayLateDueAt}}"><text class="deadline-label">延期截止</text><text class="deadline-value">{{item.displayLateDueAt}}</text></view></view>
+    <text wx:if="{{item.version}}" class="meta">第 {{item.version}} 次提交<text wx:if="{{item.late}}"> · 已迟交</text></text>
+    <view wx:if="{{item.attachments.length}}" class="attachments"><text class="section-title">任务附件</text><button wx:for="{{item.attachments}}" wx:for-item="attachment" wx:key="fileId" class="attachment" data-file-id="{{attachment.fileId}}" bindtap="openAttachment">{{attachment.name}}</button></view>
+    <text wx:if="{{item.fileTypes}}" class="meta">可提交：{{item.fileTypes}}{{item.maxFileSizeMb ? ' · 单个 ' + item.maxFileSizeMb + 'MB 以内' : ''}}</text>
+    <view wx:if="{{item.memberVisibleFeedback}}" class="feedback"><text class="section-title">管理员反馈</text><text>{{item.memberVisibleFeedback}}</text></view>
+    <view wx:if="{{item.score !== undefined}}" class="score">最终分 {{item.score}} 分<text wx:if="{{item.rawScore !== undefined}}">（原始 {{item.rawScore}} × {{item.scoreCoefficient}}）</text></view>
+    <button wx:if="{{item.canOpenSubmission}}" class="submit-button" data-task-id="{{item.taskId}}" bindtap="openSubmission">{{item.status === 'returned' ? '修改后重新提交' : '提交任务'}}</button>
+  </view>
+  </view>
+  <identity-claim visible="{{claimVisible}}" context="提交任务" bind:close="closeClaim" bind:claimed="onClaimed"/>
+  <app-nav current="tasks"/>
+</view>

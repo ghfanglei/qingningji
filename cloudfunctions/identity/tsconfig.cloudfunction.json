@@ -10,5 +10,5 @@
     "sourceMap": false,
     "declaration": false
   },
-  "include": ["src/**/*.ts", "../_shared/src/authorize.ts"]
+  "include": ["src/**/*.ts", "../_shared/src/authorize.ts", "../task/src/cloudbase-repository.ts", "../task/src/persistent-task-service.ts", "../task/src/persistent-manager-command-handler.ts", "../task/src/participant-validator.ts", "../task/src/repository.ts"]
 }

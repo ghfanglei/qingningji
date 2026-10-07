@@ -4,20 +4,20 @@
   "functionRoot": "cloudfunctions",
   "functions": [
     {
+      "name": "cloudbase_auth",
+      "timeout": 10,
+      "memorySize": 128,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "description": "青柠点到小程序共享环境授权"
+    },
+    {
       "name": "task",
       "timeout": 20,
       "memorySize": 256,
       "runtime": "Nodejs20.19",
       "handler": "index.main",
       "description": "青柠集任务提交与审核"
-    },
-    {
-      "name": "attendance",
-      "timeout": 20,
-      "memorySize": 256,
-      "runtime": "Nodejs20.19",
-      "handler": "index.main",
-      "description": "青柠集签到与考勤"
     },
     {
       "name": "export",
@@ -29,11 +29,16 @@
     },
     {
       "name": "identity",
-      "timeout": 20,
+      "timeout": 60,
       "memorySize": 256,
       "runtime": "Nodejs20.19",
       "handler": "index.main",
       "description": "青柠集成员身份与名册"
     }
-  ]
+  ],
+  "gateway": {
+    "routes": [
+      { "domain": "cloud1-d9gk91ogm6d9095ed-1254362335.ap-shanghai.app.tcloudbase.com", "path": "/api", "target": "function:identity", "enablePathTransmission": true, "enableAuth": false }
+    ]
+  }
 }
