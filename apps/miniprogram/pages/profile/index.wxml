@@ -19,7 +19,7 @@
   </view>
   <view wx:if="{{applicationDialogOpen}}" class="application-overlay">
     <view class="application-dialog" role="dialog" aria-modal="true">
-      <view class="application-dialog-head"><text class="application-title">申请管理员权限</text><button class="application-close" aria-label="关闭申请窗口" bindtap="closeApplication">×</button></view>
+      <view class="application-dialog-head"><text class="application-title">申请管理员权限</text><view class="application-close" role="button" aria-label="关闭申请窗口" bindtap="closeApplication">×</view></view>
       <text class="application-help">说明你需要管理的人员、任务或签到。提交后由本组织超级管理员审核。</text>
       <text class="application-label">管理用途</text>
       <textarea class="application-purpose" placeholder="例如：负责班级任务与签到管理" maxlength="300" value="{{applicationPurpose}}" bindinput="onApplicationPurpose"/>

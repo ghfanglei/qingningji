@@ -33,7 +33,7 @@
       <view class="time-cell time-cell--last"><text class="time-label">最终截止</text><text class="time-value">{{item.closeText}}</text></view>
     </view>
     <view wx:if="{{item.record}}" class="record">签到时间：{{item.checkedText}}</view>
-    <view wx:if="{{item.leave.status === 'pending'}}" class="leave-note">请假申请已提交，等待管理员审核。审核期间仍可现场签到。</view>
+    <view wx:if="{{item.leave.status === 'pending'}}" class="leave-note">{{item.leaveNote}}</view>
     <view wx:if="{{item.leave.status === 'approved'}}" class="leave-note">请假已获批准，无需现场签到。</view>
     <view wx:if="{{item.leave.status === 'rejected'}}" class="leave-note leave-note--rejected">请假未通过{{item.leave.reviewNote ? '：' + item.leave.reviewNote : '。'}}{{item.canLeave ? '可修改说明后重新申请。' : ''}}</view>
     <view wx:if="{{item.statusTone === 'unavailable'}}" class="card-hint">现场设备暂不可用，请联系管理员。</view>
@@ -46,7 +46,7 @@
   <view class="footnote">签到使用当前微信身份。请保持蓝牙与手机定位开启。</view>
   <view wx:if="{{leaveSessionId}}" class="leave-overlay">
     <view class="leave-dialog" role="dialog" aria-modal="true">
-      <view class="leave-dialog-head"><text class="leave-title">申请请假</text><button class="leave-close" bindtap="closeLeave" aria-label="关闭请假窗口">×</button></view>
+      <view class="leave-dialog-head"><text class="leave-title">申请请假</text><view class="leave-close" role="button" bindtap="closeLeave" aria-label="关闭请假窗口">×</view></view>
       <text class="leave-help">填写原因并添加一张证明图片。签到结束后也可提交，由发布任务的管理员审核。</text>
       <text class="leave-label">请假说明</text>
       <textarea class="leave-textarea" maxlength="500" placeholder="请说明请假原因（至少 5 字）" value="{{leaveReason}}" bindinput="onLeaveReason"/>

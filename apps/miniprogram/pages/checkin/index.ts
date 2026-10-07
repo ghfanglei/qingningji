@@ -3,7 +3,7 @@ import { formatLocalDateTime } from '../../services/date-time';
 
 type Device = { uuid: string; major: number; minor: number } | null;
 type Leave = { status: 'pending' | 'approved' | 'rejected' | 'withdrawn'; reviewNote?: string; submittedAt: string } | null;
-type Item = { id: string; memberProfileId: string; name: string; location?: string; instructions?: string; startsAt: string; onTimeUntil: string; closesAt: string; device: Device; record: { status: string; checkedAt: string } | null; leave: Leave; statusText?: string; statusTone?: string; canCheckin?: boolean; canLeave?: boolean; startText?: string; closeText?: string; onTimeText?: string; checkedText?: string };
+type Item = { id: string; memberProfileId: string; name: string; location?: string; instructions?: string; startsAt: string; onTimeUntil: string; closesAt: string; device: Device; record: { status: string; checkedAt: string } | null; leave: Leave; statusText?: string; statusTone?: string; canCheckin?: boolean; canLeave?: boolean; leaveNote?: string; startText?: string; closeText?: string; onTimeText?: string; checkedText?: string };
 const resultFrom = <T>(response: unknown): T => (response as { result?: T })?.result ?? response as T;
 const scanError = (error: unknown) => {
   const message = String((error as { errMsg?: string })?.errMsg ?? error ?? '');
@@ -48,7 +48,12 @@ Page({
         const leaveStatus = item.leave?.status;
         const statusText = item.record ? item.record.status === 'on_time' ? '已准时签到' : '已迟到签到' : leaveStatus === 'approved' ? '已请假' : leaveStatus === 'pending' ? '请假待审核' : current < Date.parse(item.startsAt) ? '未开始' : current > Date.parse(item.closesAt) ? '已结束' : item.device ? '可签到' : '设备暂不可用';
         const statusTone = item.record ? item.record.status === 'on_time' ? 'complete' : 'late' : leaveStatus === 'approved' ? 'complete' : leaveStatus === 'pending' ? 'upcoming' : current < Date.parse(item.startsAt) ? 'upcoming' : current > Date.parse(item.closesAt) ? 'closed' : item.device ? 'ready' : 'unavailable';
-        return { ...item, statusText, statusTone, canCheckin: !item.record && leaveStatus !== 'approved' && ready && Boolean(item.device), canLeave: !item.record && !['pending', 'approved'].includes(leaveStatus ?? ''), startText: formatLocalDateTime(item.startsAt), closeText: formatLocalDateTime(item.closesAt), onTimeText: formatLocalDateTime(item.onTimeUntil), checkedText: item.record ? formatLocalDateTime(item.record.checkedAt, { seconds: true }) : '' };
+        const canCheckin = !item.record && leaveStatus !== 'approved' && ready && Boolean(item.device);
+        const leaveNote = leaveStatus === 'pending' ? current > Date.parse(item.closesAt)
+          ? '请假申请已提交。签到已结束，请等待管理员审核。'
+          : canCheckin ? '请假申请已提交，等待管理员审核。签到开放期间仍可现场签到。'
+            : '请假申请已提交，等待管理员审核。' : '';
+        return { ...item, statusText, statusTone, canCheckin, leaveNote, canLeave: !item.record && !['pending', 'approved'].includes(leaveStatus ?? ''), startText: formatLocalDateTime(item.startsAt), closeText: formatLocalDateTime(item.closesAt), onTimeText: formatLocalDateTime(item.onTimeUntil), checkedText: item.record ? formatLocalDateTime(item.record.checkedAt, { seconds: true }) : '' };
       }).sort((left, right) => Number(Boolean(right.canCheckin)) - Number(Boolean(left.canCheckin)) || Date.parse(right.startsAt) - Date.parse(left.startsAt));
       this.setData({ items, loading: false });
       this.scheduleRefresh();

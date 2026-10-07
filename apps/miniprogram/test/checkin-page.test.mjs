@@ -118,3 +118,18 @@ test('an unsigned member can request leave after a sign-in has ended', async () 
   await page.submitLeave();
   assert.equal(calls.some((call) => call.command === 'checkin.leave-submit' && call.sessionId === closed.id), true);
 });
+
+test('pending leave on a closed sign-in does not invite another onsite check-in', async () => {
+  let definition;
+  const closed = { id: 'closed-session', memberProfileId: 'profile-1', name: '已结束签到', startsAt: '2026-01-01T00:00:00Z', onTimeUntil: '2026-01-01T00:10:00Z', closesAt: '2026-01-01T00:20:00Z', device: null, record: null, leave: { status: 'pending', submittedAt: '2026-01-01T00:30:00Z' } };
+  vm.runInNewContext(runtime, {
+    exports: {}, Page(value) { definition = value; },
+    require(path) { if (path.includes('date-time')) return { formatLocalDateTime }; return { callCommand: async () => ({ result: [closed] }) }; },
+    wx: { stopBeaconDiscovery() {}, offBeaconUpdate() {} },
+    setTimeout() { return 1; }, clearTimeout() {}, Date, Number, String, Promise, Error,
+  });
+  const page = { ...definition, data: { ...definition.data }, setData(update) { Object.assign(this.data, update); } };
+  await page.load();
+  assert.equal(page.data.items[0].canCheckin, false);
+  assert.equal(page.data.items[0].leaveNote, '请假申请已提交。签到已结束，请等待管理员审核。');
+});
