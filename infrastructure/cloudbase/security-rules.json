@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "default": "deny",
+  "clientRead": {
+    "allowed": ["users:self", "memberProfiles:self", "notifications:self"],
+    "conditions": ["authenticated", "sameOrganization", "documentIsOwnOrExplicitlyVisible"]
+  },
+  "clientWrite": { "allowed": [] },
+  "cloudFunctionWrite": { "allowed": ["allBusinessCollections", "auditLogs", "files", "exports", "webLoginChallenges", "webSessions"] },
+  "storage": { "default": "private", "temporaryAccess": "cloudFunctionAuthorized" }
+}

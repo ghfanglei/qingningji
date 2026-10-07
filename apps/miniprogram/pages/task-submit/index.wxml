@@ -1,0 +1,14 @@
+<view class="page" style="padding-top: {{contentTop}}px">
+  <view class="brand-row"><text class="brand">青柠集</text></view>
+  <view class="heading"><text class="kicker">提交任务</text><text class="title">{{taskName}}</text><text class="intro">填写说明、链接或添加文件，选择一种即可提交。</text></view>
+  <view wx:if="{{taskReady}}" class="file-rule"><text class="file-rule-title">文件要求</text><text>可提交 {{fileRule.fileTypes}}；单个文件不超过 {{fileRule.maxFileSizeMb}} MB。</text></view>
+  <view class="form-card">
+    <label class="field"><text>文字说明</text><textarea placeholder="填写要提交的内容或说明" data-field="text" bindinput="onInput"/></label>
+    <label class="field"><text>链接</text><input placeholder="可选：粘贴网页链接" data-field="link" bindinput="onInput"/></label>
+    <view class="upload-area"><text class="field-title">任务文件</text><button class="file-picker" disabled="{{!taskReady || submitting}}" bindtap="chooseFile">{{uploadedFileName ? '更换文件' : '选择文件'}}</button><text wx:if="{{uploadedFileName}}" class="uploaded-file">已添加：{{uploadedFileName}}</text></view>
+  </view>
+  <view wx:if="{{pendingUploads}}" class="status-note">正在上传文件…</view>
+  <view wx:if="{{error}}" class="status-note status-note--error" role="alert">{{error}}</view>
+  <button class="primary" disabled="{{!taskReady || !canSubmit || submitting}}" loading="{{submitting}}" bindtap="submit">{{submitting ? '正在提交…' : '提交任务'}}</button>
+  <app-nav/>
+</view>

@@ -1,0 +1,11 @@
+<view wx:if="{{visible}}" class="claim-overlay" bindtap="close">
+  <view class="claim-panel" catchtap="stop" role="dialog" aria-label="认领身份">
+    <text class="claim-kicker">开始{{context}}</text>
+    <text class="claim-title">认领身份</text>
+    <text class="claim-copy">填写名册中的姓名和学号或工号。认领一次后，签到和提交任务都可直接使用。</text>
+    <view class="claim-field"><text>姓名</text><input placeholder="请输入真实姓名" value="{{name}}" data-field="name" bindinput="onInput"/></view>
+    <view class="claim-field"><text>学号或工号</text><input placeholder="请输入学号或工号" value="{{memberNo}}" data-field="memberNo" bindinput="onInput"/></view>
+    <view wx:if="{{error}}" class="claim-error" role="alert">{{error}}</view>
+    <view class="claim-actions"><button class="claim-cancel" disabled="{{submitting}}" bindtap="close">取消</button><button class="claim-submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">确认认领</button></view>
+  </view>
+</view>

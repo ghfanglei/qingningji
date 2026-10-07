@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createWebApi } from '../src/web-api.ts';
+import { createWebLoginService } from '../src/web-login.ts';
+import { createCloudBaseTaskRepository } from '../../task/src/cloudbase-repository.ts';
+import { createMemoryCloudDatabase } from '../../task/test/support/memory-cloud-database.mjs';
+
+test('authorized manager previews a submitted document and requests an AI suggestion', async () => {
+  const database = createMemoryCloudDatabase();
+  const now = () => new Date('2026-10-06T00:00:00Z');
+  await database.collection('roleGrants').doc('grant').set({ data: { id: 'grant', userId: 'manager', organizationId: 'org', role: 'admin', status: 'active', effectiveFrom: '2026-01-01', permissionCodes: ['task.manage'] } });
+  const repository = createCloudBaseTaskRepository({ database, now });
+  await repository.saveTask({ id: 'task-1', organizationId: 'org', managerId: 'manager', name: '实验报告', description: '按要求提交程序分析', dueAt: '2026-10-07T00:00:00Z', allowLate: false, participantIds: ['member-1'] });
+  const fileId = 'cloud://env/submissions/report.txt';
+  const submission = await repository.createSubmissionVersion({ taskId: 'task-1', memberProfileId: 'member-1', content: '已完成程序设计', fileIds: [fileId], late: false, submittedAt: '2026-10-06T00:00:00Z', status: 'submitted' });
+  const login = createWebLoginService({ database, now });
+  const challenge = await login.start();
+  await login.confirm({ challengeId: challenge.challengeId, userId: 'manager' });
+  const signed = await login.poll(challenge);
+  let aiInput;
+  const api = createWebApi({ database, now, qrDataUrl: async () => '', downloadFile: async () => ({ fileContent: Buffer.from('实验结果说明') }), aiReviewer: { configured: true, async suggest(input) { aiInput = input; return { score: 88, feedback: '需补充结论', reasoning: '分析不足' }; } } });
+  const request = (route, input) => api({ httpMethod: 'POST', path: `/api/${route}`, headers: { cookie: `qingning_session=${signed.sessionToken}` }, body: JSON.stringify({ organizationId: 'org', ...input }) });
+  const preview = await request('task.file-preview', { fileId });
+  assert.equal(preview.statusCode, 200);
+  assert.equal(JSON.parse(preview.body).text, '实验结果说明');
+  const review = await request('task.ai-review', { submissionId: submission.id });
+  assert.equal(review.statusCode, 200);
+  assert.equal(JSON.parse(review.body).score, 88);
+  assert.match(aiInput.attachmentText, /实验结果说明/);
+  assert.equal((await repository.getSubmission(submission.id)).status, 'submitted');
+  assert.equal((await request('task.file-preview', { fileId: 'cloud://env/other.txt' })).statusCode, 404);
+});

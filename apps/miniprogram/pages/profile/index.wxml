@@ -1,0 +1,26 @@
+<view class="page" style="padding-top: {{contentTop}}px">
+  <view class="brand-row"><text class="brand">青柠集</text></view>
+  <view class="heading"><text class="title">我的账号</text><text class="intro">查看身份与权限，管理网页登录。</text></view>
+  <view wx:if="{{loading}}" class="status-note">正在读取身份…</view>
+  <view wx:elif="{{name}}" class="identity-card">
+    <view class="person-head"><view class="avatar">{{avatarText}}</view><view class="person-main"><text class="person-name">{{name}}</text><text class="person-type">{{roleLabel || personTypeLabel}}</text></view></view>
+    <view wx:if="{{memberNo}}" class="identity-row"><text>{{personTypeLabel === '学生' ? '学号' : personTypeLabel === '员工' ? '工号' : '成员编号'}}</text><text>{{memberNo}}</text></view>
+    <view class="identity-row"><text>所属组织</text><text>{{organizationName}}</text></view>
+  </view>
+  <view wx:else class="empty-state"><text class="empty-title">尚未认领身份</text><text>需要签到或提交任务时，在对应页面填写姓名和学号或工号即可认领。</text></view>
+
+  <view class="account-actions"><text class="section-title">账号操作</text><text class="section-copy">扫描网页上的登录二维码，在手机上确认后登录。</text><button class="scan-button" hover-class="scan-button--pressed" bindtap="scanWebLogin"><view class="scan-icon" aria-hidden="true"><view class="scan-corner scan-corner--tl"/><view class="scan-corner scan-corner--tr"/><view class="scan-corner scan-corner--bl"/><view class="scan-corner scan-corner--br"/><view class="scan-line"/></view><text>扫码登录网页版</text></button></view>
+  <view wx:if="{{applicationStatus}}" class="status-note">{{applicationStatus}}</view>
+  <view wx:if="{{error}}" class="status-note status-note--error" role="alert">{{error}}</view>
+  <view wx:if="{{loginStatus}}" class="status-note status-note--success" role="status">{{loginStatus}}</view>
+
+  <view wx:if="{{canApply}}" class="application-card">
+    <text class="section-title">申请管理员权限</text>
+    <text class="section-copy">填写管理用途，由本组织超级管理员审核。</text>
+    <textarea placeholder="例如：负责班级任务与考勤管理" maxlength="300" value="{{applicationPurpose}}" bindinput="onApplicationPurpose"/>
+    <view class="fee-notice">审核通过后，部分管理功能可能需要付费开通；届时会说明费用，由你决定是否使用。</view>
+    <checkbox-group bindchange="onFeeAcknowledgement"><label class="fee-check"><checkbox value="acknowledged" checked="{{feeAcknowledged}}" color="#175238"/>我已了解管理员功能可能需要付费</label></checkbox-group>
+    <button class="apply-button" loading="{{applicationBusy}}" disabled="{{applicationBusy || applicationStatus === '管理员申请待超级管理员审核'}}" bindtap="applyForManager">提交申请</button>
+  </view>
+  <app-nav current="profile"/>
+</view>

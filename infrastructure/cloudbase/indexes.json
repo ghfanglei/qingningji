@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "indexes": [
+    { "collection": "users", "keys": { "openId": 1 }, "unique": true },
+    { "collection": "memberProfiles", "keys": { "organizationId": 1, "managerId": 1, "memberNo": 1 }, "unique": true },
+    { "collection": "memberProfiles", "keys": { "userId": 1, "organizationId": 1, "managerId": 1 }, "unique": false },
+    { "collection": "memberChangeRequests", "keys": { "organizationId": 1, "managerId": 1, "status": 1, "requestedAt": -1 }, "unique": false },
+    { "collection": "memberChangeRequests", "keys": { "memberProfileId": 1, "status": 1 }, "unique": false },
+    { "collection": "memberChangeLogs", "keys": { "organizationId": 1, "managerId": 1, "memberProfileId": 1, "operatedAt": -1 }, "unique": false },
+    { "collection": "groupMemberships", "keys": { "groupId": 1, "memberProfileId": 1, "startAt": 1 }, "unique": false },
+    { "collection": "groupMemberships", "keys": { "memberProfileId": 1, "endAt": 1 }, "unique": false },
+    { "collection": "roleGrants", "keys": { "userId": 1, "organizationId": 1, "status": 1, "endAt": 1 }, "unique": false },
+    { "collection": "managerApplications", "keys": { "organizationId": 1, "status": 1, "createdAt": -1 }, "unique": false },
+    { "collection": "managerApplications", "keys": { "userId": 1, "organizationId": 1, "createdAt": -1 }, "unique": false },
+    { "collection": "activities", "keys": { "organizationId": 1, "status": 1, "startAt": 1 }, "unique": false },
+    { "collection": "activities", "keys": { "organizationId": 1, "groupIds": 1, "startAt": 1 }, "unique": false },
+    { "collection": "checkinDevices", "keys": { "organizationId": 1, "managerId": 1, "status": 1 }, "unique": false },
+    { "collection": "checkinDevices", "keys": { "organizationId": 1, "uuid": 1, "major": 1, "minor": 1 }, "unique": true },
+    { "collection": "checkinSessions", "keys": { "organizationId": 1, "managerId": 1, "startsAt": -1 }, "unique": false },
+    { "collection": "checkinRecords", "keys": { "sessionId": 1, "memberProfileId": 1 }, "unique": true },
+    { "collection": "checkinLeaveRequests", "keys": { "sessionId": 1, "memberProfileId": 1 }, "unique": true },
+    { "collection": "checkinLeaveRequests", "keys": { "organizationId": 1, "managerId": 1, "status": 1 }, "unique": false },
+    { "collection": "tasks", "keys": { "organizationId": 1, "status": 1, "dueAt": 1 }, "unique": false },
+    { "collection": "taskParticipants", "keys": { "taskId": 1, "memberProfileId": 1 }, "unique": true },
+    { "collection": "taskParticipants", "keys": { "memberProfileId": 1, "status": 1 }, "unique": false },
+    { "collection": "taskSubmissions", "keys": { "memberProfileId": 1, "submittedAt": -1 }, "unique": false },
+    { "collection": "taskSubmissions", "keys": { "organizationId": 1, "managerId": 1, "submittedAt": -1 }, "unique": false },
+    { "collection": "taskSubmissions", "keys": { "taskId": 1, "memberProfileId": 1, "version": 1 }, "unique": true },
+    { "collection": "notifications", "keys": { "userId": 1, "readAt": 1, "createdAt": -1 }, "unique": false },
+    { "collection": "auditLogs", "keys": { "organizationId": 1, "targetType": 1, "targetId": 1, "createdAt": -1 }, "unique": false }
+  ]
+}

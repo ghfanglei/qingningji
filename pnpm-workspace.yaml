@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - cloudfunctions/*
+  - '!cloudfunctions/task'
+  - '!cloudfunctions/export'
+  - packages/*
+allowBuilds:
+  protobufjs: set this to true or false

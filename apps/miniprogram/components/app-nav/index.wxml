@@ -1,0 +1,6 @@
+<view class="app-nav" role="navigation" aria-label="页面导航">
+  <view class="nav-item {{current === 'home' ? 'nav-item--active' : ''}}" data-destination="home" bindtap="select" role="button" aria-label="首页"><text class="nav-icon">⌂</text><text>首页</text></view>
+  <view class="nav-item {{current === 'checkin' ? 'nav-item--active' : ''}}" data-destination="checkin" bindtap="select" role="button" aria-label="签到"><text class="nav-icon">◎</text><text>签到</text></view>
+  <view class="nav-item {{current === 'tasks' ? 'nav-item--active' : ''}}" data-destination="tasks" bindtap="select" role="button" aria-label="任务"><text class="nav-icon">▤</text><text>任务</text></view>
+  <view class="nav-item {{current === 'profile' ? 'nav-item--active' : ''}}" data-destination="profile" bindtap="select" role="button" aria-label="我的"><text class="nav-icon">○</text><text>我的</text></view>
+</view>

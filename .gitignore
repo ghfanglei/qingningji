@@ -1,0 +1,20 @@
+# Local workspace and dependencies
+.worktrees/
+.playwright-mcp/
+.pnpm-store/
+node_modules/
+dist/
+coverage/
+
+# Local configuration and CloudBase environment details
+.env
+.env.*
+!.env.example
+apps/miniprogram/project.private.config.json
+小程序id/
+备份信息/
+member-workspace-optimized.png
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db

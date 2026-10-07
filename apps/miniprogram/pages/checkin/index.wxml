@@ -1,0 +1,62 @@
+<view class="page" style="padding-top: {{contentTop}}px">
+  <view class="brand-row">
+    <text class="brand">青柠集</text>
+  </view>
+  <view class="heading">
+    <text class="title">签到</text>
+    <text class="intro">选择任务，靠近管理员携带的设备即可签到。</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="status-note">正在读取签到任务…</view>
+  <view wx:if="{{error}}" class="status-note status-note--error" role="alert">
+    <text>{{error}}</text>
+    <button wx:if="{{!loading}}" class="retry" bindtap="load">重新加载</button>
+  </view>
+  <view wx:if="{{success}}" class="status-note status-note--success" role="status">{{success}}</view>
+  <view wx:if="{{!loading && !error && !items.length}}" class="empty-state">
+    <view class="empty-icon">✓</view>
+    <text class="empty-title">暂无签到任务</text>
+    <text class="empty-copy">新任务发布后会自动显示在这里。若管理员已发布，请确认当前微信绑定的名册身份和参与人员。</text>
+  </view>
+
+  <view wx:if="{{!loading && !error && items.length}}" class="section-label">分配给我的签到任务</view>
+  <view wx:if="{{!loading && !error}}">
+  <view wx:for="{{items}}" wx:key="id" class="checkin-card checkin-card--{{item.statusTone}}">
+    <view class="card-head">
+      <text class="card-name">{{item.name}}</text>
+      <text class="badge badge--{{item.statusTone}}">{{item.statusText}}</text>
+    </view>
+    <view class="task-info"><view class="info-row"><text class="info-label">地点</text><text class="info-value">{{item.location || '请向管理员确认'}}</text></view><view wx:if="{{item.instructions}}" class="info-row"><text class="info-label">事项</text><text class="info-value">{{item.instructions}}</text></view></view>
+    <view class="time-grid">
+      <view class="time-cell"><text class="time-label">开始</text><text class="time-value">{{item.startText}}</text></view>
+      <view class="time-cell"><text class="time-label">准时截止</text><text class="time-value">{{item.onTimeText}}</text></view>
+      <view class="time-cell time-cell--last"><text class="time-label">最终截止</text><text class="time-value">{{item.closeText}}</text></view>
+    </view>
+    <view wx:if="{{item.record}}" class="record">签到时间：{{item.checkedText}}</view>
+    <view wx:if="{{item.leave.status === 'pending'}}" class="leave-note">请假申请已提交，等待管理员审核。审核期间仍可现场签到。</view>
+    <view wx:if="{{item.leave.status === 'approved'}}" class="leave-note">请假已获批准，无需现场签到。</view>
+    <view wx:if="{{item.leave.status === 'rejected'}}" class="leave-note leave-note--rejected">请假未通过{{item.leave.reviewNote ? '：' + item.leave.reviewNote : '。'}}{{item.canLeave ? '可修改说明后重新申请，或现场签到。' : ''}}</view>
+    <view wx:if="{{item.statusTone === 'unavailable'}}" class="card-hint">现场设备暂不可用，请联系管理员。</view>
+    <button wx:if="{{item.canCheckin && scanningId !== item.id && submittingId !== item.id}}" class="primary" data-id="{{item.id}}" bindtap="beginCheckin">靠近设备并签到</button>
+    <button wx:if="{{item.canLeave && scanningId !== item.id && submittingId !== item.id}}" class="secondary leave-action" data-id="{{item.id}}" bindtap="openLeave">{{item.leave.status === 'rejected' ? '重新申请请假' : '申请请假'}}</button>
+    <button wx:if="{{scanningId === item.id}}" class="secondary" bindtap="cancelScan">正在寻找设备 · 取消</button>
+    <view wx:if="{{submittingId === item.id}}" class="working">正在记录签到…</view>
+  </view>
+  </view>
+  <view class="footnote">签到使用当前微信身份。请保持蓝牙与手机定位开启。</view>
+  <view wx:if="{{leaveSessionId}}" class="leave-overlay">
+    <view class="leave-dialog" role="dialog" aria-modal="true">
+      <view class="leave-dialog-head"><text class="leave-title">申请请假</text><button class="leave-close" bindtap="closeLeave" aria-label="关闭请假窗口">×</button></view>
+      <text class="leave-help">填写原因并添加一张证明图片，提交后由发布任务的管理员审核。</text>
+      <text class="leave-label">请假说明</text>
+      <textarea class="leave-textarea" maxlength="500" placeholder="请说明请假原因（至少 5 字）" value="{{leaveReason}}" bindinput="onLeaveReason"/>
+      <text class="leave-label">证明图片</text>
+      <button class="leave-image-button" bindtap="chooseLeaveImage">{{leaveImagePath ? '更换图片' : '拍照或从相册选择'}}</button>
+      <image wx:if="{{leaveImagePath}}" class="leave-preview" src="{{leaveImagePath}}" mode="aspectFit"/>
+      <text class="leave-image-hint">支持 JPG、PNG、WebP，最多 5 MB</text>
+      <view wx:if="{{leaveError}}" class="leave-error" role="alert">{{leaveError}}</view>
+      <view class="leave-buttons"><button class="secondary" bindtap="closeLeave" disabled="{{leaveSubmitting}}">取消</button><button class="primary" bindtap="submitLeave" disabled="{{leaveSubmitting}}">{{leaveSubmitting ? '正在提交…' : '提交请假'}}</button></view>
+    </view>
+  </view>
+  <app-nav current="checkin"/>
+</view>

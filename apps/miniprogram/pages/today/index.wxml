@@ -1,0 +1,45 @@
+<view class="page">
+  <view class="top" style="padding-top: {{headerTop}}px">
+    <view class="identity"><text class="brand">青柠集</text><text class="org">{{organizationName}}</text></view>
+  </view>
+
+  <view class="intro"><text class="hello">{{name}}</text><text class="sub">当前签到，打开就能看到。</text></view>
+
+  <view wx:if="{{identityLoading}}" class="action-card action-card--quiet">
+    <view class="signal" aria-hidden="true"><view class="signal-core"></view></view>
+    <text class="action-title">正在读取身份</text>
+    <text class="action-copy">稍候为你显示签到安排。</text>
+  </view>
+  <view wx:elif="{{claimRequired}}" class="action-card">
+    <view class="signal" aria-hidden="true"><view class="signal-core"></view></view>
+    <text class="action-kicker">现场签到</text>
+    <text class="action-title">签到</text>
+    <text class="action-copy">认领身份后，即可看到分配给你的签到任务和附近设备信号。</text>
+    <button class="primary" bindtap="goCheckin">开始签到</button>
+  </view>
+  <view wx:elif="{{currentCheckin}}" class="action-card">
+    <view class="card-top"><view class="signal signal--{{signalStatus}}" aria-hidden="true"><view class="signal-core"></view></view><text class="action-kicker">当前签到</text></view>
+    <text class="action-title">{{currentCheckin.name}}</text>
+    <view class="phase phase--{{checkinPhaseTone}}"><view class="phase-dot"></view><text>{{checkinPhaseText}}</text></view>
+    <view class="details">
+      <view class="detail"><text class="detail-label">时间</text><text class="detail-value">{{currentCheckin.timeText}}</text></view>
+      <view class="detail"><text class="detail-label">地点</text><text class="detail-value">{{currentCheckin.location || '请向管理员确认'}}</text></view>
+      <view wx:if="{{currentCheckin.instructions}}" class="detail"><text class="detail-label">事项</text><text class="detail-value">{{currentCheckin.instructions}}</text></view>
+    </view>
+    <view wx:if="{{signalMessage}}" class="signal-note signal-note--{{signalStatus}}" role="status">{{signalMessage}}</view>
+    <button class="primary" loading="{{checkinBusy}}" disabled="{{checkinBusy}}" bindtap="goCheckin">{{signalStatus === 'nearby' ? '立即签到' : '签到'}}</button>
+    <button wx:if="{{signalStatus === 'not_found' || signalStatus === 'error'}}" class="text-action" bindtap="retrySignal">重新查找设备</button>
+  </view>
+  <view wx:else class="action-card action-card--quiet">
+    <view class="signal" aria-hidden="true"><view class="signal-core"></view></view>
+    <text class="action-title">暂无待签到任务</text>
+    <text class="action-copy">{{checkinEmptyMessage}}</text>
+    <text class="auto-sync">任务发布后会自动出现在这里</text>
+    <button class="primary" bindtap="goCheckin">签到</button>
+    <view wx:if="{{signalMessage}}" class="signal-note signal-note--{{signalStatus}}" role="status">{{signalMessage}}</view>
+  </view>
+  <view wx:if="{{checkinResult}}" class="status-note" role="status">{{checkinResult}}</view>
+
+  <identity-claim visible="{{claimVisible}}" context="签到" bind:close="closeClaim" bind:claimed="onClaimed"/>
+  <app-nav current="home"/>
+</view>

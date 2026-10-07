@@ -1,0 +1,1 @@
+.page{padding:64rpx 48rpx}.brand{color:#5b9410;font-weight:600}.member{font-size:48rpx;font-weight:600;margin-top:80rpx}.hint{color:#6a7e70;margin:18rpx 0 34rpx}.levels{display:grid;grid-template-columns:1fr 1fr;gap:18rpx}.levels button{background:#fff;color:#175238}.primary{margin-top:36rpx;background:#9edb23;color:#175238}.success{color:#5b9410;margin-top:24rpx}
