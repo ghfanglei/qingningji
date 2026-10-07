@@ -10,17 +10,24 @@
   <view wx:else class="empty-state"><text class="empty-title">尚未认领身份</text><text>需要签到或提交任务时，在对应页面填写姓名和学号或工号即可认领。</text></view>
 
   <view class="account-actions"><text class="section-title">账号操作</text><text class="section-copy">扫描网页上的登录二维码，在手机上确认后登录。</text><button class="scan-button" hover-class="scan-button--pressed" bindtap="scanWebLogin"><view class="scan-icon" aria-hidden="true"><view class="scan-corner scan-corner--tl"/><view class="scan-corner scan-corner--tr"/><view class="scan-corner scan-corner--bl"/><view class="scan-corner scan-corner--br"/><view class="scan-line"/></view><text>扫码登录网页版</text></button></view>
-  <view wx:if="{{applicationStatus}}" class="status-note">{{applicationStatus}}</view>
   <view wx:if="{{error}}" class="status-note status-note--error" role="alert">{{error}}</view>
   <view wx:if="{{loginStatus}}" class="status-note status-note--success" role="status">{{loginStatus}}</view>
 
   <view wx:if="{{canApply}}" class="application-card">
-    <text class="section-title">申请管理员权限</text>
-    <text class="section-copy">填写管理用途，由本组织超级管理员审核。</text>
-    <textarea placeholder="例如：负责班级任务与考勤管理" maxlength="300" value="{{applicationPurpose}}" bindinput="onApplicationPurpose"/>
-    <view class="fee-notice">审核通过后，部分管理功能可能需要付费开通；届时会说明费用，由你决定是否使用。</view>
-    <checkbox-group bindchange="onFeeAcknowledgement"><label class="fee-check"><checkbox value="acknowledged" checked="{{feeAcknowledged}}" color="#175238"/>我已了解管理员功能可能需要付费</label></checkbox-group>
-    <button class="apply-button" loading="{{applicationBusy}}" disabled="{{applicationBusy || applicationStatus === '管理员申请待超级管理员审核'}}" bindtap="applyForManager">提交申请</button>
+    <view class="application-summary"><text class="section-title">管理员权限</text><text class="section-copy">用于管理人员、任务与签到，申请由本组织超级管理员审核。</text><text wx:if="{{applicationStatus}}" class="application-status">{{applicationStatus}}</text></view>
+    <button class="application-entry" disabled="{{applicationStatus === '管理员申请待超级管理员审核'}}" bindtap="openApplication">{{applicationStatus === '管理员申请待超级管理员审核' ? '审核中' : applicationStatus ? '重新申请管理员' : '申请管理员权限'}}</button>
+  </view>
+  <view wx:if="{{applicationDialogOpen}}" class="application-overlay">
+    <view class="application-dialog" role="dialog" aria-modal="true">
+      <view class="application-dialog-head"><text class="application-title">申请管理员权限</text><button class="application-close" aria-label="关闭申请窗口" bindtap="closeApplication">×</button></view>
+      <text class="application-help">说明你需要管理的人员、任务或签到。提交后由本组织超级管理员审核。</text>
+      <text class="application-label">管理用途</text>
+      <textarea class="application-purpose" placeholder="例如：负责班级任务与签到管理" maxlength="300" value="{{applicationPurpose}}" bindinput="onApplicationPurpose"/>
+      <view class="fee-notice">审核通过后，部分管理功能可能需要付费开通；届时会说明费用，由你决定是否使用。</view>
+      <checkbox-group bindchange="onFeeAcknowledgement"><label class="fee-check"><checkbox value="acknowledged" checked="{{feeAcknowledged}}" color="#175238"/>我已了解管理员功能可能需要付费</label></checkbox-group>
+      <view wx:if="{{applicationError}}" class="application-error" role="alert">{{applicationError}}</view>
+      <view class="application-buttons"><button class="application-cancel" disabled="{{applicationBusy}}" bindtap="closeApplication">取消</button><button class="apply-button" loading="{{applicationBusy}}" disabled="{{applicationBusy}}" bindtap="applyForManager">提交申请</button></view>
+    </view>
   </view>
   <app-nav current="profile"/>
 </view>

@@ -52,7 +52,7 @@ Page({
                 const leaveStatus = item.leave?.status;
                 const statusText = item.record ? item.record.status === 'on_time' ? '已准时签到' : '已迟到签到' : leaveStatus === 'approved' ? '已请假' : leaveStatus === 'pending' ? '请假待审核' : current < Date.parse(item.startsAt) ? '未开始' : current > Date.parse(item.closesAt) ? '已结束' : item.device ? '可签到' : '设备暂不可用';
                 const statusTone = item.record ? item.record.status === 'on_time' ? 'complete' : 'late' : leaveStatus === 'approved' ? 'complete' : leaveStatus === 'pending' ? 'upcoming' : current < Date.parse(item.startsAt) ? 'upcoming' : current > Date.parse(item.closesAt) ? 'closed' : item.device ? 'ready' : 'unavailable';
-                return { ...item, statusText, statusTone, canCheckin: !item.record && leaveStatus !== 'approved' && ready && Boolean(item.device), canLeave: !item.record && !['pending', 'approved'].includes(leaveStatus ?? '') && current <= Date.parse(item.closesAt), startText: (0, date_time_1.formatLocalDateTime)(item.startsAt), closeText: (0, date_time_1.formatLocalDateTime)(item.closesAt), onTimeText: (0, date_time_1.formatLocalDateTime)(item.onTimeUntil), checkedText: item.record ? (0, date_time_1.formatLocalDateTime)(item.record.checkedAt, { seconds: true }) : '' };
+                return { ...item, statusText, statusTone, canCheckin: !item.record && leaveStatus !== 'approved' && ready && Boolean(item.device), canLeave: !item.record && !['pending', 'approved'].includes(leaveStatus ?? ''), startText: (0, date_time_1.formatLocalDateTime)(item.startsAt), closeText: (0, date_time_1.formatLocalDateTime)(item.closesAt), onTimeText: (0, date_time_1.formatLocalDateTime)(item.onTimeUntil), checkedText: item.record ? (0, date_time_1.formatLocalDateTime)(item.record.checkedAt, { seconds: true }) : '' };
             }).sort((left, right) => Number(Boolean(right.canCheckin)) - Number(Boolean(left.canCheckin)) || Date.parse(right.startsAt) - Date.parse(left.startsAt));
             this.setData({ items, loading: false });
             this.scheduleRefresh();
@@ -147,7 +147,7 @@ Page({
             return;
         const item = this.data.items.find((candidate) => candidate.id === this.data.leaveSessionId);
         if (!item?.canLeave)
-            return this.setData({ leaveError: '当前签到已结束，无法提交请假。' });
+            return this.setData({ leaveError: '当前签到无法提交请假，请刷新任务状态。' });
         const reason = this.data.leaveReason.trim();
         if (reason.length < 5 || reason.length > 500)
             return this.setData({ leaveError: '请填写 5 至 500 字的请假说明。' });

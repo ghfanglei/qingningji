@@ -9,7 +9,7 @@ Page({
     data: {
         loading: true,
         name: '', avatarText: '我', memberNo: '', organizationName: '', personTypeLabel: '', roleLabel: '', contentTop: 68,
-        error: '', loginStatus: '', organizationId: '', canApply: false, applicationPurpose: '', feeAcknowledged: false, applicationStatus: '', applicationBusy: false,
+        error: '', loginStatus: '', organizationId: '', canApply: false, applicationPurpose: '', feeAcknowledged: false, applicationStatus: '', applicationBusy: false, applicationDialogOpen: false, applicationError: '',
     },
     onLoad() { const menu = wx.getMenuButtonBoundingClientRect(); this.setData({ contentTop: Math.max(68, menu.bottom + 16) }); },
     onShow() { void this.loadIdentity(); },
@@ -27,7 +27,7 @@ Page({
                 memberNo: organization?.memberNo ?? '',
                 organizationName: organization?.name ?? '',
                 personTypeLabel: organization?.personType === 'student' ? '学生' : organization?.personType === 'employee' ? '员工' : '成员',
-                organizationId: organization?.id ?? '', canApply, roleLabel, applicationStatus: '',
+                organizationId: organization?.id ?? '', canApply, roleLabel, applicationStatus: '', applicationDialogOpen: false,
             });
             if (organization?.id && !roleLabel) {
                 const applications = resultFrom(await (0, cloud_1.callCommand)('identity', { command: 'identity.manager-application.mine', organizationId: organization.id }));
@@ -59,21 +59,32 @@ Page({
                 this.setData({ error: message });
         }
     },
-    onApplicationPurpose(event) { this.setData({ applicationPurpose: event.detail.value }); },
-    onFeeAcknowledgement(event) { this.setData({ feeAcknowledged: event.detail.value.includes('acknowledged') }); },
+    openApplication() {
+        if (!this.data.canApply || this.data.applicationStatus === '管理员申请待超级管理员审核')
+            return;
+        this.setData({ applicationDialogOpen: true, applicationPurpose: '', feeAcknowledged: false, applicationError: '' });
+    },
+    closeApplication() {
+        if (!this.data.applicationBusy)
+            this.setData({ applicationDialogOpen: false, applicationError: '' });
+    },
+    onApplicationPurpose(event) { this.setData({ applicationPurpose: event.detail.value, applicationError: '' }); },
+    onFeeAcknowledgement(event) { this.setData({ feeAcknowledged: event.detail.value.includes('acknowledged'), applicationError: '' }); },
     async applyForManager() {
+        if (!this.data.applicationDialogOpen || this.data.applicationBusy)
+            return;
         const purpose = this.data.applicationPurpose.trim();
         if (!this.data.organizationId || purpose.length < 4)
-            return this.setData({ error: '请填写至少 4 个字的管理用途。' });
+            return this.setData({ applicationError: '请填写至少 4 个字的管理用途。' });
         if (!this.data.feeAcknowledged)
-            return this.setData({ error: '请先确认已了解管理员功能可能需要付费。' });
-        this.setData({ applicationBusy: true, error: '' });
+            return this.setData({ applicationError: '请先确认已了解管理员功能可能需要付费。' });
+        this.setData({ applicationBusy: true, applicationError: '' });
         try {
             await (0, cloud_1.callCommand)('identity', { command: 'identity.manager-application.submit', organizationId: this.data.organizationId, purpose, feeAcknowledged: true });
-            this.setData({ applicationPurpose: '', feeAcknowledged: false, applicationStatus: '管理员申请待超级管理员审核' });
+            this.setData({ applicationDialogOpen: false, applicationPurpose: '', feeAcknowledged: false, applicationStatus: '管理员申请待超级管理员审核' });
         }
         catch (error) {
-            this.setData({ error: error instanceof Error ? error.message : '申请提交失败，请稍后重试。' });
+            this.setData({ applicationError: error instanceof Error ? error.message : '申请提交失败，请稍后重试。' });
         }
         finally {
             this.setData({ applicationBusy: false });

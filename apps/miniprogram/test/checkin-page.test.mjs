@@ -94,3 +94,27 @@ test('a member attaches a proof image and submits a leave request for an assigne
   assert.match(calls.find((call) => call.command === 'checkin.leave-submit')?.proofFileId ?? '', /checkin-leave\/session-1\/profile-1\//);
   assert.equal(page.data.items[0].statusText, '请假待审核');
 });
+
+test('an unsigned member can request leave after a sign-in has ended', async () => {
+  let definition;
+  const calls = [];
+  const closed = { id: 'closed-session', memberProfileId: 'profile-1', name: '已结束签到', startsAt: '2026-01-01T00:00:00Z', onTimeUntil: '2026-01-01T00:10:00Z', closesAt: '2026-01-01T00:20:00Z', device: null, record: null, leave: null };
+  vm.runInNewContext(runtime, {
+    exports: {}, Page(value) { definition = value; },
+    require(path) { if (path.includes('date-time')) return { formatLocalDateTime }; return {
+      callCommand: async (_name, input) => { calls.push(input); return { result: input.command === 'checkin.mine' ? [closed] : { status: 'pending' } }; },
+      uploadCloudFile: async ({ cloudPath }) => ({ fileID: `cloud://dev.123/${cloudPath}` }),
+    }; },
+    wx: { stopBeaconDiscovery() {}, offBeaconUpdate() {}, chooseMedia({ success }) { success({ tempFiles: [{ tempFilePath: 'proof.jpg', size: 1024 }] }); } },
+    setTimeout() { return 1; }, clearTimeout() {}, Date, Number, String, Promise, Error,
+  });
+  const page = { ...definition, data: { ...definition.data }, setData(update) { Object.assign(this.data, update); } };
+  await page.load();
+  assert.equal(page.data.items[0].statusText, '已结束');
+  assert.equal(page.data.items[0].canLeave, true);
+  page.openLeave({ currentTarget: { dataset: { id: closed.id } } });
+  page.onLeaveReason({ detail: { value: '因病未能到场，补交请假说明' } });
+  page.chooseLeaveImage();
+  await page.submitLeave();
+  assert.equal(calls.some((call) => call.command === 'checkin.leave-submit' && call.sessionId === closed.id), true);
+});

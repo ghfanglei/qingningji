@@ -139,3 +139,17 @@ test('a rejected leave can be corrected, and checking in withdraws a pending lea
   await service.checkIn({ userId: 'student-a', sessionId: session.id, beacon: device });
   assert.equal((await service.memberSessions({ userId: 'student-a' }))[0].leave.status, 'withdrawn');
 });
+
+test('an unsigned participant may submit leave after sign-in closes, while duplicate or signed requests stay blocked', async () => {
+  const { service, setNow } = await setup();
+  const registered = await service.registerDevice({ organizationId: 'org', actorId: 'admin', ...device });
+  await service.reviewDevice({ organizationId: 'org', actorId: 'super', deviceId: registered.id, decision: 'approved' });
+  const session = await service.createSession({ organizationId: 'org', actorId: 'admin', name: '现场签到', location: '会场', groupNames: ['一班'], deviceId: registered.id, startsAt: '2026-10-07T00:30:00Z', onTimeUntil: '2026-10-07T01:10:00Z', closesAt: '2026-10-07T01:30:00Z' });
+  const proofFileId = `cloud://dev/checkin-leave/${session.id}/member-a/proof.jpg`;
+  await service.checkIn({ userId: 'student-b', sessionId: session.id, beacon: device });
+  setNow('2026-10-08T01:00:00Z');
+  const request = await service.requestLeave({ userId: 'student-a', sessionId: session.id, reason: '因病未能到场，补交请假说明。', proofFileId });
+  assert.equal(request.status, 'pending');
+  await assert.rejects(() => service.requestLeave({ userId: 'student-a', sessionId: session.id, reason: '再次提交请假说明。', proofFileId }), /审核/);
+  await assert.rejects(() => service.requestLeave({ userId: 'student-b', sessionId: session.id, reason: '已签到后申请请假。', proofFileId: `cloud://dev/checkin-leave/${session.id}/member-b/proof.jpg` }), /已经签到/);
+});

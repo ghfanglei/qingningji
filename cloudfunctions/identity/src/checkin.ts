@@ -172,7 +172,6 @@ export function createCheckinService({ database, now = () => new Date() }: { dat
     async requestLeave({ userId, sessionId, reason, proofFileId }: { userId: string; sessionId: string; reason: string; proofFileId: string }) {
       const session = (await database.collection('checkinSessions').doc(key(sessionId)).get()).data;
       if (!session) throw new Error('签到任务不存在。');
-      if (now().getTime() > Date.parse(session.closesAt)) throw new Error('这次签到已结束，无法再申请请假。');
       const profiles = (await rows(database, 'memberProfiles', { userId, organizationId: session.organizationId }))
         .filter((item: any) => item.status !== 'archived' && item.managerId === session.managerId);
       const participant = session.participants.find((item: any) => profiles.some((profile: any) => String(profile.id ?? profile._id) === item.id));
