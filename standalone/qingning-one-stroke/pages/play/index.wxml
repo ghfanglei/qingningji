@@ -1,0 +1,13 @@
+<view class="page play">
+  <view class="heading"><text class="kicker">{{kicker}}</text><text class="title">{{title}}</text><text class="instruction">从绿色起点出发，一笔经过所有白点，到达金色终点。</text></view>
+  <view class="board-wrap card">
+    <view class="board" id="puzzle-board" catchtouchstart="onTouchStart" catchtouchmove="onTouchMove" catchtouchend="onTouchEnd" catchtouchcancel="onTouchEnd">
+      <view wx:for="{{lines}}" wx:key="id" class="line" style="left:{{item.left}}%;top:{{item.top}}%;width:{{item.width}}%;transform:translateY(-50%) rotate({{item.angle}}deg)"></view>
+      <view wx:for="{{dots}}" wx:key="id" class="dot {{item.active ? 'dot--active' : ''}} {{item.used ? 'dot--used' : ''}} {{item.start ? 'dot--start' : ''}} {{item.end ? 'dot--end' : ''}}" style="left:{{item.left}}%;top:{{item.top}}%"></view>
+    </view>
+    <view class="board-footer"><text>{{visited}} / {{required}} 亮点</text><text>{{daily ? '每日同题' : '一笔完成'}}</text></view>
+  </view>
+  <view class="state"><view class="state-dot"></view><text>{{status}}</text></view>
+  <view wx:if="{{complete}}" class="result card"><text class="result-kicker">挑战完成</text><text class="result-title">这一笔，真漂亮。</text><view class="result-stats"><view><text class="stat-value">{{seconds}}<text class="unit">秒</text></text><text class="stat-label">本次用时</text></view><view><text class="stat-value">{{bestSeconds}}<text class="unit">秒</text></text><text class="stat-label">最佳记录</text></view></view><button class="primary" open-type="share">邀请朋友挑战</button><button class="text-button" bindtap="nextLevel">{{hasNext ? '下一关 →' : '返回'}}</button></view>
+  <view wx:else class="actions"><button class="secondary" bindtap="restart">重新开始</button><text class="hint">走错时，沿原路滑回上一点即可撤回。</text></view>
+</view>

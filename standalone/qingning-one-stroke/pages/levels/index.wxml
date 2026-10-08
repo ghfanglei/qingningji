@@ -1,0 +1,12 @@
+<view class="page levels">
+  <text class="kicker">慢慢来，画下去</text>
+  <text class="title">全部关卡</text>
+  <text class="intro">每一关都从绿色起点出发，一笔经过所有亮点。</text>
+  <view class="level-list">
+    <view wx:for="{{levels}}" wx:key="id" class="level card" data-index="{{item.index}}" bindtap="openLevel">
+      <text class="number">{{item.number}}</text>
+      <view class="level-main"><text class="level-name">{{item.name}}</text><text class="level-size">{{item.size}} 点阵</text></view>
+      <text class="level-state {{item.cleared ? 'level-state--done' : ''}}">{{item.cleared ? '已完成 · ' + item.bestSeconds + '秒' : '开始 →'}}</text>
+    </view>
+  </view>
+</view>

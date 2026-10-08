@@ -1,0 +1,11 @@
+{
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "青柠一笔画",
+  "setting": {
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "enhance": true
+  }
+}

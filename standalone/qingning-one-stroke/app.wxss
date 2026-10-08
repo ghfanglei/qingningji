@@ -1,0 +1,9 @@
+page{min-height:100%;background:#101f1c;color:#f3f5e9;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button::after{border:0}
+button{font-family:inherit}
+.page{box-sizing:border-box;min-height:100vh;padding:36rpx 40rpx 76rpx}
+.muted{color:#a9bcb1}
+.accent{color:#c5f04f}
+.card{border:1rpx solid #37534a;border-radius:28rpx;background:#1b322b}
+.primary{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:92rpx;margin:0;border-radius:20rpx;background:#c5f04f;color:#183323;font-size:30rpx;font-weight:800;line-height:1.2}
+.secondary{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:84rpx;margin:0;border:1rpx solid #547263;border-radius:20rpx;background:#1d382e;color:#e6f4e3;font-size:27rpx;font-weight:700;line-height:1.2}

@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/play/index",
+    "pages/levels/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "青柠一笔画",
+    "navigationBarBackgroundColor": "#101F1C",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#101F1C",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

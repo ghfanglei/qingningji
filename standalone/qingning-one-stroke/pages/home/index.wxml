@@ -1,0 +1,18 @@
+<view class="page home">
+  <view class="brand"><view class="brand-mark"><view class="brand-leaf"></view><view class="brand-fruit">●</view></view><text>青柠一笔画</text></view>
+  <view class="intro"><text class="eyebrow">轻轻划一笔</text><text class="headline">把今天的思路，<text class="accent">连起来。</text></text><text class="lead">从起点出发，经过每个亮点，到达终点。</text></view>
+  <view class="daily card">
+    <view class="daily-top"><text class="daily-label">每日一题</text><text class="daily-date">{{dateText}}</text></view>
+    <view class="daily-art"><view class="art-line"></view><view class="art-dot art-dot--a"></view><view class="art-dot art-dot--b"></view><view class="art-dot art-dot--c"></view><view class="art-dot art-dot--d"></view></view>
+    <text class="daily-title">今天这一笔，怎么走？</text>
+    <text class="daily-copy">每天同一题，试试能否一次完成。</text>
+    <button class="primary" bindtap="goDaily">开始今日挑战 <text class="arrow">↗</text></button>
+  </view>
+  <view class="section-head"><text>闯关练习</text><text class="section-count">{{cleared}} / {{total}} 已完成</text></view>
+  <view class="practice card">
+    <view><text class="practice-kicker">下一关</text><text class="practice-name">{{nextName}}</text></view>
+    <button class="secondary" bindtap="goNext">继续闯关</button>
+  </view>
+  <button class="all-levels" bindtap="goLevels">查看全部关卡 <text>→</text></button>
+  <text class="footnote">放慢一点，反而更容易找到路。</text>
+</view>
