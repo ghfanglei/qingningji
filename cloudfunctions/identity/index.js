@@ -5,7 +5,11 @@ const QRCode = require('qrcode');
 const { createMiniProgramCode } = require('./mini-program-code');
 
 const miniProgramCommand = createIdentityCloudFunction({ cloud });
-const createCode = createMiniProgramCode({ appId: process.env.WECHAT_MINIPROGRAM_APP_ID || 'wxab3ada00206265b7', appSecret: process.env.WECHAT_MINIPROGRAM_APP_SECRET });
+const createCode = createMiniProgramCode({
+  appId: process.env.WECHAT_MINIPROGRAM_APP_ID || 'wxab3ada00206265b7',
+  appSecret: process.env.WECHAT_MINIPROGRAM_APP_SECRET,
+  envVersion: process.env.WECHAT_MINIPROGRAM_ENV_VERSION || 'release',
+});
 const webApi = createWebApi({
   database: cloud.database(),
   uploadFile: (input) => cloud.uploadFile(input),

@@ -5,4 +5,10 @@ packages:
   - '!cloudfunctions/export'
   - packages/*
 allowBuilds:
-  protobufjs: set this to true or false
+  core-js-pure: false
+  protobufjs: false
+overrides:
+  axios: 0.34.0
+  lodash.set: npm:set-value@4.1.0
+  lodash.unset: 4.18.0
+  sprintf-js: link:./cloudfunctions/identity/vendor/safe-sprintf-js

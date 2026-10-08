@@ -1,6 +1,14 @@
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const JPEG_SIGNATURE = Buffer.from([255, 216, 255]);
 
-function createMiniProgramCode({ appId, appSecret, request = fetch, now = Date.now }) {
+function imageMediaType(bytes) {
+  if (bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) return 'image/png';
+  if (bytes.subarray(0, JPEG_SIGNATURE.length).equals(JPEG_SIGNATURE)) return 'image/jpeg';
+  return '';
+}
+
+function createMiniProgramCode({ appId, appSecret, envVersion = 'release', request = fetch, now = Date.now }) {
+  if (!['develop', 'trial', 'release'].includes(envVersion)) throw new Error('Invalid Mini Program environment version.');
   let cachedToken = '';
   let tokenExpiresAt = 0;
 
@@ -19,15 +27,16 @@ function createMiniProgramCode({ appId, appSecret, request = fetch, now = Date.n
     }
     const response = await request(`https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${encodeURIComponent(cachedToken)}`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ scene, page: 'pages/web-login/index', check_path: false, env_version: 'release', width: 280 }),
+      body: JSON.stringify({ scene, page: 'pages/web-login/index', check_path: false, env_version: envVersion, width: 280 }),
     });
     const bytes = Buffer.from(await response.arrayBuffer());
-    if (!response.ok || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    const mediaType = imageMediaType(bytes);
+    if (!response.ok || !mediaType) {
       let code = response.status;
       try { code = JSON.parse(bytes.toString('utf8')).errcode ?? code; } catch { /* Unexpected response. */ }
       throw new Error(`WeChat Mini Program code request failed (${code}).`);
     }
-    return `data:image/png;base64,${bytes.toString('base64')}`;
+    return `data:${mediaType};base64,${bytes.toString('base64')}`;
   };
 }
 

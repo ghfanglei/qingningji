@@ -10,7 +10,7 @@ test('builds a WeChat-compatible CommonJS export cloud function package', async 
   const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(packageJson.main, 'index.js');
   assert.equal(packageJson.type, 'commonjs');
-  assert.equal(packageJson.dependencies['wx-server-sdk'], '3.0.1');
+  assert.equal(packageJson.dependencies['wx-server-sdk'], '4.0.2');
   assert.equal(packageJson.devDependencies.typescript, '5.8.3');
 
   const entryPath = fileURLToPath(new URL('../index.js', import.meta.url));

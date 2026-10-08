@@ -33,12 +33,35 @@
       "memorySize": 256,
       "runtime": "Nodejs20.19",
       "handler": "index.main",
-      "description": "青柠集成员身份与名册"
+      "description": "青柠集成员身份与名册",
+      "envVariables": {
+        "WECHAT_MINIPROGRAM_APP_ID": "{{env.WECHAT_MINIPROGRAM_APP_ID}}",
+        "WECHAT_MINIPROGRAM_APP_SECRET": "{{env.WECHAT_MINIPROGRAM_APP_SECRET}}",
+        "WECHAT_MINIPROGRAM_ENV_VERSION": "{{env.WECHAT_MINIPROGRAM_ENV_VERSION}}"
+      }
+    }
+  ],
+  "hosting": [
+    {
+      "name": "web-admin",
+      "root": "apps/web-admin",
+      "framework": "static",
+      "installCommand": "",
+      "buildCommand": "",
+      "outputDir": "dist",
+      "deployPath": "/",
+      "entryFile": ["index.html"],
+      "verify": true,
+      "safe": true,
+      "prune": false
     }
   ],
   "gateway": {
     "routes": [
-      { "domain": "cloud1-d9gk91ogm6d9095ed-1254362335.ap-shanghai.app.tcloudbase.com", "path": "/api", "target": "function:identity", "enablePathTransmission": true, "enableAuth": false }
+      { "domain": "cloud1-d9gk91ogm6d9095ed-1254362335.ap-shanghai.app.tcloudbase.com", "path": "/api", "target": "function:identity", "enablePathTransmission": true, "enableAuth": false },
+      { "domain": "cloud1-d9gk91ogm6d9095ed-1254362335.ap-shanghai.app.tcloudbase.com", "path": "/", "target": "hosting:web-admin", "enableAuth": false },
+      { "domain": "one.qingningji.cn", "path": "/api", "target": "function:identity", "enablePathTransmission": true, "enableAuth": false, "certId": "bJWxgvqf" },
+      { "domain": "one.qingningji.cn", "path": "/", "target": "hosting:web-admin", "enableAuth": false, "certId": "bJWxgvqf" }
     ]
   }
 }

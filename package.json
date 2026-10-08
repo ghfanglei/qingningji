@@ -11,5 +11,8 @@
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
     "format:check": "pnpm -r --if-present format:check"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
   }
 }
