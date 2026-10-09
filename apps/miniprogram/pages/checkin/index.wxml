@@ -4,7 +4,7 @@
   </view>
   <view class="heading">
     <text class="title">签到</text>
-    <text class="intro">选择任务，靠近管理员携带的设备即可签到。</text>
+    <text class="intro">每次签到只能使用该任务指定的现场设备。</text>
   </view>
 
   <view wx:if="{{loading}}" class="status-note">正在读取签到任务…</view>
@@ -37,7 +37,8 @@
     <view wx:if="{{item.leave.status === 'approved'}}" class="leave-note">请假已获批准，无需现场签到。</view>
     <view wx:if="{{item.leave.status === 'rejected'}}" class="leave-note leave-note--rejected">请假未通过{{item.leave.reviewNote ? '：' + item.leave.reviewNote : '。'}}{{item.canLeave ? '可修改说明后重新申请。' : ''}}</view>
     <view wx:if="{{item.statusTone === 'unavailable'}}" class="card-hint">现场设备暂不可用，请联系管理员。</view>
-    <button wx:if="{{item.canCheckin && scanningId !== item.id && submittingId !== item.id}}" class="primary" data-id="{{item.id}}" bindtap="beginCheckin">靠近设备并签到</button>
+    <view wx:if="{{item.canCheckin}}" class="card-hint">指定设备：{{item.device.name || '管理员指定的现场设备'}}</view>
+    <button wx:if="{{item.canCheckin && scanningId !== item.id && submittingId !== item.id}}" class="primary" data-id="{{item.id}}" bindtap="beginCheckin">使用指定设备签到</button>
     <button wx:if="{{item.canLeave && scanningId !== item.id && submittingId !== item.id}}" class="secondary leave-action" data-id="{{item.id}}" bindtap="openLeave">{{item.leave.status === 'rejected' ? '重新申请请假' : item.statusTone === 'closed' ? '补交请假说明' : '申请请假'}}</button>
     <button wx:if="{{scanningId === item.id}}" class="secondary" bindtap="cancelScan">正在寻找设备 · 取消</button>
     <view wx:if="{{submittingId === item.id}}" class="working">正在记录签到…</view>

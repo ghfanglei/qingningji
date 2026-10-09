@@ -79,9 +79,9 @@ export async function startWebApp(root: HTMLDivElement, renderApp: (root: HTMLDi
         onStatus: (message) => { setStatus(message === '等待小程序确认登录…' ? '二维码 5 分钟内有效' : message); },
       });
       if (result === 'confirmed') {
-        generation += 1;
         setStatus('已确认，正在读取账号信息…', 'success');
         await enter();
+        if (generation === current) generation += 1;
       } else if (result === 'expired') setStatus('二维码已过期，请重新生成。', 'error');
     } catch (error) {
       if (generation === current) {

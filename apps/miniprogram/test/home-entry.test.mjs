@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const appConfig = JSON.parse(await readFile(new URL('../app.json', import.meta.url), 'utf8'));
+const homeConfig = JSON.parse(await readFile(new URL('../pages/today/index.json', import.meta.url), 'utf8'));
 const view = await readFile(new URL('../pages/today/index.wxml', import.meta.url), 'utf8');
 const source = await readFile(new URL('../pages/today/index.ts', import.meta.url), 'utf8');
 const runtime = await readFile(new URL('../pages/today/index.js', import.meta.url), 'utf8');
@@ -11,7 +12,7 @@ const profileView = await readFile(new URL('../pages/profile/index.wxml', import
 
 test('keeps the home page focused on sign-in and leaves records and tasks in their tabs', () => {
   assert.equal(appConfig.pages[0], 'pages/today/index');
-  assert.equal(appConfig.usingComponents['identity-claim'], '/components/identity-claim/index');
+  assert.equal(homeConfig.usingComponents['identity-claim'], '/components/identity-claim/index');
   assert.match(view, /bindtap="goCheckin"/);
   assert.doesNotMatch(view, /bindtap="goTasks"/);
   assert.doesNotMatch(view, /组织 ID/);

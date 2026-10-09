@@ -109,7 +109,7 @@ Page({
         .sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt));
       const active = pending.filter((item) => current >= Date.parse(item.startsAt));
       const selected = active[0] ?? pending[0] ?? null;
-      const latest = [...items].sort((left, right) => Date.parse(right.closesAt) - Date.parse(left.closesAt))[0];
+      const latest = items.slice().sort((left, right) => Date.parse(right.closesAt) - Date.parse(left.closesAt))[0];
       const checkinEmptyMessage = latest?.record ? '最近一次签到已完成。签到记录可在下方「签到」页查看。'
         : latest?.leave?.status === 'approved' ? '最近一次请假已获批准。详情可在下方「签到」页查看。'
         : latest && Date.parse(latest.closesAt) < current ? `最近一次签到已结束（${when(latest.closesAt)}）。详情可在下方「签到」页查看。`
@@ -152,7 +152,7 @@ Page({
     try {
       await new Promise<void>((resolve, reject) => wx.openBluetoothAdapter({ success: () => resolve(), fail: reject }));
       if (!this.pageVisible || version !== this.scanVersion) return;
-      const uuids = [...new Set(candidates.map((item) => item.device!.uuid))];
+      const uuids = Array.from(new Set(candidates.map((item) => item.device!.uuid)));
       this.scanHandler = ({ beacons }) => {
         const matched = candidates.find((item) => beacons.some((beacon) => beaconMatches(beacon, item)));
         if (version !== this.scanVersion) return;

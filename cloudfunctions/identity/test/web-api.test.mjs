@@ -83,6 +83,26 @@ test('web API exchanges a confirmed scan for an HttpOnly session and reads live 
   assert.deepEqual(JSON.parse(afterRevoke.body).organizations, []);
 });
 
+test('auth me reuses user-scoped applications when a manager also has a roster profile', async () => {
+  const database = memoryDatabase();
+  const now = () => new Date('2026-10-09T02:00:00Z');
+  await database.collection('users').doc('manager-1').set({ data: { id: 'manager-1', displayName: '普通管理员' } });
+  await database.collection('organizations').doc('org-1').set({ data: { id: 'org-1', name: '青柠集ONE' } });
+  await database.collection('roleGrants').doc('grant-1').set({ data: { id: 'grant-1', userId: 'manager-1', organizationId: 'org-1', role: 'admin', status: 'active', effectiveFrom: '2026-01-01', permissionCodes: ['member.manage', 'task.manage'] } });
+  await database.collection('memberProfiles').doc('profile-1').set({ data: { id: 'profile-1', userId: 'manager-1', organizationId: 'org-1', managerId: 'super-1', name: '普通管理员', memberNo: 'T001', status: 'active' } });
+  await database.collection('managerApplications').doc('application-1').set({ data: { id: 'application-1', userId: 'manager-1', organizationId: 'org-1', status: 'approved', createdAt: '2026-10-08T00:00:00Z' } });
+  const login = createWebLoginService({ database, now });
+  const challenge = await login.start();
+  await login.confirm({ challengeId: challenge.challengeId, userId: 'manager-1' });
+  const token = (await login.poll({ challengeId: challenge.challengeId, verifier: challenge.verifier })).sessionToken;
+  const api = createWebApi({ database, now, qrDataUrl: async () => '' });
+  const response = await api({ httpMethod: 'POST', path: '/api/auth/me', headers: { cookie: `qingning_session=${token}` }, body: '{}' });
+  assert.equal(response.statusCode, 200);
+  const identity = JSON.parse(response.body);
+  assert.equal(identity.organizations[0].role, 'admin');
+  assert.equal(identity.memberOrganizations[0].applicationStatus, 'approved');
+});
+
 test('only a current super administrator can review manager applications through web API', async () => {
   const database = memoryDatabase();
   const now = () => new Date('2026-10-06T02:00:00Z');

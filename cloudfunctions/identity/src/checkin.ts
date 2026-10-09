@@ -164,7 +164,7 @@ export function createCheckinService({ database, now = () => new Date() }: { dat
         const leave = await optionalRecord(database, 'checkinLeaveRequests', `${session.id}:${participant.id}`);
         return { id: session.id, name: session.name, location: session.location ?? '', instructions: session.instructions ?? '', organizationId: session.organizationId, managerId: session.managerId,
           memberProfileId: participant.id, startsAt: session.startsAt, onTimeUntil: session.onTimeUntil, closesAt: session.closesAt,
-          device: device?.status === 'approved' ? { uuid: device.uuid, major: device.major, minor: device.minor } : null,
+          device: device?.status === 'approved' ? { name: device.name ?? '', uuid: device.uuid, major: device.major, minor: device.minor } : null,
           record: record ? { status: record.status, checkedAt: record.checkedAt } : null,
           leave: leave ? { status: leave.status, reason: leave.reason, proofFileId: leave.proofFileId, submittedAt: leave.submittedAt, reviewedAt: leave.reviewedAt ?? '', reviewNote: leave.reviewNote ?? '' } : null };
       }));
@@ -219,7 +219,7 @@ export function createCheckinService({ database, now = () => new Date() }: { dat
       if (current < Date.parse(session.startsAt)) throw new Error('签到尚未开始。');
       if (current > Date.parse(session.closesAt)) throw new Error('签到已经结束。');
       const device = (await database.collection('checkinDevices').doc(key(session.deviceId)).get()).data;
-      if (!device || device.status !== 'approved' || device.organizationId !== session.organizationId || device.managerId !== session.managerId || normalUuid(beacon?.uuid) !== device.uuid || Number(beacon?.major) !== device.major || Number(beacon?.minor) !== device.minor) throw new Error('未识别到当前任务的有效设备。');
+      if (!device || device.status !== 'approved' || device.organizationId !== session.organizationId || device.managerId !== session.managerId || normalUuid(beacon?.uuid) !== device.uuid || Number(beacon?.major) !== device.major || Number(beacon?.minor) !== device.minor) throw new Error('未识别到本次签到指定的设备。');
       const profiles = (await rows(database, 'memberProfiles', { userId, organizationId: session.organizationId })).filter((item: any) => item.status !== 'archived' && item.managerId === session.managerId);
       const participant = session.participants.find((item: any) => profiles.some((profile: any) => String(profile.id ?? profile._id) === item.id));
       if (!participant) throw new Error('当前微信身份不在这次签到的参与人员中。');

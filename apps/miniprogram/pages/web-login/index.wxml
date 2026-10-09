@@ -5,4 +5,5 @@
   <view wx:if="{{error}}" class="status-note status-note--error">{{error}}</view>
   <view wx:if="{{completed}}" class="status-note status-note--success">已确认，请返回网页继续操作。</view>
   <button wx:else class="primary" loading="{{submitting}}" disabled="{{submitting || !challengeId}}" bindtap="confirmLogin">确认登录</button>
+  <app-nav/>
 </view>

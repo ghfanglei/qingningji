@@ -14,6 +14,6 @@ function sources(directory) {
 }
 
 const entries = [join(project, 'app.ts'), ...['services', 'pages', 'components'].flatMap((name) => sources(join(project, name)))];
-const result = spawnSync(process.execPath, [compiler, '--noCheck', '--target', 'ES2020', '--module', 'commonjs', '--moduleResolution', 'node', '--rootDir', project, '--outDir', project, ...entries], { stdio: 'inherit' });
+const result = spawnSync(process.execPath, [compiler, '--noCheck', '--target', 'ES5', '--module', 'commonjs', '--moduleResolution', 'node', '--rootDir', project, '--outDir', project, ...entries], { stdio: 'inherit' });
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;

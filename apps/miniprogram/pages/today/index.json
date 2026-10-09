@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "app-nav": "/components/app-nav/index",
+    "identity-claim": "/components/identity-claim/index"
+  }
+}

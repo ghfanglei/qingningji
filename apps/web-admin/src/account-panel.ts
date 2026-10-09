@@ -1,12 +1,13 @@
 import { legalNotice } from './legal.js';
 import { beginOperation } from './operation-feedback.js';
 import { apiCommand } from './services/api.js';
-import type { WebSession } from './services/auth.js';
+import { memberNoText, type WebSession } from './services/auth.js';
 
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 
 export function accountPanel(session: WebSession): string {
-  return `<div class="person-side-bottom"><div class="person-account"><strong>${esc(session.displayName)}</strong><small>${esc(session.organizationName)} · ${session.role === 'super_admin' ? '超级管理员' : '管理员'}</small><div class="person-account-actions"><button type="button" data-account-edit title="修改当前管理账号的显示名称">修改</button><button type="button" data-account-logout title="退出当前管理账号">退出</button></div></div><footer class="person-side-legal">${legalNotice}</footer></div>`;
+  const rosterNumber = memberNoText(session);
+  return `<div class="person-side-bottom"><div class="person-account"><strong>${esc(session.displayName)}</strong><small>${esc(session.organizationName)} · ${session.role === 'super_admin' ? '超级管理员' : '管理员'}</small>${rosterNumber ? `<small>${esc(rosterNumber)}</small>` : ''}<div class="person-account-actions"><button type="button" data-account-edit title="修改当前管理账号的显示名称">修改</button><button type="button" data-account-logout title="退出当前管理账号">退出</button></div></div><footer class="person-side-legal">${legalNotice}</footer></div>`;
 }
 
 export function bindAccountPanel(root: HTMLElement, session: WebSession): void {

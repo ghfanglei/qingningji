@@ -15,14 +15,28 @@ test('sign-in times use a deterministic Chinese mobile format, including the rec
 
 test('main mini program pages use app navigation without visible back buttons', () => {
   const app = JSON.parse(read('../app.json'));
-  assert.equal(app.usingComponents['app-nav'], '/components/app-nav/index');
-  for (const page of ['today', 'checkin', 'task-list', 'profile', 'task-submit']) {
+  assert.equal(app.lazyCodeLoading, 'requiredComponents');
+  assert.equal(app.usingComponents, undefined);
+  for (const page of ['today', 'checkin', 'task-list', 'profile', 'task-submit', 'web-login', 'quick-interaction']) {
     const view = read(`../pages/${page}/index.wxml`);
+    const pageConfig = JSON.parse(read(`../pages/${page}/index.json`));
     assert.match(view, /<app-nav\b/);
+    assert.equal(pageConfig.usingComponents['app-nav'], '/components/app-nav/index');
     assert.doesNotMatch(view, />返回<\/button>/);
   }
   const navigation = read('../components/app-nav/index.wxml');
   for (const label of ['首页', '签到', '任务', '我的']) assert.match(navigation, new RegExp(label));
+});
+
+test('upload package excludes development tests and unused high-resolution assets', () => {
+  const project = JSON.parse(read('../project.config.json'));
+  assert.equal(project.setting.es6, false);
+  assert.equal(project.setting.enhance, false);
+  const ignoredFolders = project.packOptions.ignore
+    .filter((item) => item.type === 'folder')
+    .map((item) => item.value);
+  assert.ok(ignoredFolders.includes('assets'));
+  assert.ok(ignoredFolders.includes('test'));
 });
 
 test('home keeps account access in My and has no duplicate top-right account chip', () => {

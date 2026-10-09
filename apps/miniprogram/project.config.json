@@ -1,10 +1,10 @@
 {
   "setting": {
-    "es6": true,
+    "es6": false,
     "postcss": true,
     "minified": true,
     "uglifyFileName": false,
-    "enhance": true,
+    "enhance": false,
     "packNpmRelationList": [],
     "babelSetting": {
       "ignore": [],
@@ -27,11 +27,34 @@
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [
-      { "value": ".tmp-mini-ui", "type": "folder" },
-      { "value": ".tmp-mini-ux", "type": "folder" },
-      { "value": "pages/member-identity", "type": "folder" },
-      { "value": "pages/claim", "type": "folder" },
-      { "value": "pages/beacon-poc", "type": "folder" }
+      {
+        "value": "assets",
+        "type": "folder"
+      },
+      {
+        "value": "test",
+        "type": "folder"
+      },
+      {
+        "value": ".tmp-mini-ui",
+        "type": "folder"
+      },
+      {
+        "value": ".tmp-mini-ux",
+        "type": "folder"
+      },
+      {
+        "value": "pages/member-identity",
+        "type": "folder"
+      },
+      {
+        "value": "pages/claim",
+        "type": "folder"
+      },
+      {
+        "value": "pages/beacon-poc",
+        "type": "folder"
+      }
     ],
     "include": []
   },

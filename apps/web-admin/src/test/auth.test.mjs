@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import * as auth from '../services/auth.ts';
 
-const { AuthRequestError, waitForWebLoginConfirmation, webSessionFromResponse } = auth;
+const { AuthRequestError, memberNoText, waitForWebLoginConfirmation, webSessionFromResponse } = auth;
 
 test('web session selects a real authorized organization and preserves its permissions', () => {
   const session = webSessionFromResponse({ userId: 'user-1', organizations: [{ id: 'org-1', name: '青柠组织', role: 'admin', permissions: ['member.manage'], displayName: '林老师' }] });
@@ -12,6 +12,20 @@ test('web session selects a real authorized organization and preserves its permi
 
 test('web session rejects an account with no management grant', () => {
   assert.equal(webSessionFromResponse({ userId: 'user-1', organizations: [] }), undefined);
+});
+
+test('web session carries the manager roster number for the selected organization', () => {
+  const session = webSessionFromResponse({
+    userId: 'user-1',
+    organizations: [{ id: 'org-1', name: '青柠组织', role: 'admin', permissions: [], displayName: '林老师' }],
+    memberOrganizations: [{ id: 'org-2', memberNo: 'OTHER' }, { id: 'org-1', memberNo: 'T001' }],
+  });
+  assert.equal(session?.memberNo, 'T001');
+  assert.equal(memberNoText(session), '学号 / 工号：T001');
+});
+
+test('management account omits the roster number label when no identity is claimed', () => {
+  assert.equal(memberNoText({ hasWebAccess: true, role: 'super_admin', permissions: [], displayName: '管理员', organizationName: '青柠组织', organizationId: 'org-1', managerId: 'user-1' }), '');
 });
 
 test('super administrator lands in management even from an old claim link', () => {

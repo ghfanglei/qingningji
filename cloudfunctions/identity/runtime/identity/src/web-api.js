@@ -123,8 +123,10 @@ function createWebApi({ database, now = () => new Date(), qrDataUrl, uploadFile,
                 const memberOrganizations = await Promise.all([...new Set(activeProfiles.map((profile) => String(profile.organizationId)))].map(async (organizationId) => {
                     const profile = activeProfiles.find((item) => item.organizationId === organizationId);
                     const organization = (await database.collection('organizations').doc(encodeURIComponent(organizationId)).get()).data;
-                    const applications = await managerApplications.mine({ userId: session.userId, organizationId });
-                    return { id: organizationId, name: String(organization?.name ?? ''), memberName: String(profile?.name ?? ''), memberNo: String(profile?.memberNo ?? ''), applicationStatus: applications[0]?.status ?? '', memberWorkspaces: activeProfiles.filter((item) => item.organizationId === organizationId).map((item) => ({ id: String(item.id ?? item._id ?? ''), managerId: String(item.managerId ?? ''), memberNo: String(item.memberNo ?? ''), groups: Array.isArray(item.groups) ? item.groups : [] })) };
+                    const organizationApplications = applications
+                        .filter((item) => String(item.organizationId) === organizationId)
+                        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+                    return { id: organizationId, name: String(organization?.name ?? ''), memberName: String(profile?.name ?? ''), memberNo: String(profile?.memberNo ?? ''), applicationStatus: organizationApplications[0]?.status ?? '', memberWorkspaces: activeProfiles.filter((item) => item.organizationId === organizationId).map((item) => ({ id: String(item.id ?? item._id ?? ''), managerId: String(item.managerId ?? ''), memberNo: String(item.memberNo ?? ''), groups: Array.isArray(item.groups) ? item.groups : [] })) };
                 }));
                 const organizations = await Promise.all(managerGrants.map(async (grant) => {
                     const organization = (await database.collection('organizations').doc(encodeURIComponent(grant.organizationId)).get()).data;

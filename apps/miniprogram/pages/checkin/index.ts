@@ -1,7 +1,7 @@
 import { callCommand, uploadCloudFile } from '../../services/cloud';
 import { formatLocalDateTime } from '../../services/date-time';
 
-type Device = { uuid: string; major: number; minor: number } | null;
+type Device = { name?: string; uuid: string; major: number; minor: number } | null;
 type Leave = { status: 'pending' | 'approved' | 'rejected' | 'withdrawn'; reviewNote?: string; submittedAt: string } | null;
 type Item = { id: string; memberProfileId: string; name: string; location?: string; instructions?: string; startsAt: string; onTimeUntil: string; closesAt: string; device: Device; record: { status: string; checkedAt: string } | null; leave: Leave; statusText?: string; statusTone?: string; canCheckin?: boolean; canLeave?: boolean; leaveNote?: string; startText?: string; closeText?: string; onTimeText?: string; checkedText?: string };
 const resultFrom = <T>(response: unknown): T => (response as { result?: T })?.result ?? response as T;
@@ -78,13 +78,18 @@ Page({
     this.stopScan();
     const version = this.scanVersion;
     const expected = item.device;
+    let mismatchedBeacon: WechatMiniprogram.BeaconInfo | null = null;
     this.setData({ scanningId: sessionId, error: '', success: '' });
     try {
       await new Promise<void>((resolve, reject) => wx.openBluetoothAdapter({ success: () => resolve(), fail: reject }));
       if (version !== this.scanVersion) return;
       this.scanHandler = ({ beacons }) => {
         const beacon = beacons.find((candidate) => candidate.uuid.toLowerCase() === expected.uuid.toLowerCase() && Number(candidate.major) === expected.major && Number(candidate.minor) === expected.minor);
-        if (!beacon || version !== this.scanVersion) return;
+        if (!beacon) {
+          mismatchedBeacon = beacons.find((candidate) => candidate.uuid.toLowerCase() === expected.uuid.toLowerCase()) ?? mismatchedBeacon;
+          return;
+        }
+        if (version !== this.scanVersion) return;
         this.stopScan();
         this.setData({ submittingId: sessionId });
         void callCommand('identity', { command: 'checkin.submit', sessionId, uuid: beacon.uuid, major: beacon.major, minor: beacon.minor, rssi: beacon.rssi }).then((response) => {
@@ -100,7 +105,11 @@ Page({
       this.scanTimer = setTimeout(() => {
         if (version !== this.scanVersion) return;
         this.stopScan();
-        this.setData({ error: '未发现这次签到的现场设备，请靠近设备并确认蓝牙、定位已开启。' });
+        const deviceName = expected.name ? `“${expected.name}”` : '本任务指定设备';
+        const error = mismatchedBeacon
+          ? `已发现同组蓝牙设备，但设备编号不匹配。本次必须使用${deviceName}，请联系管理员核对设备。`
+          : `未发现${deviceName}，请靠近指定设备，并确认蓝牙、定位已开启。`;
+        this.setData({ error });
       }, 15000);
     } catch (cause) {
       if (version !== this.scanVersion) return;

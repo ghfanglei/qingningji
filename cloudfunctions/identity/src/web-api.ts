@@ -114,8 +114,10 @@ export function createWebApi({ database, now = () => new Date(), qrDataUrl, uplo
         const memberOrganizations = await Promise.all([...new Set<string>(activeProfiles.map((profile: any) => String(profile.organizationId)))].map(async (organizationId) => {
           const profile = activeProfiles.find((item: any) => item.organizationId === organizationId);
           const organization = (await database.collection('organizations').doc(encodeURIComponent(organizationId)).get()).data;
-          const applications = await managerApplications.mine({ userId: session.userId, organizationId });
-          return { id: organizationId, name: String(organization?.name ?? ''), memberName: String(profile?.name ?? ''), memberNo: String(profile?.memberNo ?? ''), applicationStatus: applications[0]?.status ?? '', memberWorkspaces: activeProfiles.filter((item: any) => item.organizationId === organizationId).map((item: any) => ({ id: String(item.id ?? item._id ?? ''), managerId: String(item.managerId ?? ''), memberNo: String(item.memberNo ?? ''), groups: Array.isArray(item.groups) ? item.groups : [] })) };
+          const organizationApplications = applications
+            .filter((item: any) => String(item.organizationId) === organizationId)
+            .sort((a: any, b: any) => String(b.createdAt).localeCompare(String(a.createdAt)));
+          return { id: organizationId, name: String(organization?.name ?? ''), memberName: String(profile?.name ?? ''), memberNo: String(profile?.memberNo ?? ''), applicationStatus: organizationApplications[0]?.status ?? '', memberWorkspaces: activeProfiles.filter((item: any) => item.organizationId === organizationId).map((item: any) => ({ id: String(item.id ?? item._id ?? ''), managerId: String(item.managerId ?? ''), memberNo: String(item.memberNo ?? ''), groups: Array.isArray(item.groups) ? item.groups : [] })) };
         }));
         const organizations = await Promise.all(managerGrants.map(async (grant: any) => {
           const organization = (await database.collection('organizations').doc(encodeURIComponent(grant.organizationId)).get()).data;

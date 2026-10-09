@@ -13,6 +13,7 @@ test('builds a deployable Web application shell with shared assets and clear nav
   const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
   const app = await readFile(new URL('../dist/src/main.js', import.meta.url), 'utf8');
   const checkin = await readFile(new URL('../dist/src/CheckinApp.js', import.meta.url), 'utf8');
+  const members = await readFile(new URL('../dist/src/MemberApp.js', import.meta.url), 'utf8');
   const styles = await readFile(new URL('../dist/src/styles.css', import.meta.url), 'utf8');
   await stat(new URL('../dist/assets/logo-qingningji-v1.png', import.meta.url));
 
@@ -23,5 +24,9 @@ test('builds a deployable Web application shell with shared assets and clear nav
   assert.match(checkin, /发布签到任务/);
   assert.match(checkin, /签到地点/);
   assert.match(checkin, /session-roster/);
+  assert.doesNotMatch(checkin, /id="checkin-new"[^>]*disabled/);
+  assert.match(checkin, /publishHint/);
+  assert.match(members, /在册人员/);
+  assert.doesNotMatch(members, /学生与员工/);
   assert.match(styles, /@media\(max-width:720px\)/);
 });
