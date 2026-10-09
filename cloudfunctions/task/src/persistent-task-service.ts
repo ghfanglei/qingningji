@@ -33,6 +33,7 @@ function taskSummary(task: StoredTask) {
     ...(task.description ? { description: task.description } : {}),
     ...(task.guidance ? { guidance: task.guidance } : {}),
     dueAt: task.dueAt,
+    ...(task.createdAt ? { createdAt: task.createdAt } : {}),
     ...(task.lateDueAt ? { lateDueAt: task.lateDueAt } : {}),
     allowLate: task.allowLate,
     ...(task.onTimeCoefficient !== undefined ? { onTimeCoefficient: task.onTimeCoefficient } : {}),

@@ -1,5 +1,6 @@
 import { accountPanel, bindAccountPanel } from './account-panel.js';
 import { feedbackHtml } from './feedback.js';
+import { newestFirst } from './recent-order.js';
 import { beginOperation } from './operation-feedback.js';
 import { buildReportSheets, type ExportRoster, type ExportSession, type ExportTask } from './report-export.js';
 import { apiCommand } from './services/api.js';
@@ -30,8 +31,8 @@ export function renderExportApp(root: HTMLDivElement) {
     const names = task.targetGroups?.length ? task.targetGroups : Object.keys(task.groupParticipantIds ?? {});
     return names.some((name) => chosenGroups.has(name)) || (!names.length && task.participantIds.some((id) => members.some((member) => member.id === id && member.groups.some((name) => chosenGroups.has(name)))));
   };
-  const visibleTasks = () => tasks.filter(matchesTask).sort((a, b) => b.dueAt.localeCompare(a.dueAt));
-  const visibleSessions = () => sessions.filter((item) => item.groupNames.some((name) => chosenGroups.has(name))).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  const visibleTasks = () => newestFirst(tasks.filter(matchesTask), (task) => task.createdAt, (task) => task.dueAt);
+  const visibleSessions = () => newestFirst(sessions.filter((item) => item.groupNames.some((name) => chosenGroups.has(name))), (item) => item.createdAt, (item) => item.startsAt);
   const choiceList = (kind: 'groups' | 'tasks' | 'sessions') => {
     const items = kind === 'groups' ? groups().map((name) => ({ id: name, title: name, meta: `${members.filter((member) => member.groups.includes(name)).length} 名在册或已归档人员` })) : kind === 'tasks' ? visibleTasks().map((task) => ({ id: task.id, title: task.name, meta: `截止 ${dateText(task.dueAt)}` })) : visibleSessions().map((item) => ({ id: item.id, title: item.name, meta: `${dateText(item.startsAt)} · ${item.groupNames.join('、')}` }));
     const selected = kind === 'groups' ? chosenGroups : kind === 'tasks' ? chosenTasks : chosenSessions;

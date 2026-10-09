@@ -86,7 +86,7 @@ Page({
                     case 3:
                         response = _e.sent();
                         result = (_d = response.result) !== null && _d !== void 0 ? _d : [];
-                        this.setData({ workspaces: workspaces, workspaceIndex: workspaceIndex, claimRequired: false, tasks: result.map(function (item) {
+                        this.setData({ workspaces: workspaces, workspaceIndex: workspaceIndex, claimRequired: false, tasks: result.slice().sort(function (left, right) { return String(right.createdAt || right.dueAt || '').localeCompare(String(left.createdAt || left.dueAt || '')); }).map(function (item) {
                                 var _a;
                                 var cutoff = String(item.allowLate && item.lateDueAt ? item.lateDueAt : item.dueAt || '');
                                 var closed = cutoff && Date.now() > new Date(cutoff).getTime();

@@ -10,6 +10,7 @@ export type StoredMember = {
   status?: 'active' | 'archived';
   groups: string[];
   userId?: string;
+  createdAt?: string;
 };
 
 export type StoredChangeRequest = {

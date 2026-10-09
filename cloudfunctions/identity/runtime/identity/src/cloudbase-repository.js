@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createCloudBaseIdentityRepository = createCloudBaseIdentityRepository;
 const id = (value) => encodeURIComponent(value);
-const member = (r) => ({ id: String(r.id ?? r._id), organizationId: String(r.organizationId), managerId: String(r.managerId), name: String(r.name), memberNo: String(r.memberNo), personType: r.personType === 'student' || r.personType === 'employee' ? r.personType : 'unspecified', status: r.status === 'archived' ? 'archived' : 'active', groups: Array.isArray(r.groups) ? r.groups.filter((v) => typeof v === 'string') : [], ...(typeof r.userId === 'string' ? { userId: r.userId } : {}) });
+const member = (r) => ({ id: String(r.id ?? r._id), organizationId: String(r.organizationId), managerId: String(r.managerId), name: String(r.name), memberNo: String(r.memberNo), personType: r.personType === 'student' || r.personType === 'employee' ? r.personType : 'unspecified', status: r.status === 'archived' ? 'archived' : 'active', groups: Array.isArray(r.groups) ? r.groups.filter((v) => typeof v === 'string') : [], ...(typeof r.userId === 'string' ? { userId: r.userId } : {}), ...(typeof r.createdAt === 'string' ? { createdAt: r.createdAt } : {}) });
 const request = (r) => ({ ...r, id: String(r.id ?? r._id), before: { ...r.before }, changes: { ...r.changes } });
 const log = (r) => ({ ...r, id: String(r.id ?? r._id), before: { ...r.before }, after: { ...r.after } });
 async function list(db, name, where) { return (await db.collection(name).where(where).limit(1000).get()).data ?? []; }

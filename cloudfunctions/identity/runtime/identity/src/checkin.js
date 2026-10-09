@@ -175,7 +175,7 @@ function createCheckinService({ database, now = () => new Date() }) {
                 const record = await optionalRecord(database, 'checkinRecords', `${session.id}:${participant.id}`);
                 const leave = await optionalRecord(database, 'checkinLeaveRequests', `${session.id}:${participant.id}`);
                 return { id: session.id, name: session.name, location: session.location ?? '', instructions: session.instructions ?? '', organizationId: session.organizationId, managerId: session.managerId,
-                    memberProfileId: participant.id, startsAt: session.startsAt, onTimeUntil: session.onTimeUntil, closesAt: session.closesAt,
+                    memberProfileId: participant.id, createdAt: session.createdAt, startsAt: session.startsAt, onTimeUntil: session.onTimeUntil, closesAt: session.closesAt,
                     device: device?.status === 'approved' ? { name: device.name ?? '', uuid: device.uuid, major: device.major, minor: device.minor } : null,
                     record: record ? { status: record.status, checkedAt: record.checkedAt } : null,
                     leave: leave ? { status: leave.status, reason: leave.reason, proofFileId: leave.proofFileId, submittedAt: leave.submittedAt, reviewedAt: leave.reviewedAt ?? '', reviewNote: leave.reviewNote ?? '' } : null };

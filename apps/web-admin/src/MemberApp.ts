@@ -1,5 +1,6 @@
 import { accountPanel, bindAccountPanel } from './account-panel.js';
 import { feedbackHtml } from './feedback.js';
+import { newestFirst } from './recent-order.js';
 import { applyButtonHints } from './button-hints.js';
 import { beginOperation } from './operation-feedback.js';
 import { createMemberWorkspaceGateway, type ManagedMember, type RosterImportRow } from './services/member-workspace.js';
@@ -94,11 +95,11 @@ export function renderMemberApp(root: HTMLDivElement) {
     if (ungrouped) options.push({ key: 'ungrouped', label: '未分组', count: ungrouped });
     return options;
   };
-  const filtered = () => visibleMembers().filter((member) =>
+  const filtered = () => newestFirst(visibleMembers().filter((member) =>
     (groupFilter === 'ungrouped' ? member.groups.length === 0 : member.groups.includes(groupFilter.slice('group:'.length))) &&
     (typeFilter === 'all' || (member.personType ?? 'unspecified') === typeFilter) &&
     (!query || `${member.name} ${member.memberNo} ${member.groups.join(' ')}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())),
-  );
+  ), (member) => member.createdAt);
 
   const listHtml = () => {
     if (loading) return feedbackHtml('正在读取人员名册…');

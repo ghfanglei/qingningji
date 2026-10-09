@@ -1,7 +1,7 @@
 import { createTaskReport, type ReportMember, type ReportSubmission, type ReportTask } from './task-report.ts';
 
-export type ExportTask = ReportTask & { name: string; dueAt: string };
-export type ExportSession = { id: string; name: string; startsAt: string; onTimeUntil: string; closesAt: string; groupNames: string[]; participants: Array<{ id: string; name: string; memberNo: string; groups: string[] }> };
+export type ExportTask = ReportTask & { name: string; dueAt: string; createdAt?: string };
+export type ExportSession = { id: string; name: string; createdAt?: string; startsAt: string; onTimeUntil: string; closesAt: string; groupNames: string[]; participants: Array<{ id: string; name: string; memberNo: string; groups: string[] }> };
 export type ExportRoster = { session: ExportSession; people: Array<{ id: string; name: string; memberNo: string; groups: string[]; record: { status: 'on_time' | 'late'; checkedAt: string } | null; leave: { status: 'pending' | 'approved' | 'rejected' | 'withdrawn'; submittedAt: string } | null }> };
 export type Cell = string | number;
 export type Sheet = { name: string; rows: Cell[][] };

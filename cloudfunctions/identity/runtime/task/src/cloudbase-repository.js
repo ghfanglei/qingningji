@@ -38,6 +38,7 @@ function taskFrom(record) {
         ...(typeof record.fileTypes === 'string' ? { fileTypes: record.fileTypes } : {}),
         ...(typeof record.maxFileSizeMb === 'number' ? { maxFileSizeMb: record.maxFileSizeMb } : {}),
         dueAt: String(record.dueAt),
+        ...(typeof record.createdAt === 'string' ? { createdAt: record.createdAt } : {}),
         ...(typeof record.lateDueAt === 'string' ? { lateDueAt: record.lateDueAt } : {}),
         allowLate: record.allowLate === true,
         ...(typeof record.onTimeCoefficient === 'number' ? { onTimeCoefficient: record.onTimeCoefficient } : {}),
@@ -108,7 +109,7 @@ function createCloudBaseTaskRepository({ database, now = () => new Date(), }) {
             await tasks.doc(documentId(task.id)).set({ data: { ...taskRecord, publicationStatus: 'active' } });
             const existingAssignments = await listRecords(participants, { taskId: task.id });
             await writeInBatches(existingAssignments.filter((record) => !nextIds.has(String(record.memberProfileId))), (record) => participants.doc(documentId(task.id, String(record.memberProfileId))).remove());
-            return taskFrom(task);
+            return taskFrom({ ...task, createdAt: taskRecord.createdAt });
         },
         async getTask(taskId) {
             const record = await firstRecord(database.collection('tasks'), { _id: documentId(taskId) });
@@ -117,12 +118,13 @@ function createCloudBaseTaskRepository({ database, now = () => new Date(), }) {
         async listTasksForMember(memberProfileId) {
             const participantRecords = await listRecords(database.collection('taskParticipants'), { memberProfileId, status: 'active' });
             const taskRecords = await Promise.all(participantRecords.map((record) => firstRecord(database.collection('tasks'), { _id: documentId(String(record.taskId)) })));
-            return taskRecords.filter((record) => Boolean(record) && record?.publicationStatus !== 'publishing' && stringArray(record?.participantIds).includes(memberProfileId)).map(taskFrom);
+            return taskRecords.filter((record) => Boolean(record) && record?.publicationStatus !== 'publishing' && stringArray(record?.participantIds).includes(memberProfileId)).map(taskFrom)
+                .sort((left, right) => String(right.createdAt ?? right.dueAt).localeCompare(String(left.createdAt ?? left.dueAt)));
         },
         async listTasksForManager(scope) {
             return (await listRecords(database.collection('tasks'), scope)).filter((record) => record.publicationStatus !== 'publishing')
                 .map(taskFrom)
-                .sort((left, right) => left.id.localeCompare(right.id));
+                .sort((left, right) => String(right.createdAt ?? right.dueAt).localeCompare(String(left.createdAt ?? left.dueAt)));
         },
         async updateTask(input) {
             const current = await firstRecord(database.collection('tasks'), { _id: documentId(input.taskId) });

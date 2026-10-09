@@ -203,7 +203,8 @@ Page({
                         current_1 = Date.now();
                         pending = items.filter(function (item) { var _a; return !item.record && ((_a = item.leave) === null || _a === void 0 ? void 0 : _a.status) !== 'approved' && current_1 <= Date.parse(item.closesAt); })
                             .sort(function (left, right) { return Date.parse(left.startsAt) - Date.parse(right.startsAt); });
-                        active = pending.filter(function (item) { return current_1 >= Date.parse(item.startsAt); });
+                        active = pending.filter(function (item) { return current_1 >= Date.parse(item.startsAt); })
+                            .sort(function (left, right) { return Date.parse(right.startsAt) - Date.parse(left.startsAt); });
                         selected = (_d = (_c = active[0]) !== null && _c !== void 0 ? _c : pending[0]) !== null && _d !== void 0 ? _d : null;
                         latest = items.slice().sort(function (left, right) { return Date.parse(right.closesAt) - Date.parse(left.closesAt); })[0];
                         checkinEmptyMessage = (latest === null || latest === void 0 ? void 0 : latest.record) ? '最近一次签到已完成。签到记录可在下方「签到」页查看。'

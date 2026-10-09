@@ -14,6 +14,7 @@ export type StoredTask = {
   fileTypes?: string;
   maxFileSizeMb?: number;
   dueAt: string;
+  createdAt?: string;
   lateDueAt?: string;
   allowLate: boolean;
   onTimeCoefficient?: number;

@@ -24,7 +24,7 @@ Page({
       const selected = workspaces[workspaceIndex];
       const response = await callCommand('task', { command: 'task.mine', organizationId: selected.organizationId, managerId: selected.managerId });
       const result = (response as { result?: Array<Record<string, unknown>> }).result ?? [];
-      this.setData({ workspaces, workspaceIndex, claimRequired: false, tasks: result.map(item => {
+      this.setData({ workspaces, workspaceIndex, claimRequired: false, tasks: result.slice().sort((left, right) => String(right.createdAt || right.dueAt || '').localeCompare(String(left.createdAt || left.dueAt || ''))).map(item => {
         const cutoff = String(item.allowLate && item.lateDueAt ? item.lateDueAt : item.dueAt || '');
         const closed = cutoff && Date.now() > new Date(cutoff).getTime();
         return { ...item, statusText: closed && item.status === 'not_submitted' ? '已截止' : stateLabel[String(item.status)] ?? '已提交', statusTone: closed && item.status === 'not_submitted' ? 'closed' : item.status === 'returned' ? 'returned' : item.status === 'reviewed' ? 'complete' : item.status === 'not_submitted' ? 'ready' : 'pending', displayDueAt: displayTime(item.dueAt), displayLateDueAt: item.lateDueAt ? displayTime(item.lateDueAt) : '', canOpenSubmission: !closed && (item.status === 'not_submitted' || item.status === 'returned'), attachments: (item.attachmentFileIds as string[] || []).map((fileId, index) => ({ fileId, name: (item.attachmentFileNames as string[] || [])[index] || `附件 ${index + 1}` })) };

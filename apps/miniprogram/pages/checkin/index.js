@@ -117,7 +117,7 @@ Page({
                                 : canCheckin ? '请假申请已提交，等待管理员审核。签到开放期间仍可现场签到。'
                                     : '请假申请已提交，等待管理员审核。' : '';
                             return __assign(__assign({}, item), { statusText: statusText, statusTone: statusTone, canCheckin: canCheckin, leaveNote: leaveNote, canLeave: !item.record && !['pending', 'approved'].includes(leaveStatus !== null && leaveStatus !== void 0 ? leaveStatus : ''), startText: (0, date_time_1.formatLocalDateTime)(item.startsAt), closeText: (0, date_time_1.formatLocalDateTime)(item.closesAt), onTimeText: (0, date_time_1.formatLocalDateTime)(item.onTimeUntil), checkedText: item.record ? (0, date_time_1.formatLocalDateTime)(item.record.checkedAt, { seconds: true }) : '' });
-                        }).sort(function (left, right) { return Number(Boolean(right.canCheckin)) - Number(Boolean(left.canCheckin)) || Date.parse(right.startsAt) - Date.parse(left.startsAt); });
+                        }).sort(function (left, right) { return String(right.createdAt || right.startsAt).localeCompare(String(left.createdAt || left.startsAt)); });
                         this.setData({ items: items, loading: false });
                         this.scheduleRefresh();
                         return [3 /*break*/, 4];

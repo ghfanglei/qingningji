@@ -3,7 +3,7 @@ import { formatLocalDateTime } from '../../services/date-time';
 
 type Device = { name?: string; uuid: string; major: number; minor: number } | null;
 type Leave = { status: 'pending' | 'approved' | 'rejected' | 'withdrawn'; reviewNote?: string; submittedAt: string } | null;
-type Item = { id: string; memberProfileId: string; name: string; location?: string; instructions?: string; startsAt: string; onTimeUntil: string; closesAt: string; device: Device; record: { status: string; checkedAt: string } | null; leave: Leave; statusText?: string; statusTone?: string; canCheckin?: boolean; canLeave?: boolean; leaveNote?: string; startText?: string; closeText?: string; onTimeText?: string; checkedText?: string };
+type Item = { id: string; createdAt?: string; memberProfileId: string; name: string; location?: string; instructions?: string; startsAt: string; onTimeUntil: string; closesAt: string; device: Device; record: { status: string; checkedAt: string } | null; leave: Leave; statusText?: string; statusTone?: string; canCheckin?: boolean; canLeave?: boolean; leaveNote?: string; startText?: string; closeText?: string; onTimeText?: string; checkedText?: string };
 const resultFrom = <T>(response: unknown): T => (response as { result?: T })?.result ?? response as T;
 const scanError = (error: unknown) => {
   const message = String((error as { errMsg?: string })?.errMsg ?? error ?? '');
@@ -54,7 +54,7 @@ Page({
           : canCheckin ? '请假申请已提交，等待管理员审核。签到开放期间仍可现场签到。'
             : '请假申请已提交，等待管理员审核。' : '';
         return { ...item, statusText, statusTone, canCheckin, leaveNote, canLeave: !item.record && !['pending', 'approved'].includes(leaveStatus ?? ''), startText: formatLocalDateTime(item.startsAt), closeText: formatLocalDateTime(item.closesAt), onTimeText: formatLocalDateTime(item.onTimeUntil), checkedText: item.record ? formatLocalDateTime(item.record.checkedAt, { seconds: true }) : '' };
-      }).sort((left, right) => Number(Boolean(right.canCheckin)) - Number(Boolean(left.canCheckin)) || Date.parse(right.startsAt) - Date.parse(left.startsAt));
+      }).sort((left, right) => String(right.createdAt || right.startsAt).localeCompare(String(left.createdAt || left.startsAt)));
       this.setData({ items, loading: false });
       this.scheduleRefresh();
     } catch {

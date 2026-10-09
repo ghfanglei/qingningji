@@ -22,7 +22,7 @@ test('mini program scans the assigned beacon and submits through the trusted ide
   let onUpdate;
   const calls = [];
   const assigned = { id: 'session-1', name: '上午签到', startsAt: '2026-01-01T00:00:00Z', onTimeUntil: '2099-01-01T00:00:00Z', closesAt: '2099-01-02T00:00:00Z', device: { uuid: 'a1b2c3d4-1111-2222-3333-444455556666', major: 12, minor: 34 }, record: null };
-  const completed = { ...assigned, id: 'session-0', record: { status: 'on_time', checkedAt: '2026-01-01T01:00:00Z' } };
+  const completed = { ...assigned, id: 'session-0', startsAt: '2025-12-31T00:00:00Z', record: { status: 'on_time', checkedAt: '2026-01-01T01:00:00Z' } };
   vm.runInNewContext(runtime, {
     exports: {},
     Page(value) { definition = value; },
@@ -132,4 +132,19 @@ test('pending leave on a closed sign-in does not invite another onsite check-in'
   await page.load();
   assert.equal(page.data.items[0].canCheckin, false);
   assert.equal(page.data.items[0].leaveNote, '请假申请已提交。签到已结束，请等待管理员审核。');
+});
+
+test('sign-in list shows the most recently published session first even if an older session is still open', async () => {
+  let definition;
+  const older = { id: 'older', name: '旧签到', createdAt: '2026-10-01T00:00:00Z', startsAt: '2026-10-01T00:00:00Z', onTimeUntil: '2099-01-01T00:00:00Z', closesAt: '2099-01-02T00:00:00Z', device: { uuid: 'a1b2c3d4-1111-2222-3333-444455556666', major: 1, minor: 1 }, record: null };
+  const newer = { ...older, id: 'newer', name: '新签到', createdAt: '2026-10-08T00:00:00Z', startsAt: '2026-10-08T00:00:00Z', record: { status: 'on_time', checkedAt: '2026-10-08T01:00:00Z' } };
+  vm.runInNewContext(runtime, {
+    exports: {}, Page(value) { definition = value; },
+    require(path) { if (path.includes('date-time')) return { formatLocalDateTime }; return { callCommand: async () => ({ result: [older, newer] }) }; },
+    wx: { stopBeaconDiscovery() {}, offBeaconUpdate() {} },
+    setTimeout() { return 1; }, clearTimeout() {}, Date, Number, String, Promise, Error,
+  });
+  const page = { ...definition, data: { ...definition.data }, setData(update) { Object.assign(this.data, update); } };
+  await page.load();
+  assert.deepEqual(Array.from(page.data.items, (item) => item.id), ['newer', 'older']);
 });

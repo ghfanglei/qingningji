@@ -65,3 +65,19 @@ test('super administrator without roster identity is not asked to claim for the 
   assert.equal(page.data.claimRequired, false);
   assert.equal(page.data.tasks.length, 0);
 });
+
+test('member task list puts newer publications before tasks with later deadlines', async () => {
+  let definition;
+  vm.runInNewContext(runtime, {
+    exports: {}, Page(value) { definition = value; },
+    require(path) { if (path.includes('identity-access')) return { needsRosterClaim }; if (path.includes('date-time')) return { formatLocalDateTime }; return { callCommand: async (name) => name === 'identity'
+      ? { result: { organizations: [{ id: 'org', name: '组织', memberWorkspaces: [{ managerId: 'owner', memberNo: '001' }] }] } }
+      : { result: [
+        { taskId: 'older', createdAt: '2026-10-01T00:00:00Z', dueAt: '2099-12-01T00:00:00Z', status: 'not_submitted' },
+        { taskId: 'newer', createdAt: '2026-10-08T00:00:00Z', dueAt: '2099-10-09T00:00:00Z', status: 'not_submitted' },
+      ] } }; }, Date,
+  });
+  const page = { ...definition, data: { ...definition.data }, setData(update) { Object.assign(this.data, update); } };
+  await page.loadTasks();
+  assert.deepEqual(Array.from(page.data.tasks, (item) => item.taskId), ['newer', 'older']);
+});

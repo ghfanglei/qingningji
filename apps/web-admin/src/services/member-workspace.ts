@@ -1,6 +1,6 @@
 import { apiCommand } from './api.ts';
 
-export type ManagedMember = { id: string; name: string; memberNo: string; personType?: 'student' | 'employee' | 'unspecified'; groups: string[]; userId?: string };
+export type ManagedMember = { id: string; name: string; memberNo: string; personType?: 'student' | 'employee' | 'unspecified'; groups: string[]; userId?: string; createdAt?: string };
 export type ManagedGroup = { name: string; memberCount: number };
 export type ManagerScope = { organizationId: string; managerId: string };
 export type RosterImportRow = { name: string; memberNo: string; personType?: 'student' | 'employee' | 'unspecified'; groups?: string[] };

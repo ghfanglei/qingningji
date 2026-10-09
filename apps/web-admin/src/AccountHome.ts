@@ -1,11 +1,13 @@
 import { legalNotice } from './legal.js';
+import { newestFirst } from './recent-order.js';
+import { taskWorkspaceLabels } from './task-workspace-label.js';
 import { apiCommand } from './services/api.js';
 import { beginOperation } from './operation-feedback.js';
 import { chinaTime, deadlineState, memberTaskStatus } from './task-deadline.js';
 import type { AccountIdentity } from './AccessApp.js';
 import { webSessionFromResponse } from './services/auth.js';
 
-type MineTask = { taskId: string; name: string; description?: string; guidance?: string; status: string; dueAt?: string; lateDueAt?: string; allowLate?: boolean; score?: number; memberVisibleFeedback?: string; content?: string; link?: string; attachmentFileIds?: string[]; attachmentFileNames?: string[]; fileTypes?: string; maxFileSizeMb?: number };
+type MineTask = { taskId: string; createdAt?: string; name: string; description?: string; guidance?: string; status: string; dueAt?: string; lateDueAt?: string; allowLate?: boolean; score?: number; memberVisibleFeedback?: string; content?: string; link?: string; attachmentFileIds?: string[]; attachmentFileNames?: string[]; fileTypes?: string; maxFileSizeMb?: number };
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 let statusWatch: AbortController | undefined;
 const statusKey = (identity: AccountIdentity) => JSON.stringify({
@@ -33,6 +35,7 @@ export function renderAccountHome(root: HTMLDivElement, identity: AccountIdentit
   const roleText = managerRole === 'super_admin' ? '超级管理员' : managerRole === 'admin' ? '管理员' : pending ? '管理员申请待审核' : latestApplicationStatus === 'rejected' ? '管理员申请未通过' : latestApplicationStatus === 'revoked' ? '管理员授权已撤销' : latestApplicationStatus === 'approved' ? '管理员授权未生效' : '普通账号';
   const permissionText = managerRole ? '可管理人员与任务，也可提交分配给自己人员身份的任务。' : pending ? '申请待超级管理员审核；管理功能暂不可用。' : latestApplicationStatus === 'rejected' ? '上次管理员申请未通过，可重新申请。' : latestApplicationStatus === 'revoked' ? '管理员授权已撤销，可重新申请。' : latestApplicationStatus === 'approved' ? '申请已通过，但当前没有生效中的管理员授权，请联系超级管理员。' : '可查看自己的任务与考勤。';
   const workspaces = profiles.flatMap((organization) => (organization.memberWorkspaces ?? []).filter((item) => item.id).map((item) => ({ ...item, organizationName: organization.name })));
+  const workspaceLabels = taskWorkspaceLabels(workspaces);
   const identityList = profiles.length ? profiles.map((item) => `<p>${esc(item.name)} · ${esc(item.memberName)} · ${esc(item.memberNo)}</p>`).join('')
     : managerRole === 'super_admin' ? '<p>超级管理员权限已开通，无需认领人员身份。</p>' : '<p>尚未认领人员身份</p>';
   const claimAction = managerRole === 'super_admin' && !profiles.length
@@ -47,7 +50,7 @@ export function renderAccountHome(root: HTMLDivElement, identity: AccountIdentit
       </details>
     </header>
     <section class="access-content"><p class="eyebrow">我的工作</p><h1>任务与考勤</h1><p class="access-lead">查看任务要求，并在网页端提交文件。</p>
-      <section class="access-card account-task-card"><div class="account-section-head"><div><h2>我的任务</h2><p>仅显示当前微信账号已认领人员身份且被分配的任务。</p></div>${workspaces.length > 1 ? `<label class="field">身份<select id="account-workspace">${workspaces.map((item, index) => `<option value="${index}">${esc(item.organizationName)} · ${esc(item.memberNo)}</option>`).join('')}</select></label>` : ''}</div><div id="account-tasks" role="status" aria-live="polite">${workspaces.length ? '正在读取任务…' : emptyTaskText}</div></section>
+      <section class="access-card account-task-card"><div class="account-section-head"><div><h2>我的任务</h2><p>查看不同管理空间分配给你的任务。</p></div>${workspaces.length > 1 ? `<label class="field">任务所属管理空间<select id="account-workspace">${workspaces.map((item, index) => `<option value="${index}">${esc(workspaceLabels[index])}</option>`).join('')}</select></label>` : workspaces.length === 1 ? `<div class="field"><span>任务所属管理空间</span><strong>${esc(workspaceLabels[0])}</strong></div>` : ''}</div><div id="account-tasks" role="status" aria-live="polite">${workspaces.length ? '正在读取任务…' : emptyTaskText}</div></section>
       <p class="account-home-hint">现场考勤仍在青柠集小程序完成。</p>
     </section><footer class="access-legal">${legalNotice}</footer>
   </main>`;
@@ -131,7 +134,7 @@ export function renderAccountHome(root: HTMLDivElement, identity: AccountIdentit
     try {
       const tasks = await apiCommand('task.mine', { memberProfileId: selected.id }) as MineTask[];
       if (current !== generation) return;
-      tasksNode.innerHTML = tasks.length ? tasks.map((item) => {
+      tasksNode.innerHTML = tasks.length ? newestFirst(tasks, (item) => item.createdAt, (item) => item.dueAt).map((item) => {
         const windowState = deadlineState(item);
         const status = memberTaskStatus(item);
         const canSubmit = (item.status === 'not_submitted' || item.status === 'returned') && windowState !== 'closed';

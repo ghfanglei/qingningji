@@ -70,6 +70,7 @@ function taskFrom(record: CloudRecord): StoredTask {
     ...(typeof record.fileTypes === 'string' ? { fileTypes: record.fileTypes } : {}),
     ...(typeof record.maxFileSizeMb === 'number' ? { maxFileSizeMb: record.maxFileSizeMb } : {}),
     dueAt: String(record.dueAt),
+    ...(typeof record.createdAt === 'string' ? { createdAt: record.createdAt } : {}),
     ...(typeof record.lateDueAt === 'string' ? { lateDueAt: record.lateDueAt } : {}),
     allowLate: record.allowLate === true,
     ...(typeof record.onTimeCoefficient === 'number' ? { onTimeCoefficient: record.onTimeCoefficient } : {}),
@@ -152,7 +153,7 @@ export function createCloudBaseTaskRepository({
       await writeInBatches(existingAssignments.filter((record) => !nextIds.has(String(record.memberProfileId))), (record) =>
         participants.doc(documentId(task.id, String(record.memberProfileId))).remove(),
       );
-      return taskFrom(task as unknown as CloudRecord);
+      return taskFrom({ ...task, createdAt: taskRecord.createdAt } as CloudRecord);
     },
 
     async getTask(taskId) {
@@ -163,13 +164,14 @@ export function createCloudBaseTaskRepository({
     async listTasksForMember(memberProfileId) {
       const participantRecords = await listRecords(database.collection('taskParticipants'), { memberProfileId, status: 'active' });
       const taskRecords = await Promise.all(participantRecords.map((record) => firstRecord(database.collection('tasks'), { _id: documentId(String(record.taskId)) })));
-      return taskRecords.filter((record): record is CloudRecord => Boolean(record) && record?.publicationStatus !== 'publishing' && stringArray(record?.participantIds).includes(memberProfileId)).map(taskFrom);
+      return taskRecords.filter((record): record is CloudRecord => Boolean(record) && record?.publicationStatus !== 'publishing' && stringArray(record?.participantIds).includes(memberProfileId)).map(taskFrom)
+        .sort((left, right) => String(right.createdAt ?? right.dueAt).localeCompare(String(left.createdAt ?? left.dueAt)));
     },
 
     async listTasksForManager(scope) {
       return (await listRecords(database.collection('tasks'), scope)).filter((record) => record.publicationStatus !== 'publishing')
         .map(taskFrom)
-        .sort((left, right) => left.id.localeCompare(right.id));
+        .sort((left, right) => String(right.createdAt ?? right.dueAt).localeCompare(String(left.createdAt ?? left.dueAt)));
     },
 
     async updateTask(input) {
