@@ -18,6 +18,10 @@
 - `packages/ui-tokens`：青柠视觉令牌和状态文案
 - `packages/test-fixtures`：共享测试数据
 
+## 开发文档
+
+[开发交接、功能总览、API 和数据库](docs/development/README.md)
+
 ## 本地检查
 
 ```bash
