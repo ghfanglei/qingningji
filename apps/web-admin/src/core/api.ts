@@ -262,6 +262,21 @@ export function createCoreApiClient(config: GatewayClientConfig = {}) {
   }
 
   return {
+    startWebLogin: () =>
+      call<{
+        challengeId: string;
+        verifier: string;
+        expiresAt: number;
+        qrCodeDataUrl: string | null;
+      }>('auth.web.start'),
+    pollWebLogin: (input: { challengeId: string; verifier: string }) =>
+      call<{
+        status: 'pending' | 'confirmed';
+        sessionToken?: string;
+        expiresAt?: number;
+      }>('auth.web.poll', input),
+    logoutWebLogin: (sessionToken: string) =>
+      call<void>('auth.web.logout', { sessionToken }),
     listOrganizations: () => call<Organization[]>('core.org.list'),
     createOrganization: (input: {
       name: string;

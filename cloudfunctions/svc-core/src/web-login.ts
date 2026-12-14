@@ -22,6 +22,7 @@ export interface WebSession {
 export interface WebLoginServiceOptions {
   database: CoreDatabase;
   createQrCode?: (scene: string) => Promise<string | null>;
+  authorizeUser?: (userId: string) => Promise<void>;
   now?: () => number;
 }
 
@@ -39,6 +40,7 @@ const safeEqualHash = (leftHex: string, rightHex: string) => {
 export function createWebLoginService({
   database,
   createQrCode,
+  authorizeUser,
   now = Date.now,
 }: WebLoginServiceOptions) {
   return {
@@ -74,6 +76,9 @@ export function createWebLoginService({
     async confirm({ challengeId, userId }: { challengeId: string; userId: string }) {
       if (!challengeId || !userId) {
         throw new Error('Login challenge and account are required.');
+      }
+      if (authorizeUser) {
+        await authorizeUser(userId);
       }
 
       return database.runTransaction(async (tx) => {
@@ -116,6 +121,9 @@ export function createWebLoginService({
         if (!challenge.userId) {
           throw new Error('Confirmed login has no account.');
         }
+        if (authorizeUser) {
+          await authorizeUser(challenge.userId);
+        }
 
         const current = now();
         const sessionToken = generateToken();
@@ -153,6 +161,9 @@ export function createWebLoginService({
 
       if (!session || session.revokedAt != null || session.expiresAt <= now()) {
         throw new Error('Web session is invalid or expired.');
+      }
+      if (authorizeUser) {
+        await authorizeUser(session.userId);
       }
 
       return {

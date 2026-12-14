@@ -42,6 +42,37 @@
   border-radius: 10rpx;
 }
 
+.web-code-row {
+  margin-top: 16rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.web-code-input {
+  flex: 1;
+  height: 72rpx;
+  padding: 0 18rpx;
+  border: 1rpx solid #DCE5D1;
+  border-radius: 10rpx;
+  background: #F7FAF3;
+  font-size: 24rpx;
+  color: #175238;
+  box-sizing: border-box;
+}
+
+.web-code-btn {
+  margin: 0;
+  padding: 0 22rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  background: #9EDB23;
+  color: #175238;
+  font-weight: 600;
+  font-size: 24rpx;
+  border-radius: 10rpx;
+}
+
 .error-box {
   margin-bottom: 20rpx;
   padding: 16rpx 20rpx;

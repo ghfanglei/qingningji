@@ -1,3 +1,5 @@
+import { callCommand } from '../services/cloud';
+
 export interface MpAgentReply {
   channel: string;
   text: string;
@@ -22,13 +24,10 @@ async function callSvcAgent<T>(
   payload: Record<string, unknown> = {},
   userId?: string
 ): Promise<T> {
-  const res = await wx.cloud.callFunction({
-    name: 'svc-agent',
-    data: {
-      action,
-      payload,
-      ...(userId ? { userId } : {}),
-    },
+  const res = await callCommand('svc-agent', {
+    action,
+    payload,
+    ...(userId ? { userId } : {}),
   });
   const result = res.result as { ok?: boolean; data?: T; message?: string } | undefined;
   if (!result || result.ok === false) {

@@ -28,8 +28,27 @@ export async function getStudentDailyTodos(
   actorId: string
 ): Promise<StudentDailyTodos> {
   const scope = await getMyOrganizationsAndCourses(db, actorId);
+  if (scope.user.baseRole === 'student' && !scope.user.studentNo) {
+    return {
+      user: scope.user,
+      organizations: [],
+      courses: [],
+      pendingCheckins: [],
+      pendingTasks: [],
+    };
+  }
+
   const myOrgIds = new Set(scope.organizations.map((o) => o.id));
   const myCourseIds = new Set(scope.courses.map((c) => c.id));
+  if (myOrgIds.size === 0 && myCourseIds.size === 0) {
+    return {
+      user: scope.user,
+      organizations: scope.organizations,
+      courses: scope.courses,
+      pendingCheckins: [],
+      pendingTasks: [],
+    };
+  }
 
   const [sessionsRes, tasksRes] = await Promise.all([
     db.collection('checkinSessions').where({ status: 'active' }).limit(200).get(),

@@ -8,6 +8,7 @@ import {
   updateCourse,
 } from './course-service';
 import type { CoreDatabase } from './db';
+import { initV2Collections } from './init-collections';
 import { createMiniProgramCode } from './mini-program-code';
 import {
   createOrganization,
@@ -17,6 +18,7 @@ import {
   submitOrgCreationRequest,
   updateOrganization,
 } from './org-service';
+import { assertWebAdminAccess } from './permission-context';
 import {
   grantMemberPermissions,
   listScopeMembersWithGrants,
@@ -37,6 +39,7 @@ import { createWebLoginService } from './web-login';
 
 export * from './course-service';
 export * from './db';
+export * from './init-collections';
 export * from './mini-program-code';
 export * from './org-service';
 export * from './permission-context';
@@ -62,6 +65,7 @@ export function createSvcCoreHandler(db: CoreDatabase) {
   const webLogin = createWebLoginService({
     database: db,
     createQrCode: qrGenerator ? (scene) => qrGenerator(scene) : undefined,
+    authorizeUser: (userId) => assertWebAdminAccess(db, userId).then(() => undefined),
   });
 
   return async (event: SvcCoreEvent = {}) => {
@@ -297,6 +301,16 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         const todos = await getStudentDailyTodos(db, actorId);
         return { ok: true, data: todos };
       }
+      case 'initCollections': {
+        const dbWithCreate = db as CoreDatabase & {
+          createCollection?: (name: string) => Promise<unknown>;
+        };
+        if (typeof dbWithCreate.createCollection !== 'function') {
+          throw new Error('Current database instance does not support createCollection');
+        }
+        const summary = await initV2Collections((name) => dbWithCreate.createCollection!(name));
+        return { ok: summary.failed.length === 0, data: summary };
+      }
       default:
         return {
           ok: true,
@@ -320,9 +334,10 @@ export async function main(event: SvcCoreEvent = {}) {
   const cloud = require('wx-server-sdk');
   cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   const db = cloud.database() as CoreDatabase;
+  const rawWxContext = cloud.getWXContext();
   const wxContext = event.wxContext ?? {
-    unionId: cloud.getWXContext().UNIONID,
-    miniProgramOpenId: cloud.getWXContext().OPENID,
+    unionId: rawWxContext.FROM_UNIONID || rawWxContext.UNIONID,
+    miniProgramOpenId: rawWxContext.FROM_OPENID || rawWxContext.OPENID,
   };
   return createSvcCoreHandler(db)({ ...event, wxContext });
 }

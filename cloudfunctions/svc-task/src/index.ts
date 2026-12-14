@@ -28,6 +28,10 @@ export interface SvcTaskEvent {
   action?: string;
   payload?: Record<string, unknown>;
   userId?: string;
+  wxContext?: {
+    unionId?: string;
+    miniProgramOpenId?: string;
+  };
 }
 
 export function createSvcTaskHandler(
@@ -176,5 +180,10 @@ export async function main(event: SvcTaskEvent = {}) {
     });
     return res.fileList?.[0]?.tempFileURL ?? '';
   };
-  return createSvcTaskHandler(db, signUrl)(event);
+  const rawWxContext = cloud.getWXContext();
+  const wxContext = event.wxContext ?? {
+    unionId: rawWxContext.FROM_UNIONID || rawWxContext.UNIONID,
+    miniProgramOpenId: rawWxContext.FROM_OPENID || rawWxContext.OPENID,
+  };
+  return createSvcTaskHandler(db, signUrl)({ ...event, wxContext });
 }

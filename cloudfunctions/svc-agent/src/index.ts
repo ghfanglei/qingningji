@@ -28,6 +28,10 @@ export interface SvcAgentEvent {
   action?: string;
   payload?: Record<string, unknown>;
   userId?: string;
+  wxContext?: {
+    unionId?: string;
+    miniProgramOpenId?: string;
+  };
 }
 
 export function createSvcAgentHandler(
@@ -155,5 +159,10 @@ export async function main(event: SvcAgentEvent = {}) {
   const cloud = require('wx-server-sdk');
   cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   const db = cloud.database() as AgentDatabase;
-  return createSvcAgentHandler(db)(event);
+  const rawWxContext = cloud.getWXContext();
+  const wxContext = event.wxContext ?? {
+    unionId: rawWxContext.FROM_UNIONID || rawWxContext.UNIONID,
+    miniProgramOpenId: rawWxContext.FROM_OPENID || rawWxContext.OPENID,
+  };
+  return createSvcAgentHandler(db)({ ...event, wxContext });
 }

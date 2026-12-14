@@ -68,6 +68,7 @@ Page({
   },
 
   onShow() {
+    this.getTabBar?.()?.setData?.({ selected: 0 });
     void this.loadTodos();
   },
 

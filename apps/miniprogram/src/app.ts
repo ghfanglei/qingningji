@@ -1,9 +1,9 @@
+import { initCloud } from './services/cloud';
+
 App({
   onLaunch() {
     if (wx.cloud) {
-      wx.cloud.init({
-        traceUser: true,
-      });
+      void initCloud();
     }
   },
 });

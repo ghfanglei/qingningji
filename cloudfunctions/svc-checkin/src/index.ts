@@ -27,6 +27,10 @@ export interface SvcCheckinEvent {
   action?: string;
   payload?: Record<string, unknown>;
   userId?: string;
+  wxContext?: {
+    unionId?: string;
+    miniProgramOpenId?: string;
+  };
 }
 
 export function createSvcCheckinHandler(db: CheckinDatabase) {
@@ -176,5 +180,10 @@ export async function main(event: SvcCheckinEvent = {}) {
   const cloud = require('wx-server-sdk');
   cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   const db = cloud.database() as CheckinDatabase;
-  return createSvcCheckinHandler(db)(event);
+  const rawWxContext = cloud.getWXContext();
+  const wxContext = event.wxContext ?? {
+    unionId: rawWxContext.FROM_UNIONID || rawWxContext.UNIONID,
+    miniProgramOpenId: rawWxContext.FROM_OPENID || rawWxContext.OPENID,
+  };
+  return createSvcCheckinHandler(db)({ ...event, wxContext });
 }

@@ -8,6 +8,7 @@
     "pages/task-submit/task-submit"
   ],
   "tabBar": {
+    "custom": true,
     "color": "#4D5E53",
     "selectedColor": "#175238",
     "backgroundColor": "#ffffff",

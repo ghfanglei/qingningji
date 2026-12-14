@@ -1,3 +1,5 @@
+import { callCommand } from '../services/cloud';
+
 export interface MpCheckinDevice {
   id: string;
   name: string;
@@ -48,13 +50,10 @@ async function callSvcCheckin<T>(
   payload: Record<string, unknown> = {},
   userId?: string
 ): Promise<T> {
-  const res = await wx.cloud.callFunction({
-    name: 'svc-checkin',
-    data: {
-      action,
-      payload,
-      ...(userId ? { userId } : {}),
-    },
+  const res = await callCommand('svc-checkin', {
+    action,
+    payload,
+    ...(userId ? { userId } : {}),
   });
   const result = res.result as { ok?: boolean; data?: T; message?: string } | undefined;
   if (!result || result.ok === false) {

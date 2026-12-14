@@ -11,6 +11,7 @@ import {
   type MpCheckinSessionItem,
   type MpSessionDetail,
 } from '../../utils/checkinApi';
+import { uploadCloudFile } from '../../services/cloud';
 import { getMyScope, silentLogin, type MpCourse, type MpOrganization } from '../../utils/coreApi';
 
 function diagnoseBeaconError(err: unknown): { message: string; needLocationSetting: boolean } {
@@ -73,6 +74,7 @@ Page({
   },
 
   onShow() {
+    this.getTabBar?.()?.setData?.({ selected: 1 });
     void this.initPage();
   },
 
@@ -322,7 +324,7 @@ Page({
     try {
       const proofFileIds: string[] = [];
       if (leaveImagePath) {
-        const uploadRes = await wx.cloud.uploadFile({
+        const uploadRes = await uploadCloudFile({
           cloudPath: `leave-proofs/${userId}/${Date.now()}.jpg`,
           filePath: leaveImagePath,
         });

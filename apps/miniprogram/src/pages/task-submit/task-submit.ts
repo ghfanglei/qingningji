@@ -1,3 +1,4 @@
+import { uploadCloudFile } from '../../services/cloud';
 import { silentLogin } from '../../utils/coreApi';
 import { registerPrivateFile, submitTaskWork } from '../../utils/taskApi';
 
@@ -39,7 +40,7 @@ Page({
             return;
           }
           try {
-            const uploadRes = await wx.cloud.uploadFile({
+            const uploadRes = await uploadCloudFile({
               cloudPath: `task-submissions/${this.data.taskId}/${userId}/${Date.now()}_${f.name}`,
               filePath: f.path,
             });

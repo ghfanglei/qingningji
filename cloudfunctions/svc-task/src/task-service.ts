@@ -726,7 +726,10 @@ export async function getStudentLearningDashboard(
   courses: CourseLearningStatus[];
   reminders: Array<{ taskId: string; title: string; category: TaskCategory; reason: 'pending' | 'returned' }>;
 }> {
-  await requireActiveTaskUser(db, actorId);
+  const user = await requireActiveTaskUser(db, actorId);
+  if (user.baseRole === 'student' && !user.studentNo) {
+    return { courses: [], reminders: [] };
+  }
 
   const [membersRes, bindingsRes, coursesRes, sessionsRes, recordsRes, leavesRes, tasksRes, partsRes] =
     await Promise.all([

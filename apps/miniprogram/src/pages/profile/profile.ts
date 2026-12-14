@@ -20,10 +20,12 @@ Page({
     dashboardCourses: [] as MpCourseLearningStatus[],
     reminders: [] as MpLearningDashboard['reminders'],
     scanning: false,
+    webChallengeInput: '',
     errorText: '',
   },
 
   onShow() {
+    this.getTabBar?.()?.setData?.({ selected: 3 });
     void this.loadProfile();
   },
 
@@ -55,6 +57,33 @@ Page({
 
   onGoClaim() {
     wx.navigateTo({ url: '/pages/claim/claim' });
+  },
+
+  onWebChallengeInput(e: WechatMiniprogram.Input) {
+    this.setData({ webChallengeInput: e.detail.value || '' });
+  },
+
+  async onConfirmWebCode() {
+    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
+    const challengeId = this.data.webChallengeInput.trim();
+    if (!userId || this.data.scanning) return;
+    if (!challengeId) {
+      this.setData({ errorText: '请输入 Web 登录确认码' });
+      return;
+    }
+
+    this.setData({ scanning: true, errorText: '' });
+    try {
+      await confirmWebLogin(userId, challengeId);
+      this.setData({ webChallengeInput: '' });
+      wx.showToast({ title: 'Web 端已确认登录', icon: 'success' });
+    } catch (err) {
+      this.setData({
+        errorText: err instanceof Error ? err.message : '确认登录失败',
+      });
+    } finally {
+      this.setData({ scanning: false });
+    }
   },
 
   async onScanWebLogin() {

@@ -377,6 +377,9 @@ export async function getMyOrganizationsAndCourses(
   courses: Course[];
 }> {
   const user = await requireActiveUser(db, actorId);
+  if (user.baseRole === 'student' && !user.studentNo) {
+    return { user, organizations: [], courses: [] };
+  }
 
   const [memberRes, orgsRes, bindingsRes, coursesRes] = await Promise.all([
     db.collection('orgMembers').where({ userId: actorId }).limit(200).get(),

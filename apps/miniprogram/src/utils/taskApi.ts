@@ -1,3 +1,5 @@
+import { callCommand } from '../services/cloud';
+
 export interface MpTaskParticipant {
   latestVersion: number;
   status: 'not_submitted' | 'submitted' | 'returned' | 'graded';
@@ -61,13 +63,10 @@ async function callSvcTask<T>(
   payload: Record<string, unknown> = {},
   userId?: string
 ): Promise<T> {
-  const res = await wx.cloud.callFunction({
-    name: 'svc-task',
-    data: {
-      action,
-      payload,
-      ...(userId ? { userId } : {}),
-    },
+  const res = await callCommand('svc-task', {
+    action,
+    payload,
+    ...(userId ? { userId } : {}),
   });
   const result = res.result as { ok?: boolean; data?: T; message?: string } | undefined;
   if (!result || result.ok === false) {

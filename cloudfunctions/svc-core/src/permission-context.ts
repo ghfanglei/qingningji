@@ -88,3 +88,36 @@ export async function requireActiveUser(db: CoreDatabase, userId: string): Promi
   }
   return user;
 }
+
+/**
+ * 校验用户是否具备登录网页端管理后台的权限：
+ * 仅系统管理员、教师，或拥有有效 permissionGrants（未撤销且未过期）的已审核账号可登录。
+ */
+export async function assertWebAdminAccess(
+  db: CoreDatabase,
+  userId: string,
+  now = Date.now()
+): Promise<User> {
+  const user = await requireActiveUser(db, userId);
+  if (user.baseRole === 'system_admin' || user.baseRole === 'teacher') {
+    return user;
+  }
+
+  const grantRes = await db
+    .collection('permissionGrants')
+    .where({ userId })
+    .limit(50)
+    .get();
+  const hasActiveGrant = (grantRes.data as PermissionGrant[]).some(
+    (g) => g.revokedAt == null && (g.expiresAt == null || g.expiresAt > now) && g.permissions.length > 0
+  );
+
+  if (!hasActiveGrant) {
+    throw new PermissionDeniedError(
+      '当前账号暂无网页端管理权限，请联系管理员审核授权',
+      403,
+      'WEB_LOGIN_FORBIDDEN'
+    );
+  }
+  return user;
+}

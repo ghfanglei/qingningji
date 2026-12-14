@@ -17,6 +17,23 @@
     >
       扫码登录 Web 管理后台
     </button>
+
+    <view class="web-code-row">
+      <input
+        class="web-code-input"
+        placeholder="或粘贴 Web 登录确认码"
+        value="{{webChallengeInput}}"
+        bindinput="onWebChallengeInput"
+      />
+      <button
+        class="web-code-btn"
+        loading="{{scanning}}"
+        disabled="{{scanning}}"
+        bindtap="onConfirmWebCode"
+      >
+        确认登录
+      </button>
+    </view>
   </view>
 
   <view wx:if="{{errorText}}" class="error-box">{{errorText}}</view>

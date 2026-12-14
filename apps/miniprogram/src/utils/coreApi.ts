@@ -1,3 +1,5 @@
+import { callCommand } from '../services/cloud';
+
 export interface MpUser {
   id: string;
   studentNo?: string;
@@ -31,13 +33,10 @@ export interface SilentLoginResponse {
 }
 
 async function callSvcCore<T>(action: string, payload: Record<string, unknown> = {}, userId?: string): Promise<T> {
-  const res = await wx.cloud.callFunction({
-    name: 'svc-core',
-    data: {
-      action,
-      payload,
-      ...(userId ? { userId } : {}),
-    },
+  const res = await callCommand('svc-core', {
+    action,
+    payload,
+    ...(userId ? { userId } : {}),
   });
 
   const result = res.result as { ok?: boolean; data?: T; message?: string } | undefined;

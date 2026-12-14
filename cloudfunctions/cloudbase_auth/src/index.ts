@@ -2,6 +2,8 @@ export interface WxContextLike {
   FROM_APPID?: string;
   OPENID?: string;
   UNIONID?: string;
+  FROM_OPENID?: string;
+  FROM_UNIONID?: string;
 }
 
 export interface AuthResult {
@@ -12,9 +14,11 @@ export interface AuthResult {
 
 export function authorizeMiniProgramContext(
   wxContext: WxContextLike,
-  allowedAppId = process.env.WECHAT_MINIPROGRAM_APP_ID ?? ''
+  allowedAppId = process.env.WECHAT_MINIPROGRAM_APP_ID || 'wxab3ada00206265b7'
 ): AuthResult {
-  const { FROM_APPID, OPENID, UNIONID } = wxContext;
+  const { FROM_APPID } = wxContext;
+  const openId = wxContext.FROM_OPENID || wxContext.OPENID || '';
+  const unionId = wxContext.FROM_UNIONID || wxContext.UNIONID || '';
   if (allowedAppId && FROM_APPID !== allowedAppId) {
     return { errCode: -1, errMsg: 'Source mini program is not authorized.' };
   }
@@ -24,9 +28,9 @@ export function authorizeMiniProgramContext(
     errMsg: '',
     auth: JSON.stringify({
       sourceAppId: FROM_APPID ?? '',
-      openId: OPENID ?? '',
-      unionId: UNIONID ?? '',
-      unionIdPending: !UNIONID,
+      openId,
+      unionId,
+      unionIdPending: !unionId,
     }),
   };
 }
