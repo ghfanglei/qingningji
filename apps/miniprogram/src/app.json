@@ -1,0 +1,42 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/checkin/checkin",
+    "pages/tasks/tasks",
+    "pages/profile/profile",
+    "pages/claim/claim",
+    "pages/task-submit/task-submit"
+  ],
+  "tabBar": {
+    "color": "#4D5E53",
+    "selectedColor": "#175238",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "今日待办"
+      },
+      {
+        "pagePath": "pages/checkin/checkin",
+        "text": "考勤打卡"
+      },
+      {
+        "pagePath": "pages/tasks/tasks",
+        "text": "实训与作业"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  },
+  "window": {
+    "navigationBarBackgroundColor": "#175238",
+    "navigationBarTitleText": "青柠集",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F7FAF3"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,66 @@
+<view class="profile-page">
+  <view class="card">
+    <view class="title">{{user && user.name ? user.name : '未认领用户'}}</view>
+    <view class="meta" wx:if="{{user && user.studentNo}}">
+      学号：{{user.studentNo}} ｜ 角色：{{user.baseRole}}
+    </view>
+    <view class="meta" wx:else>
+      <text>尚未绑定学号身份</text>
+      <button class="claim-btn" bindtap="onGoClaim">前往认领</button>
+    </view>
+
+    <button
+      class="scan-btn"
+      loading="{{scanning}}"
+      disabled="{{scanning}}"
+      bindtap="onScanWebLogin"
+    >
+      扫码登录 Web 管理后台
+    </button>
+  </view>
+
+  <view wx:if="{{errorText}}" class="error-box">{{errorText}}</view>
+
+  <view class="section">
+    <view class="section-title">我的学习状态看板</view>
+    <view wx:if="{{reminders.length > 0}}" class="card">
+      <view class="meta" style="color: #B91C1C; font-weight: 600;">
+        待办提醒（{{reminders.length}} 项待交或被退回）
+      </view>
+      <view wx:for="{{reminders}}" wx:key="taskId" class="meta">
+        [{{item.reason === 'returned' ? '被退回' : '待提交'}}] {{item.title}}
+      </view>
+    </view>
+    <view wx:if="{{dashboardCourses.length === 0}}" class="empty-tip">暂无课程学习统计</view>
+    <view wx:for="{{dashboardCourses}}" wx:key="courseId" class="card">
+      <view class="row-name">{{item.courseName}}（{{item.semester}}）</view>
+      <view class="meta">
+        出勤率：{{item.attendance.ratePercent}}%（准时 {{item.attendance.onTime}} / 迟到 {{item.attendance.late}} / 请假 {{item.attendance.leave}} / 缺勤 {{item.attendance.absent}}）
+      </view>
+      <view class="meta">
+        实训：完成 {{item.training.completed}}/{{item.training.total}}（{{item.training.completionRatePercent}}%）｜ 均分 {{item.training.avgScore !== null ? item.training.avgScore : '暂无'}}
+      </view>
+      <view class="meta">
+        作业：完成 {{item.homework.completed}}/{{item.homework.total}}（{{item.homework.completionRatePercent}}%）｜ 均分 {{item.homework.avgScore !== null ? item.homework.avgScore : '暂无'}}
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">所属组织（{{organizations.length}}）</view>
+    <view wx:if="{{organizations.length === 0}}" class="empty-tip">暂无所属组织</view>
+    <view wx:for="{{organizations}}" wx:key="id" class="row-card">
+      <text class="row-name">{{item.name}}</text>
+      <text class="row-tag">{{item.category}}</text>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">关联课程（{{courses.length}}）</view>
+    <view wx:if="{{courses.length === 0}}" class="empty-tip">暂无关联课程</view>
+    <view wx:for="{{courses}}" wx:key="id" class="row-card">
+      <text class="row-name">{{item.name}}</text>
+      <text class="row-tag">{{item.semester}}</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,22 @@
+{
+  "name": "qingning-monorepo",
+  "version": "2.0.0",
+  "private": true,
+  "description": "《青柠集》v2.0 pnpm Monorepo",
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "build:miniprogram": "pnpm --filter @qingning/miniprogram build",
+    "build:cloudfunctions": "node cloudfunctions/build-all.mjs",
+    "build": "pnpm typecheck && pnpm build:miniprogram && pnpm build:cloudfunctions"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.8.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

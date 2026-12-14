@@ -1,0 +1,66 @@
+.claim-page {
+  min-height: 100vh;
+  padding: 32rpx;
+  background-color: #F7FAF3;
+  box-sizing: border-box;
+}
+
+.claim-card {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 36rpx 32rpx;
+  border: 1rpx solid #DCE5D1;
+}
+
+.claim-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #175238;
+  margin-bottom: 12rpx;
+}
+
+.claim-desc {
+  font-size: 26rpx;
+  color: #4D5E53;
+  line-height: 1.5;
+  margin-bottom: 32rpx;
+}
+
+.field {
+  margin-bottom: 24rpx;
+}
+
+.label {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #175238;
+  margin-bottom: 10rpx;
+}
+
+.input {
+  height: 84rpx;
+  padding: 0 24rpx;
+  border: 1rpx solid #DCE5D1;
+  border-radius: 12rpx;
+  background: #F7FAF3;
+  font-size: 28rpx;
+}
+
+.error-box {
+  margin-bottom: 20rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 10rpx;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 24rpx;
+}
+
+.submit-btn {
+  margin-top: 16rpx;
+  background-color: #9EDB23;
+  color: #175238;
+  font-weight: 700;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+}

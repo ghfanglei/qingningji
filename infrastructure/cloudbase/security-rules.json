@@ -1,0 +1,7 @@
+{
+  "users": "ADMINONLY",
+  "tasks": "ADMINONLY",
+  "checkins": "ADMINONLY",
+  "agent_reviews": "ADMINONLY",
+  "audit_logs": "ADMINONLY"
+}

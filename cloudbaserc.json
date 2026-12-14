@@ -1,0 +1,49 @@
+{
+  "version": "2.0",
+  "envId": "${CLOUDBASE_ENV_ID}",
+  "functionRoot": "cloudfunctions",
+  "functions": [
+    {
+      "name": "cloudbase_auth",
+      "timeout": 10,
+      "memorySize": 128,
+      "runtime": "Nodejs18.15",
+      "installDependency": true
+    },
+    {
+      "name": "api-gateway",
+      "timeout": 30,
+      "memorySize": 256,
+      "runtime": "Nodejs18.15",
+      "installDependency": true
+    },
+    {
+      "name": "svc-core",
+      "timeout": 30,
+      "memorySize": 256,
+      "runtime": "Nodejs18.15",
+      "installDependency": true
+    },
+    {
+      "name": "svc-checkin",
+      "timeout": 20,
+      "memorySize": 256,
+      "runtime": "Nodejs18.15",
+      "installDependency": true
+    },
+    {
+      "name": "svc-task",
+      "timeout": 60,
+      "memorySize": 512,
+      "runtime": "Nodejs18.15",
+      "installDependency": true
+    },
+    {
+      "name": "svc-agent",
+      "timeout": 60,
+      "memorySize": 512,
+      "runtime": "Nodejs18.15",
+      "installDependency": true
+    }
+  ]
+}

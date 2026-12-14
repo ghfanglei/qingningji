@@ -1,0 +1,51 @@
+<view class="page">
+  <view class="tabs">
+    <view
+      class="tab {{activeTab === 'training' ? 'active' : ''}}"
+      data-tab="training"
+      bindtap="onSwitchTab"
+    >
+      实训任务
+    </view>
+    <view
+      class="tab {{activeTab === 'homework' ? 'active' : ''}}"
+      data-tab="homework"
+      bindtap="onSwitchTab"
+    >
+      课程作业
+    </view>
+  </view>
+
+  <view wx:if="{{errorText}}" class="error-box">{{errorText}}</view>
+
+  <view wx:if="{{tasks.length === 0 && !loading}}" class="empty-card">
+    <view class="empty-title">
+      {{activeTab === 'training' ? '暂无实训任务' : '暂无课程作业'}}
+    </view>
+    <view class="empty-desc">老师发布任务后将自动同步至您的当前列表与今日待办。</view>
+  </view>
+
+  <view wx:for="{{tasks}}" wx:key="id" class="task-card">
+    <view class="task-title">{{item.title}}</view>
+    <view class="task-meta">
+      状态：{{item.myParticipant ? item.myParticipant.status : 'not_submitted'}}
+      <text wx:if="{{item.myParticipant && item.myParticipant.latestVersion > 0}}">
+        ｜ 已交 v{{item.myParticipant.latestVersion}}
+      </text>
+      <text wx:if="{{item.myParticipant && item.myParticipant.finalScore !== undefined}}">
+        ｜ 得分 {{item.myParticipant.finalScore}}
+      </text>
+    </view>
+    <view wx:if="{{item.myParticipant && item.myParticipant.returnReason}}" class="return-tip">
+      退回原因：{{item.myParticipant.returnReason}}
+    </view>
+    <button
+      class="submit-btn"
+      data-id="{{item.id}}"
+      data-title="{{item.title}}"
+      bindtap="onOpenSubmit"
+    >
+      {{item.myParticipant && item.myParticipant.latestVersion > 0 ? '提交新版本' : '去提交'}}
+    </button>
+  </view>
+</view>

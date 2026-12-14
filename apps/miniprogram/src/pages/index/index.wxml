@@ -1,0 +1,81 @@
+<view class="container">
+  <view class="header-card">
+    <view class="title">今日待办</view>
+    <view wx:if="{{user && user.studentNo}}" class="identity-badge">
+      {{user.name}}（{{user.studentNo}}）· 已加入 {{orgCount}} 个组织 / {{courseCount}} 门课程
+    </view>
+    <view wx:elif="{{!loading}}" class="claim-prompt">
+      <view class="prompt-text">尚未绑定学号身份，请完成一次认领以同步全部待办与课程。</view>
+      <button class="claim-btn" bindtap="onGoClaim">立即认领学号</button>
+    </view>
+  </view>
+
+  <view wx:if="{{errorText}}" class="error-banner">{{errorText}}</view>
+
+  <view wx:if="{{user && user.studentNo}}" class="section">
+    <view class="section-title">待打卡考勤（{{pendingCheckins.length}}）</view>
+    <view wx:if="{{pendingCheckins.length === 0}}" class="empty-tip" bindtap="onGoCheckin">
+      暂无进行中的考勤，点击前往「考勤打卡」查看历史或请假
+    </view>
+    <view wx:for="{{pendingCheckins}}" wx:key="id" class="item-card" bindtap="onGoCheckin">
+      <view class="item-name">{{item.title}}</view>
+      <view class="item-meta">{{item.location || '请进入考勤页扫描信标打卡'}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{user && user.studentNo}}" class="section">
+    <view class="section-title">待完成实训与作业（{{pendingTasks.length}}）</view>
+    <view wx:if="{{pendingTasks.length === 0}}" class="empty-tip" bindtap="onGoTasks">
+      暂无待交实训与作业，点击前往「实训与作业」查看详情
+    </view>
+    <view wx:for="{{pendingTasks}}" wx:key="id" class="item-card" bindtap="onGoTasks">
+      <view class="item-name">{{item.title}}</view>
+      <view class="item-meta">{{item.category === 'training' ? '实训' : '作业'}}</view>
+    </view>
+  </view>
+
+  <!-- 教师专属 Voice-in, UI-out 静音语音助教浮窗 -->
+  <view wx:if="{{isTeacher}}" class="voice-fab" bindtap="onToggleVoicePanel">
+    {{voiceOpen ? '收起助教' : '语音助教'}}
+  </view>
+
+  <view wx:if="{{isTeacher && voiceOpen}}" class="header-card" style="margin-top: 20rpx;">
+    <view class="section-title">青柠教师助教（Voice-in · 静音卡片确认）</view>
+    <button
+      class="claim-btn"
+      bindtouchstart="onStartRecord"
+      bindtouchend="onStopRecord"
+    >
+      {{recording ? '正在聆听，松开结束…' : '按住说话（查未到 / 查未交 / 发考勤）'}}
+    </button>
+    <view style="display: flex; gap: 10rpx; margin-top: 14rpx;">
+      <input
+        style="flex: 1; padding: 12rpx; border: 1rpx solid #DCE5D1; border-radius: 8rpx; background: #F7FAF3; font-size: 26rpx;"
+        placeholder="或输入指令"
+        value="{{voiceText}}"
+        bindinput="onVoiceTextInput"
+      />
+      <button class="claim-btn" style="margin-top: 0;" loading="{{agentLoading}}" bindtap="onSendVoiceText">发送</button>
+    </view>
+
+    <view wx:if="{{agentReply}}" style="margin-top: 16rpx; padding: 16rpx; background: #F7FAF3; border-radius: 10rpx;">
+      <view class="item-meta" style="color: #175238; white-space: pre-wrap;">{{agentReply.text}}</view>
+      <button
+        wx:if="{{agentReply.card && agentReply.card.tool === 'draft_checkin_session'}}"
+        class="claim-btn"
+        style="margin-top: 12rpx;"
+        bindtap="onConfirmDraft"
+      >
+        确认发布考勤
+      </button>
+      <button
+        wx:if="{{agentReply.qqNoticeText}}"
+        class="claim-btn"
+        style="margin-top: 12rpx; background: #175238; color: #ffffff;"
+        bindtap="onCopyQqNotice"
+      >
+        一键复制 QQ 群文案
+      </button>
+    </view>
+  </view>
+</view>

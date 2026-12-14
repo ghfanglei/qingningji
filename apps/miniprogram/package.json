@@ -1,0 +1,16 @@
+{
+  "name": "@qingning/miniprogram",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build-miniprogram.mjs"
+  },
+  "dependencies": {
+    "@qingning/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "^4.0.1"
+  }
+}

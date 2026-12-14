@@ -1,0 +1,93 @@
+{
+  "collections": [
+    {
+      "collectionName": "users",
+      "indexes": [
+        {
+          "IndexName": "idx_openId_unique",
+          "MgoKeySchema": {
+            "MgoIndexKeys": [
+              { "Name": "openId", "Direction": "1" }
+            ],
+            "MgoIsUnique": true
+          }
+        }
+      ]
+    },
+    {
+      "collectionName": "checkins",
+      "indexes": [
+        {
+          "IndexName": "idx_user_createdAt",
+          "MgoKeySchema": {
+            "MgoIndexKeys": [
+              { "Name": "userId", "Direction": "1" },
+              { "Name": "createdAt", "Direction": "-1" }
+            ],
+            "MgoIsUnique": false
+          }
+        }
+      ]
+    },
+    {
+      "collectionName": "checkinRecords",
+      "indexes": [
+        {
+          "IndexName": "idx_session_user_unique",
+          "MgoKeySchema": {
+            "MgoIndexKeys": [
+              { "Name": "sessionId", "Direction": "1" },
+              { "Name": "userId", "Direction": "1" }
+            ],
+            "MgoIsUnique": true
+          }
+        }
+      ]
+    },
+    {
+      "collectionName": "checkinSessions",
+      "indexes": [
+        {
+          "IndexName": "idx_course_createdAt",
+          "MgoKeySchema": {
+            "MgoIndexKeys": [
+              { "Name": "courseId", "Direction": "1" },
+              { "Name": "createdAt", "Direction": "-1" }
+            ],
+            "MgoIsUnique": false
+          }
+        }
+      ]
+    },
+    {
+      "collectionName": "leaveRequests",
+      "indexes": [
+        {
+          "IndexName": "idx_session_status",
+          "MgoKeySchema": {
+            "MgoIndexKeys": [
+              { "Name": "sessionId", "Direction": "1" },
+              { "Name": "status", "Direction": "1" }
+            ],
+            "MgoIsUnique": false
+          }
+        }
+      ]
+    },
+    {
+      "collectionName": "tasks",
+      "indexes": [
+        {
+          "IndexName": "idx_status_createdAt",
+          "MgoKeySchema": {
+            "MgoIndexKeys": [
+              { "Name": "status", "Direction": "1" },
+              { "Name": "createdAt", "Direction": "-1" }
+            ],
+            "MgoIsUnique": false
+          }
+        }
+      ]
+    }
+  ]
+}

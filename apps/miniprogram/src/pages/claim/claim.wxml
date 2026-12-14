@@ -1,0 +1,41 @@
+<view class="claim-page">
+  <view class="claim-card">
+    <view class="claim-title">首次使用 · 学号身份一次认领</view>
+    <view class="claim-desc">
+      请输入老师导入名册中的学号与真实姓名，绑定当前微信身份后即可自动同步所属组织与课程。
+    </view>
+
+    <view class="field">
+      <text class="label">学号</text>
+      <input
+        class="input"
+        type="text"
+        placeholder="请输入学号（如 20260001）"
+        value="{{studentNo}}"
+        bindinput="onStudentNoInput"
+      />
+    </view>
+
+    <view class="field">
+      <text class="label">姓名</text>
+      <input
+        class="input"
+        type="text"
+        placeholder="请输入真实姓名"
+        value="{{name}}"
+        bindinput="onNameInput"
+      />
+    </view>
+
+    <view wx:if="{{errorText}}" class="error-box">{{errorText}}</view>
+
+    <button
+      class="submit-btn"
+      loading="{{submitting}}"
+      disabled="{{submitting}}"
+      bindtap="onSubmitClaim"
+    >
+      确认认领身份
+    </button>
+  </view>
+</view>

@@ -1,0 +1,105 @@
+<view class="page">
+  <view wx:if="{{isTeacher}}" class="mode-tabs">
+    <view class="tab {{mode === 'teacher' ? 'active' : ''}}" data-mode="teacher" bindtap="onSwitchMode">教师轻发考勤</view>
+    <view class="tab {{mode === 'student' ? 'active' : ''}}" data-mode="student" bindtap="onSwitchMode">学生打卡视图</view>
+  </view>
+
+  <view wx:if="{{errorText}}" class="error-box">
+    <text>{{errorText}}</text>
+    <button wx:if="{{needLocationSetting}}" class="setting-btn" bindtap="onOpenSetting">前往授权设置</button>
+  </view>
+  <view wx:if="{{successText}}" class="success-box">{{successText}}</view>
+
+  <!-- 学生近场打卡模式 -->
+  <view wx:if="{{mode === 'student'}}">
+    <view wx:if="{{mySessions.length === 0 && !loading}}" class="empty-card">
+      当前暂无进行中的考勤任务
+    </view>
+
+    <view wx:for="{{mySessions}}" wx:key="id" class="card">
+      <view class="title">{{item.title}}</view>
+      <view class="meta">地点：{{item.location}} ｜ 信标：{{item.deviceSnapshot.name}}</view>
+
+      <view wx:if="{{item.myRecord}}" class="status-tag done">
+        {{item.myRecord.status === 'on_time' ? '已准时签到' : '已迟到签到'}}
+      </view>
+      <view wx:elif="{{item.myLeave}}" class="status-tag">
+        请假状态：{{item.myLeave.status === 'approved' ? '已准假' : item.myLeave.status === 'rejected' ? '已驳回' : '待审核'}}
+      </view>
+      <view wx:else class="actions">
+        <button
+          wx:if="{{matchedBeacon && matchedBeacon.sessionId === item.id}}"
+          class="confirm-btn"
+          loading="{{submitting}}"
+          bindtap="onConfirmCheckin"
+        >
+          确认打卡
+        </button>
+        <button
+          wx:else
+          class="scan-btn"
+          loading="{{scanningSessionId === item.id}}"
+          data-id="{{item.id}}"
+          bindtap="onStartScan"
+        >
+          {{scanningSessionId === item.id ? '正在扫描信标…' : '扫描 iBeacon 打卡'}}
+        </button>
+        <button class="leave-btn" data-id="{{item.id}}" bindtap="onOpenLeave">申请请假</button>
+      </view>
+    </view>
+
+    <!-- 请假弹窗 -->
+    <view wx:if="{{leaveSessionId}}" class="card leave-modal">
+      <view class="title">提交请假申请</view>
+      <textarea
+        class="textarea"
+        placeholder="请输入请假原因（必填）"
+        value="{{leaveReason}}"
+        bindinput="onLeaveReasonInput"
+      />
+      <view class="actions">
+        <button class="leave-btn" bindtap="onChooseLeaveImage">
+          {{leaveImagePath ? '已选证明图' : '上传私有证明图'}}
+        </button>
+        <button class="confirm-btn" loading="{{leaveSubmitting}}" bindtap="onSubmitLeave">提交请假</button>
+        <button class="leave-btn" bindtap="onCloseLeave">取消</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 教师轻发考勤模式 -->
+  <view wx:else>
+    <view class="card">
+      <view class="title">一键发布近场考勤</view>
+      <input class="input" placeholder="考勤事项" value="{{publishTitle}}" bindinput="onTitleInput" />
+      <input class="input" placeholder="考勤地点" value="{{publishLocation}}" bindinput="onLocationInput" />
+      <picker range="{{courses}}" range-key="name" value="{{selectedCourseIdx}}" bindchange="onCourseChange">
+        <view class="picker-row">课程：{{courses[selectedCourseIdx] ? courses[selectedCourseIdx].name : '不限课程'}}</view>
+      </picker>
+      <picker range="{{organizations}}" range-key="name" value="{{selectedOrgIdx}}" bindchange="onOrgChange">
+        <view class="picker-row">组织：{{organizations[selectedOrgIdx] ? organizations[selectedOrgIdx].name : '按课程绑定组织'}}</view>
+      </picker>
+      <picker range="{{devices}}" range-key="name" value="{{selectedDeviceIdx}}" bindchange="onDeviceChange">
+        <view class="picker-row">已审核信标：{{devices[selectedDeviceIdx] ? devices[selectedDeviceIdx].name : '暂无可用设备'}}</view>
+      </picker>
+      <button class="confirm-btn" bindtap="onQuickPublish">立即发布（10分钟准时 / 30分钟截止）</button>
+    </view>
+
+    <view wx:for="{{teacherSessions}}" wx:key="id" class="card">
+      <view class="title">{{item.title}}</view>
+      <view class="meta">地点：{{item.location}} ｜ 快照人数：{{item.participantSnapshot.length}}</view>
+      <button class="scan-btn" data-id="{{item.id}}" bindtap="onViewDetail">查看实时名单与应急补签</button>
+    </view>
+
+    <view wx:if="{{activeDetail}}" class="card">
+      <view class="title">{{activeDetail.session.title}} · 实时统计</view>
+      <view class="meta">
+        准时 {{activeDetail.counts.onTimeCount}} ｜ 迟到 {{activeDetail.counts.lateCount}} ｜ 请假 {{activeDetail.counts.leaveCount}} ｜ 未到 {{activeDetail.counts.absentCount}}
+      </view>
+      <view wx:for="{{activeDetail.absentUserIds}}" wx:key="*this" class="absent-row">
+        <text>未到：{{item}}</text>
+        <button class="leave-btn" data-uid="{{item}}" bindtap="onEmergencySupplement">应急补签</button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,14 @@
+{
+  "name": "@qingning/fn-api-gateway",
+  "version": "2.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@qingning/shared": "workspace:*"
+  }
+}
