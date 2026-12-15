@@ -41,9 +41,15 @@ export interface ApiGatewayOptions {
 
 const DEFAULT_PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   'health',
+  'auth.loginByPassword',
+  'auth.loginByWechat',
+  'auth.bindWechat',
+  'auth.qrCreate',
+  'auth.qrPoll',
   'auth.web.start',
   'auth.web.poll',
   'auth.miniprogram.login',
+  'auth.silentLogin',
 ]);
 
 export function extractBearerToken(
@@ -57,7 +63,12 @@ export function extractBearerToken(
 }
 
 export function resolveTargetService(route: string): string {
-  if (route === 'health' || route.startsWith('auth.') || route.startsWith('core.')) {
+  if (
+    route === 'health' ||
+    route.startsWith('auth.') ||
+    route.startsWith('core.') ||
+    route.startsWith('admin.')
+  ) {
     return 'svc-core';
   }
   if (route.startsWith('checkin.')) {

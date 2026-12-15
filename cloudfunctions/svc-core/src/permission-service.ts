@@ -3,6 +3,7 @@ import {
   ALL_PERMISSION_CODES,
   assertGrantSubset,
   assertNonEmptyString,
+  expandRolePresetPermissions,
   PERMISSION_CODES,
   PermissionDeniedError,
   requirePermission,
@@ -12,6 +13,8 @@ import {
   type Organization,
   type OrgMember,
   type PermissionGrant,
+  type PermissionScopeType,
+  type RolePresetKey,
   type User,
 } from '@qingning/shared';
 import type { CoreDatabase } from './db';
@@ -19,9 +22,10 @@ import { loadPermissionContext, requireActiveUser } from './permission-context';
 
 export interface GrantMemberPermissionsInput {
   userId: string;
-  scopeType: 'organization' | 'course';
+  scopeType: PermissionScopeType;
   scopeId: string;
   permissions: string[];
+  presetKey?: RolePresetKey | string;
   expiresAt?: number | null;
   reason?: string;
 }
@@ -69,7 +73,7 @@ function newId(prefix: string): string {
 async function resolveScopeAndContext(
   db: CoreDatabase,
   actorId: string,
-  scopeType: 'organization' | 'course',
+  scopeType: PermissionScopeType,
   scopeId: string,
   now: number
 ) {
@@ -82,7 +86,7 @@ async function resolveScopeAndContext(
     if (!course) {
       throw new Error(`Course ${scopeId} not found`);
     }
-  } else {
+  } else if (scopeType === 'organization') {
     const res = await db.collection('organizations').doc(scopeId).get();
     org = res.data as Organization | undefined;
     if (!org) {
@@ -101,7 +105,7 @@ async function resolveScopeAndContext(
 
 function getGranterPermissions(
   ctx: Awaited<ReturnType<typeof loadPermissionContext>>,
-  scopeType: 'organization' | 'course',
+  scopeType: PermissionScopeType,
   scopeId: string,
   course: Course | undefined,
   now: number
@@ -141,11 +145,21 @@ export async function grantMemberPermissions(
 ): Promise<PermissionGrant> {
   const targetUserId = assertNonEmptyString(input.userId, 'userId');
   const scopeId = assertNonEmptyString(input.scopeId, 'scopeId');
-  if (input.scopeType !== 'organization' && input.scopeType !== 'course') {
-    throw new Error('scopeType must be organization or course');
+  if (
+    input.scopeType !== 'platform' &&
+    input.scopeType !== 'organization' &&
+    input.scopeType !== 'course'
+  ) {
+    throw new Error('scopeType must be platform, organization, or course');
   }
 
-  const permissions = [...new Set(input.permissions.map((p) => p.trim()).filter(Boolean))];
+  const rawPerms =
+    input.permissions.length > 0
+      ? input.permissions
+      : input.presetKey
+        ? expandRolePresetPermissions(input.presetKey as RolePresetKey)
+        : [];
+  const permissions = [...new Set(rawPerms.map((p) => p.trim()).filter(Boolean))];
   if (permissions.length === 0) {
     throw new Error('At least one permission must be selected');
   }
@@ -164,9 +178,11 @@ export async function grantMemberPermissions(
   );
 
   const requiredPerm =
-    input.scopeType === 'organization'
-      ? PERMISSION_CODES.ORG_PERMISSION_GRANT
-      : PERMISSION_CODES.COURSE_PERMISSION_GRANT;
+    input.scopeType === 'platform'
+      ? PERMISSION_CODES.PLATFORM_ADMIN_MANAGE
+      : input.scopeType === 'organization'
+        ? PERMISSION_CODES.ORG_PERMISSION_GRANT
+        : PERMISSION_CODES.COURSE_PERMISSION_GRANT;
 
   requirePermission(ctx, {
     permission: requiredPerm,
@@ -195,6 +211,7 @@ export async function grantMemberPermissions(
     userId: targetUserId,
     scopeType: input.scopeType,
     scopeId,
+    ...(input.presetKey ? { presetKey: input.presetKey } : {}),
     permissions,
     grantedBy: actorId,
     expiresAt,
@@ -236,9 +253,6 @@ export async function revokePermissionGrant(
   if (!existing) {
     throw new Error(`PermissionGrant ${grantId} not found`);
   }
-  if (existing.scopeType !== 'organization' && existing.scopeType !== 'course') {
-    throw new PermissionDeniedError('Cannot revoke platform grant here', 403);
-  }
 
   const ts = now();
   const { ctx } = await resolveScopeAndContext(
@@ -250,9 +264,11 @@ export async function revokePermissionGrant(
   );
 
   const requiredPerm =
-    existing.scopeType === 'organization'
-      ? PERMISSION_CODES.ORG_PERMISSION_GRANT
-      : PERMISSION_CODES.COURSE_PERMISSION_GRANT;
+    existing.scopeType === 'platform'
+      ? PERMISSION_CODES.PLATFORM_ADMIN_MANAGE
+      : existing.scopeType === 'organization'
+        ? PERMISSION_CODES.ORG_PERMISSION_GRANT
+        : PERMISSION_CODES.COURSE_PERMISSION_GRANT;
 
   requirePermission(ctx, {
     permission: requiredPerm,
@@ -296,7 +312,7 @@ export async function revokePermissionGrant(
 export async function listScopeMembersWithGrants(
   db: CoreDatabase,
   actorId: string,
-  input: { scopeType: 'organization' | 'course'; scopeId: string },
+  input: { scopeType: PermissionScopeType; scopeId: string },
   now: () => number = Date.now
 ): Promise<ScopeMemberWithGrants[]> {
   const user = await requireActiveUser(db, actorId);
@@ -305,9 +321,11 @@ export async function listScopeMembersWithGrants(
     const { ctx } = await resolveScopeAndContext(db, actorId, input.scopeType, input.scopeId, ts);
     requirePermission(ctx, {
       permission:
-        input.scopeType === 'organization'
-          ? PERMISSION_CODES.ORG_READ
-          : PERMISSION_CODES.COURSE_READ,
+        input.scopeType === 'platform'
+          ? PERMISSION_CODES.PLATFORM_ADMIN_MANAGE
+          : input.scopeType === 'organization'
+            ? PERMISSION_CODES.ORG_READ
+            : PERMISSION_CODES.COURSE_READ,
       scopeType: input.scopeType,
       scopeId: input.scopeId,
       isWrite: false,
@@ -334,6 +352,16 @@ export async function listScopeMembersWithGrants(
     const list = grantsByUser.get(g.userId) ?? [];
     list.push(g);
     grantsByUser.set(g.userId, list);
+  }
+
+  if (input.scopeType === 'platform') {
+    return (usersRes.data as User[]).map((u) => ({
+      userId: u.id,
+      name: u.name || u.accountNo || u.studentNo || u.id,
+      studentNo: u.studentNo ?? u.accountNo,
+      baseRole: u.baseRole,
+      grants: (grantsByUser.get(u.id) ?? []).sort((a, b) => b.createdAt - a.createdAt),
+    }));
   }
 
   const targetOrgIds = new Set<string>();

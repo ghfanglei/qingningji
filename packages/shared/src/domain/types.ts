@@ -4,6 +4,12 @@ export type UserStatus = 'active' | 'disabled';
 
 export interface User {
   id: string;
+  accountNo?: string;
+  passwordHash?: string;
+  passwordSalt?: string;
+  mustChangePassword?: boolean;
+  wechatOpenId?: string | null;
+  wechatUnionId?: string | null;
   unionId?: string;
   unionIdPending?: boolean;
   miniProgramOpenId?: string;
@@ -15,8 +21,28 @@ export interface User {
   avatarUrl?: string;
   baseRole: BaseRole;
   status: UserStatus;
+  lastLoginAt?: number;
   createdAt: number;
   updatedAt: number;
+}
+
+export type SafeUser = Omit<User, 'passwordHash' | 'passwordSalt'>;
+
+export interface ScopedGrantSummary {
+  grantId: string;
+  scopeType: PermissionScopeType;
+  scopeId: string;
+  scopeName?: string;
+  presetKey?: string;
+  permissions: string[];
+  expiresAt?: number | null;
+}
+
+export interface SessionProfile {
+  user: SafeUser;
+  scopedGrants: ScopedGrantSummary[];
+  capabilities: string[];
+  navMenus: string[];
 }
 
 export interface Organization {
@@ -85,6 +111,7 @@ export interface PermissionGrant {
   userId: string;
   scopeType: PermissionScopeType;
   scopeId: string;
+  presetKey?: string;
   permissions: string[];
   grantedBy: string;
   expiresAt?: number | null;

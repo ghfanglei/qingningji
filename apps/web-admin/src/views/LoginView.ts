@@ -1,4 +1,4 @@
-import { QINGNING_UI_TOKENS } from '@qingning/shared';
+import { QINGNING_UI_TOKENS, type SessionProfile } from '@qingning/shared';
 import type { CoreApiClient } from '../core/api';
 import { el, mountChildren } from '../core/dom';
 
@@ -9,10 +9,58 @@ export interface LoginViewHandle {
 export function mountLoginView(
   container: HTMLElement,
   api: CoreApiClient,
-  onSuccess: (sessionToken: string) => void
+  onSuccess: (sessionToken: string, sessionProfile?: SessionProfile) => void
 ): LoginViewHandle {
   let pollTimer: number | null = null;
   let destroyed = false;
+  let activeTab: 'password' | 'qr' = 'password';
+
+  const tabPasswordBtn = el('button', { type: 'button' }, ['账号密码登录']) as HTMLButtonElement;
+  const tabQrBtn = el('button', { type: 'button' }, ['小程序扫码登录']) as HTMLButtonElement;
+
+  const accountInput = el('input', {
+    type: 'text',
+    placeholder: '学号 / 工号 / 管理员账号',
+    autocomplete: 'username',
+    style: `width: 100%; padding: 10px 12px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 8px; box-sizing: border-box; font-size: 14px;`,
+  }) as HTMLInputElement;
+
+  const passwordInput = el('input', {
+    type: 'password',
+    placeholder: '请输入登录密码（学生初始密码为学号后 6 位）',
+    autocomplete: 'current-password',
+    style: `width: 100%; padding: 10px 12px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 8px; box-sizing: border-box; font-size: 14px;`,
+  }) as HTMLInputElement;
+
+  const pwdErrorText = el('div', {
+    style: 'min-height: 18px; font-size: 12px; color: #b91c1c; text-align: left;',
+  });
+
+  const submitPwdBtn = el(
+    'button',
+    {
+      type: 'submit',
+      style: `width: 100%; padding: 10px 16px; border: none; border-radius: 8px; background: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;`,
+    },
+    ['登录工作台']
+  ) as HTMLButtonElement;
+
+  const passwordForm = el(
+    'form',
+    { style: 'display: grid; gap: 12px; margin-top: 16px; text-align: left;' },
+    [
+      el('label', { style: 'display: grid; gap: 6px; font-size: 13px;' }, [
+        el('span', { style: 'font-weight: 600;' }, ['账号']),
+        accountInput,
+      ]),
+      el('label', { style: 'display: grid; gap: 6px; font-size: 13px;' }, [
+        el('span', { style: 'font-weight: 600;' }, ['密码']),
+        passwordInput,
+      ]),
+      pwdErrorText,
+      submitPwdBtn,
+    ]
+  );
 
   const statusText = el(
     'p',
@@ -36,6 +84,8 @@ export function mountLoginView(
     ['刷新登录码']
   );
 
+  const qrPanel = el('div', { style: 'display: none;' }, [codeBox, statusText, refreshBtn]);
+
   const card = el(
     'section',
     {
@@ -47,18 +97,24 @@ export function mountLoginView(
         {
           style: `margin: 0 0 8px; font-size: 20px; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen};`,
         },
-        ['管理员 / 教师扫码登录']
+        ['青柠集统一登录']
       ),
       el(
         'p',
         {
-          style: `margin: 0; font-size: 13px; color: ${QINGNING_UI_TOKENS.colors.textSecondary}; line-height: 1.6;`,
+          style: `margin: 0 0 16px; font-size: 13px; color: ${QINGNING_UI_TOKENS.colors.textSecondary}; line-height: 1.6;`,
         },
-        ['仅限已审核授权的教师、管理员或受托班委登录。请使用已绑定身份的「青柠点到」小程序扫码或确认登录码。']
+        ['支持管理员、授课教师与学生登录；系统将根据身份与授权自动进入对应工作台。']
       ),
-      codeBox,
-      statusText,
-      refreshBtn,
+      el(
+        'div',
+        {
+          style: `display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; border-radius: 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border};`,
+        },
+        [tabPasswordBtn, tabQrBtn]
+      ),
+      passwordForm,
+      qrPanel,
     ]
   );
 
@@ -69,6 +125,23 @@ export function mountLoginView(
     }
   }
 
+  function syncTabs() {
+    const activeStyle = `padding: 8px 10px; border-radius: 6px; border: none; background: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; color: #ffffff; font-size: 13px; font-weight: 600; cursor: pointer;`;
+    const idleStyle = `padding: 8px 10px; border-radius: 6px; border: none; background: transparent; color: ${QINGNING_UI_TOKENS.colors.textSecondary}; font-size: 13px; cursor: pointer;`;
+
+    tabPasswordBtn.setAttribute('style', activeTab === 'password' ? activeStyle : idleStyle);
+    tabQrBtn.setAttribute('style', activeTab === 'qr' ? activeStyle : idleStyle);
+
+    passwordForm.style.display = activeTab === 'password' ? 'grid' : 'none';
+    qrPanel.style.display = activeTab === 'qr' ? 'block' : 'none';
+
+    if (activeTab === 'qr') {
+      void startChallenge();
+    } else {
+      stopPolling();
+    }
+  }
+
   async function startChallenge() {
     stopPolling();
     statusText.textContent = '正在获取登录码...';
@@ -76,7 +149,7 @@ export function mountLoginView(
 
     try {
       const challenge = await api.startWebLogin();
-      if (destroyed) return;
+      if (destroyed || activeTab !== 'qr') return;
 
       if (challenge.qrCodeDataUrl) {
         const img = el('img', {
@@ -103,15 +176,16 @@ export function mountLoginView(
       statusText.textContent = '等待小程序确认授权...';
 
       pollTimer = window.setInterval(async () => {
-        if (destroyed) return;
+        if (destroyed || activeTab !== 'qr') return;
         try {
           const res = await api.pollWebLogin({
             challengeId: challenge.challengeId,
             verifier: challenge.verifier,
           });
-          if (res.status === 'confirmed' && res.sessionToken) {
+          const token = res.token ?? res.sessionToken;
+          if (res.status === 'confirmed' && token) {
             stopPolling();
-            onSuccess(res.sessionToken);
+            onSuccess(token, res.sessionProfile);
           }
         } catch (err) {
           stopPolling();
@@ -125,12 +199,48 @@ export function mountLoginView(
     }
   }
 
+  tabPasswordBtn.addEventListener('click', () => {
+    activeTab = 'password';
+    syncTabs();
+  });
+
+  tabQrBtn.addEventListener('click', () => {
+    activeTab = 'qr';
+    syncTabs();
+  });
+
+  passwordForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const accountNo = accountInput.value.trim();
+    const password = passwordInput.value;
+    if (!accountNo || !password) {
+      pwdErrorText.textContent = '请输入账号和密码';
+      return;
+    }
+
+    pwdErrorText.textContent = '';
+    submitPwdBtn.disabled = true;
+    submitPwdBtn.textContent = '登录中...';
+
+    try {
+      const res = await api.loginByPassword({ accountNo, password });
+      if (!destroyed) {
+        onSuccess(res.token, res.sessionProfile);
+      }
+    } catch (err) {
+      pwdErrorText.textContent = err instanceof Error ? err.message : '登录失败，请重试';
+    } finally {
+      submitPwdBtn.disabled = false;
+      submitPwdBtn.textContent = '登录工作台';
+    }
+  });
+
   refreshBtn.addEventListener('click', () => {
     void startChallenge();
   });
 
   mountChildren(container, [card]);
-  void startChallenge();
+  syncTabs();
 
   return {
     destroy() {

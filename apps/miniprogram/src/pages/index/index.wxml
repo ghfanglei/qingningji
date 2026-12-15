@@ -1,18 +1,30 @@
 <view class="container">
   <view class="header-card">
     <view class="title">今日待办</view>
-    <view wx:if="{{user && user.studentNo}}" class="identity-badge">
-      {{user.name}}（{{user.studentNo}}）· 已加入 {{orgCount}} 个组织 / {{courseCount}} 门课程
+    <view wx:if="{{bound && user}}" class="identity-badge">
+      {{user.name || user.accountNo}}（{{user.accountNo || user.studentNo || user.baseRole}}）· 已加入 {{orgCount}} 个组织 / {{courseCount}} 门课程
     </view>
     <view wx:elif="{{!loading}}" class="claim-prompt">
-      <view class="prompt-text">尚未绑定学号身份，请完成一次认领以同步全部待办与课程。</view>
-      <button class="claim-btn" bindtap="onGoClaim">立即认领学号</button>
+      <view class="prompt-text">尚未绑定账号身份，请使用学号/工号与密码完成绑定。</view>
+      <button class="claim-btn" bindtap="onGoClaim">前往绑定账号</button>
     </view>
   </view>
 
   <view wx:if="{{errorText}}" class="error-banner">{{errorText}}</view>
 
-  <view wx:if="{{user && user.studentNo}}" class="section">
+  <view wx:if="{{bound && (canManageCheckin || canManageTask)}}" class="section">
+    <view class="section-title">受托管理工作台</view>
+    <view wx:if="{{canManageCheckin}}" class="item-card" bindtap="onGoCheckin">
+      <view class="item-name">考勤管理工作台</view>
+      <view class="item-meta">您拥有考勤管理权限，可发起考勤、审批请假与更正记录</view>
+    </view>
+    <view wx:if="{{canManageTask}}" class="item-card" bindtap="onGoTasks">
+      <view class="item-name">实训与作业管理</view>
+      <view class="item-meta">您拥有任务管理权限，可查看提交与协助批改</view>
+    </view>
+  </view>
+
+  <view wx:if="{{bound && user}}" class="section">
     <view class="section-title">待打卡考勤（{{pendingCheckins.length}}）</view>
     <view wx:if="{{pendingCheckins.length === 0}}" class="empty-tip" bindtap="onGoCheckin">
       暂无进行中的考勤，点击前往「考勤打卡」查看历史或请假
@@ -23,7 +35,7 @@
     </view>
   </view>
 
-  <view wx:if="{{user && user.studentNo}}" class="section">
+  <view wx:if="{{bound && user}}" class="section">
     <view class="section-title">待完成实训与作业（{{pendingTasks.length}}）</view>
     <view wx:if="{{pendingTasks.length === 0}}" class="empty-tip" bindtap="onGoTasks">
       暂无待交实训与作业，点击前往「实训与作业」查看详情

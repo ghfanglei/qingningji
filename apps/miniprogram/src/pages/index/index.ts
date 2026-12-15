@@ -4,8 +4,10 @@ import {
   type MpAgentReply,
 } from '../../utils/agentApi';
 import {
+  clearCachedSessionProfile,
   getDailyTodos,
-  silentLogin,
+  loginByWechat,
+  setCachedSessionProfile,
   type MpCheckinSessionSummary,
   type MpTaskSummary,
   type MpUser,
@@ -24,8 +26,11 @@ Page({
 
   data: {
     loading: true,
+    bound: false,
     user: null as MpUser | null,
     isTeacher: false,
+    canManageCheckin: false,
+    canManageTask: false,
     orgCount: 0,
     courseCount: 0,
     pendingCheckins: [] as MpCheckinSessionSummary[],
@@ -75,14 +80,31 @@ Page({
   async loadTodos() {
     this.setData({ loading: true, errorText: '' });
     try {
-      const login = await silentLogin();
-      wx.setStorageSync('qingning_user_id', login.user.id);
+      const login = await loginByWechat();
+      if (!login.bound) {
+        clearCachedSessionProfile();
+        this.setData({
+          loading: false,
+          bound: false,
+          user: null,
+          isTeacher: false,
+          canManageCheckin: false,
+          canManageTask: false,
+        });
+        return;
+      }
 
-      const todos = await getDailyTodos(login.user.id);
+      const profile = login.sessionProfile;
+      setCachedSessionProfile(profile);
+
+      const todos = await getDailyTodos(profile.user.id);
       this.setData({
         loading: false,
-        user: todos.user,
-        isTeacher: todos.user.baseRole === 'teacher',
+        bound: true,
+        user: profile.user,
+        isTeacher: profile.user.baseRole === 'teacher',
+        canManageCheckin: profile.capabilities.includes('checkin:manage'),
+        canManageTask: profile.capabilities.includes('task:manage'),
         orgCount: todos.organizations.length,
         courseCount: todos.courses.length,
         pendingCheckins: todos.pendingCheckins,

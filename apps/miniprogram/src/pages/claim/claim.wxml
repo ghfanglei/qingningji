@@ -1,29 +1,29 @@
 <view class="claim-page">
   <view class="claim-card">
-    <view class="claim-title">首次使用 · 学号身份一次认领</view>
+    <view class="claim-title">账号绑定 · 微信身份校验</view>
     <view class="claim-desc">
-      请输入老师导入名册中的学号与真实姓名，绑定当前微信身份后即可自动同步所属组织与课程。
+      请输入学号/工号及登录密码绑定当前微信（学生初始密码为学号后 6 位）。绑定后可免密进入并同步所属组织与课程。
     </view>
 
     <view class="field">
-      <text class="label">学号</text>
+      <text class="label">学号 / 工号</text>
       <input
         class="input"
         type="text"
-        placeholder="请输入学号（如 20260001）"
-        value="{{studentNo}}"
-        bindinput="onStudentNoInput"
+        placeholder="请输入学号或工号"
+        value="{{accountNo}}"
+        bindinput="onAccountNoInput"
       />
     </view>
 
     <view class="field">
-      <text class="label">姓名</text>
+      <text class="label">登录密码</text>
       <input
         class="input"
-        type="text"
-        placeholder="请输入真实姓名"
-        value="{{name}}"
-        bindinput="onNameInput"
+        password="true"
+        placeholder="请输入密码（默认学号后 6 位）"
+        value="{{password}}"
+        bindinput="onPasswordInput"
       />
     </view>
 
@@ -33,9 +33,9 @@
       class="submit-btn"
       loading="{{submitting}}"
       disabled="{{submitting}}"
-      bindtap="onSubmitClaim"
+      bindtap="onSubmitBind"
     >
-      确认认领身份
+      验证并绑定微信
     </button>
   </view>
 </view>

@@ -1,12 +1,48 @@
 <view class="profile-page">
   <view class="card">
-    <view class="title">{{user && user.name ? user.name : '未认领用户'}}</view>
-    <view class="meta" wx:if="{{user && user.studentNo}}">
-      学号：{{user.studentNo}} ｜ 角色：{{user.baseRole}}
+    <view class="title">{{user && (user.name || user.accountNo) ? (user.name || user.accountNo) : '未绑定用户'}}</view>
+    <view class="meta" wx:if="{{user && (user.accountNo || user.studentNo)}}">
+      账号：{{user.accountNo || user.studentNo}} ｜ 角色：{{user.baseRole}}
     </view>
     <view class="meta" wx:else>
-      <text>尚未绑定学号身份</text>
-      <button class="claim-btn" bindtap="onGoClaim">前往认领</button>
+      <text>尚未绑定学号/工号身份</text>
+      <button class="claim-btn" bindtap="onGoClaim">前往绑定</button>
+    </view>
+
+    <view wx:if="{{user}}" style="display: flex; gap: 12rpx; margin-top: 12rpx; flex-wrap: wrap;">
+      <button class="claim-btn" bindtap="onTogglePwdForm">
+        {{showPwdForm ? '收起改密' : '修改密码'}}
+      </button>
+      <button class="claim-btn" style="background: #fef2f2; color: #b91c1c;" bindtap="onUnbindWechat">
+        解绑微信
+      </button>
+    </view>
+
+    <view wx:if="{{showPwdForm}}" style="margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #DCE5D1;">
+      <input
+        class="web-code-input"
+        style="margin-bottom: 10rpx;"
+        password="true"
+        placeholder="原密码（首次改密可留空）"
+        value="{{oldPassword}}"
+        bindinput="onOldPasswordInput"
+      />
+      <input
+        class="web-code-input"
+        style="margin-bottom: 10rpx;"
+        password="true"
+        placeholder="新密码（至少 6 位）"
+        value="{{newPassword}}"
+        bindinput="onNewPasswordInput"
+      />
+      <button
+        class="web-code-btn"
+        loading="{{pwdSubmitting}}"
+        disabled="{{pwdSubmitting}}"
+        bindtap="onSubmitChangePassword"
+      >
+        确认修改密码
+      </button>
     </view>
 
     <button

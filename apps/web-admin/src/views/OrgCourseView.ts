@@ -1,12 +1,18 @@
 import {
   QINGNING_UI_TOKENS,
+  type AuditLog,
   type OrgCreationRequest,
   type Organization,
+  type PermissionScopeType,
+  type SafeUser,
+  type SessionProfile,
 } from '@qingning/shared';
+import { renderAdminOverviewSection } from '../components/AdminOverviewSection';
 import {
   renderAgentWorkbenchSection,
   type AgentChatMessage,
 } from '../components/AgentWorkbenchSection';
+import { renderStudentWorkspaceSection } from '../components/StudentWorkspaceSection';
 import { renderCheckinSection } from '../components/CheckinSection';
 import { renderCourseSection } from '../components/CourseSection';
 import { renderExportSection } from '../components/ExportSection';
@@ -46,7 +52,10 @@ import {
 import { writeXlsx } from '../core/xlsxWriter';
 
 export interface OrgCourseState extends Record<string, unknown> {
+  sessionProfile: SessionProfile | null;
   activeTab:
+    | 'admin-overview'
+    | 'student-home'
     | 'workbench'
     | 'org-course'
     | 'roster'
@@ -54,6 +63,8 @@ export interface OrgCourseState extends Record<string, unknown> {
     | 'training'
     | 'homework'
     | 'export';
+  adminUsers: SafeUser[];
+  auditLogs: AuditLog[];
   checkinSubTab: 'sessions' | 'devices' | 'leaves';
   agentBrief: TeacherDailyBrief | null;
   agentMessages: AgentChatMessage[];
@@ -76,11 +87,12 @@ export interface OrgCourseState extends Record<string, unknown> {
   taskGradeTarget: { taskId: string; userId: string } | null;
   unbindTargetUserId: string | null;
   permModal: {
-    scopeType: 'organization' | 'course';
+    scopeType: PermissionScopeType;
     scopeId: string;
     scopeName: string;
     members: ScopeMemberWithGrants[];
     selectedMemberId: string | null;
+    selectedPresetKey: string | null;
     selectedPermissions: string[];
     expiresOption: string;
   } | null;
@@ -94,12 +106,26 @@ export interface OrgCourseState extends Record<string, unknown> {
  * 挂载「组织与课程管理」视图：
  * 采用局部区域节点挂载与事件委托，不使用演示数据，空态给出明确引导。
  */
+function defaultTabForProfile(profile?: SessionProfile | null): OrgCourseState['activeTab'] {
+  if (!profile) return 'org-course';
+  if (profile.user.baseRole === 'system_admin') return 'admin-overview';
+  if (profile.user.baseRole === 'teacher') return 'workbench';
+  return 'student-home';
+}
+
 export function mountOrgCourseView(
   container: HTMLElement,
-  api: CoreApiClient
+  api: CoreApiClient,
+  options: {
+    initialProfile?: SessionProfile | null;
+    onOpenChangePassword?: () => void;
+  } = {}
 ): { refresh: () => Promise<void>; destroy: () => void } {
   const store = createStore<OrgCourseState>({
-    activeTab: 'workbench',
+    sessionProfile: options.initialProfile ?? null,
+    activeTab: defaultTabForProfile(options.initialProfile),
+    adminUsers: [],
+    auditLogs: [],
     checkinSubTab: 'sessions',
     agentBrief: null,
     agentMessages: [],
@@ -130,9 +156,15 @@ export function mountOrgCourseView(
 
   const tabsContainer = el('div', {
     'data-region': 'tabs',
-    style: 'display: flex; gap: 8px; margin-bottom: 20px;',
+    style: 'display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;',
   });
   const bannerContainer = el('div', { 'data-region': 'banner' });
+  const adminOverviewContainer = el('section', {
+    'data-region': 'admin-overview',
+  });
+  const studentHomeContainer = el('section', {
+    'data-region': 'student-home',
+  });
   const workbenchContainer = el('section', {
     'data-region': 'workbench',
   });
@@ -162,6 +194,8 @@ export function mountOrgCourseView(
   mountChildren(container, [
     tabsContainer,
     bannerContainer,
+    adminOverviewContainer,
+    studentHomeContainer,
     workbenchContainer,
     orgContainer,
     courseContainer,
@@ -231,26 +265,41 @@ export function mountOrgCourseView(
         [label]
       );
     };
-    mountChildren(tabsContainer, [
-      tabBtn('workbench', '青柠助教工作台'),
-      tabBtn('org-course', '组织与课程管理'),
-      tabBtn('roster', '名册导入与认领管理'),
-      tabBtn('checkin', '考勤与设备管理'),
-      tabBtn('training', '实训管理'),
-      tabBtn('homework', '作业管理'),
-      tabBtn('export', '综合 Excel 导出'),
-    ]);
+
+    const allowedMenus = new Set(state.sessionProfile?.navMenus ?? ['org-course']);
+    const tabDefs: Array<{ key: OrgCourseState['activeTab']; label: string }> = [
+      { key: 'admin-overview', label: '系统管理与审计' },
+      { key: 'student-home', label: '我的学习工作台' },
+      { key: 'workbench', label: '青柠助教工作台' },
+      { key: 'org-course', label: '组织与课程管理' },
+      { key: 'roster', label: '名册导入与认领管理' },
+      { key: 'checkin', label: '考勤与设备管理' },
+      { key: 'training', label: '实训管理' },
+      { key: 'homework', label: '作业管理' },
+      { key: 'export', label: '综合 Excel 导出' },
+    ];
+
+    const visibleButtons = tabDefs
+      .filter((item) => allowedMenus.has(item.key))
+      .map((item) => tabBtn(item.key, item.label));
+
+    mountChildren(tabsContainer, visibleButtons);
   }
 
   function renderAll(state: OrgCourseState) {
     renderTabs(state);
     renderBanner(state);
+    const isAdminOverview = state.activeTab === 'admin-overview';
+    const isStudentHome = state.activeTab === 'student-home';
     const isWorkbench = state.activeTab === 'workbench';
     const isOrgCourse = state.activeTab === 'org-course';
     const isRoster = state.activeTab === 'roster';
     const isCheckin = state.activeTab === 'checkin';
     const isTask = state.activeTab === 'training' || state.activeTab === 'homework';
     const isExport = state.activeTab === 'export';
+
+    adminOverviewContainer.style.display = isAdminOverview ? 'block' : 'none';
+    studentHomeContainer.style.display = isStudentHome ? 'block' : 'none';
     workbenchContainer.style.display = isWorkbench ? 'block' : 'none';
     orgContainer.style.display = isOrgCourse ? 'block' : 'none';
     courseContainer.style.display = isOrgCourse ? 'block' : 'none';
@@ -259,7 +308,19 @@ export function mountOrgCourseView(
     taskContainer.style.display = isTask ? 'block' : 'none';
     exportContainer.style.display = isExport ? 'block' : 'none';
 
-    if (isWorkbench) {
+    if (isAdminOverview) {
+      renderAdminOverviewSection(adminOverviewContainer, {
+        users: state.adminUsers,
+        auditLogs: state.auditLogs,
+        loading: state.loading,
+      });
+    } else if (isStudentHome && state.sessionProfile) {
+      renderStudentWorkspaceSection(studentHomeContainer, {
+        profile: state.sessionProfile,
+        organizations: state.organizations,
+        courses: state.courses,
+      });
+    } else if (isWorkbench) {
       renderAgentWorkbenchSection(workbenchContainer, {
         brief: state.agentBrief,
         messages: state.agentMessages,
@@ -337,6 +398,13 @@ export function mountOrgCourseView(
   async function refresh() {
     store.setState({ loading: true, errorMessage: null });
     try {
+      const profile =
+        store.getState().sessionProfile ?? (await api.getSessionProfile().catch(() => null));
+      const isTeacher = profile?.user.baseRole === 'teacher';
+      const isAdmin =
+        profile?.user.baseRole === 'system_admin' ||
+        profile?.capabilities.includes('platform:admin');
+
       const [
         organizations,
         requests,
@@ -347,18 +415,32 @@ export function mountOrgCourseView(
         leaveRequests,
         tasks,
         agentBrief,
+        adminUsers,
+        auditLogs,
       ] = await Promise.all([
-        api.listOrganizations(),
-        api.listOrgRequests(),
-        api.listCourses(),
+        api.listOrganizations().catch(() => [] as Organization[]),
+        api.listOrgRequests().catch(() => [] as OrgCreationRequest[]),
+        api.listCourses().catch(() => [] as CourseWithOrgs[]),
         api.listRosterStudents().catch(() => [] as RosterStudentItem[]),
         api.listCheckinDevices().catch(() => [] as CheckinDeviceItem[]),
         api.listCheckinSessions().catch(() => [] as CheckinSessionItem[]),
         api.listLeaveRequests().catch(() => [] as LeaveRequestItem[]),
         api.listTasks().catch(() => [] as TaskDefinitionItem[]),
-        api.getTeacherDailyBrief().catch(() => null),
+        isTeacher ? api.getTeacherDailyBrief().catch(() => null) : Promise.resolve(null),
+        isAdmin ? api.listAdminUsers().catch(() => [] as SafeUser[]) : Promise.resolve([] as SafeUser[]),
+        isAdmin ? api.listAuditLogs(50).catch(() => [] as AuditLog[]) : Promise.resolve([] as AuditLog[]),
       ]);
+
+      const currentTab = store.getState().activeTab;
+      const allowedMenus = profile?.navMenus ?? [];
+      const nextTab =
+        allowedMenus.length > 0 && !allowedMenus.includes(currentTab)
+          ? defaultTabForProfile(profile)
+          : currentTab;
+
       store.setState({
+        sessionProfile: profile,
+        activeTab: nextTab,
         organizations,
         requests,
         courses,
@@ -368,6 +450,8 @@ export function mountOrgCourseView(
         leaveRequests,
         tasks,
         agentBrief,
+        adminUsers,
+        auditLogs,
         loading: false,
       });
     } catch (err) {
@@ -425,20 +509,48 @@ export function mountOrgCourseView(
     delegate(container, 'click', '[data-action="switch-tab"]', (_ev, target) => {
       const raw = target.dataset.tab;
       const tab: OrgCourseState['activeTab'] =
-        raw === 'workbench'
-          ? 'workbench'
-          : raw === 'roster'
-            ? 'roster'
-            : raw === 'checkin'
-              ? 'checkin'
-              : raw === 'training'
-                ? 'training'
-                : raw === 'homework'
-                  ? 'homework'
-                  : raw === 'export'
-                    ? 'export'
-                    : 'org-course';
+        raw === 'admin-overview'
+          ? 'admin-overview'
+          : raw === 'student-home'
+            ? 'student-home'
+            : raw === 'workbench'
+              ? 'workbench'
+              : raw === 'roster'
+                ? 'roster'
+                : raw === 'checkin'
+                  ? 'checkin'
+                  : raw === 'training'
+                    ? 'training'
+                    : raw === 'homework'
+                      ? 'homework'
+                      : raw === 'export'
+                        ? 'export'
+                        : 'org-course';
       store.setState({ activeTab: tab });
+    }),
+    delegate(container, 'click', '[data-action="open-change-password"]', () => {
+      options.onOpenChangePassword?.();
+    }),
+    delegate(container, 'click', '[data-action="admin-reset-password"]', (_ev, target) => {
+      const userId = target.dataset.userId ?? '';
+      if (!userId) return;
+      const newPassword = window.prompt('请输入重置后的临时密码（留空则学生默认学号后 6 位）：', '');
+      if (newPassword === null) return;
+      void runAction(async () => {
+        await api.adminResetPassword({
+          targetUserId: userId,
+          newPassword: newPassword.trim() || undefined,
+        });
+      });
+    }),
+    delegate(container, 'click', '[data-action="admin-unbind-wechat"]', (_ev, target) => {
+      const userId = target.dataset.userId ?? '';
+      if (!userId) return;
+      const reason = window.prompt('请输入强制解绑微信的原因：', '管理员后台强制解绑');
+      if (!reason?.trim()) return;
+      void runAction(async () => {
+        await api.unbindWechat({ targetUserId: userId, reason: reason.trim() });
+      });
     }),
     delegate(container, 'click', '[data-action="agent-quick-prompt"]', (_ev, target) => {
       const prompt = target.dataset.prompt ?? '';
@@ -896,7 +1008,12 @@ export function mountOrgCourseView(
       });
     }),
     delegate(container, 'click', '[data-action="open-perm-modal"]', (_ev, target) => {
-      const scopeType = target.dataset.scopeType === 'course' ? 'course' : 'organization';
+      const scopeType: PermissionScopeType =
+        target.dataset.scopeType === 'platform'
+          ? 'platform'
+          : target.dataset.scopeType === 'course'
+            ? 'course'
+            : 'organization';
       const scopeId = target.dataset.scopeId ?? '';
       const scopeName = target.dataset.scopeName ?? '';
       if (!scopeId) return;
@@ -912,6 +1029,7 @@ export function mountOrgCourseView(
               scopeName,
               members,
               selectedMemberId: members[0]?.userId ?? null,
+              selectedPresetKey: null,
               selectedPermissions: [],
               expiresOption: 'semester',
             },
@@ -939,7 +1057,13 @@ export function mountOrgCourseView(
       if (!preset) return;
       store.setState((prev) =>
         prev.permModal
-          ? { permModal: { ...prev.permModal, selectedPermissions: [...preset.permissions] } }
+          ? {
+              permModal: {
+                ...prev.permModal,
+                selectedPresetKey: presetKey,
+                selectedPermissions: [...preset.permissions],
+              },
+            }
           : {}
       );
     }),
@@ -982,6 +1106,7 @@ export function mountOrgCourseView(
             scopeType: modal.scopeType,
             scopeId: modal.scopeId,
             permissions: modal.selectedPermissions,
+            presetKey: modal.selectedPresetKey ?? undefined,
             expiresAt,
           });
           const members = await api.listScopeMembers({
@@ -991,7 +1116,7 @@ export function mountOrgCourseView(
           store.setState((prev) => ({
             loading: false,
             permModal: prev.permModal
-              ? { ...prev.permModal, members, selectedPermissions: [] }
+              ? { ...prev.permModal, members, selectedPresetKey: null, selectedPermissions: [] }
               : null,
           }));
         } catch (err) {

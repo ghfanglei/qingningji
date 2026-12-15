@@ -1,8 +1,12 @@
 import type {
+  AuditLog,
   Course,
   OrgCreationRequest,
   Organization,
   PermissionGrant,
+  PermissionScopeType,
+  SafeUser,
+  SessionProfile,
 } from '@qingning/shared';
 
 export interface CourseWithOrgs extends Course {
@@ -262,19 +266,37 @@ export function createCoreApiClient(config: GatewayClientConfig = {}) {
   }
 
   return {
+    loginByPassword: (input: { accountNo: string; password: string }) =>
+      call<{
+        token: string;
+        expiresAt: number;
+        mustChangePassword: boolean;
+        sessionProfile: SessionProfile;
+      }>('auth.loginByPassword', input),
+    getSessionProfile: () => call<SessionProfile>('auth.getSessionProfile'),
+    changePassword: (input: { oldPassword?: string; newPassword: string }) =>
+      call<{ changed: true; sessionProfile: SessionProfile }>('auth.changePassword', input),
+    unbindWechat: (input: { targetUserId?: string; reason?: string } = {}) =>
+      call<{ unbound: true; userId: string }>('auth.unbindWechat', input),
+    adminResetPassword: (input: { targetUserId: string; newPassword?: string; reason?: string }) =>
+      call<{ reset: true; userId: string; mustChangePassword: true }>('admin.resetPassword', input),
+    listAdminUsers: () => call<SafeUser[]>('admin.users.list'),
+    listAuditLogs: (limit = 100) => call<AuditLog[]>('admin.auditLogs', { limit }),
     startWebLogin: () =>
       call<{
         challengeId: string;
         verifier: string;
         expiresAt: number;
         qrCodeDataUrl: string | null;
-      }>('auth.web.start'),
+      }>('auth.qrCreate'),
     pollWebLogin: (input: { challengeId: string; verifier: string }) =>
       call<{
         status: 'pending' | 'confirmed';
+        token?: string;
         sessionToken?: string;
         expiresAt?: number;
-      }>('auth.web.poll', input),
+        sessionProfile?: SessionProfile;
+      }>('auth.qrPoll', input),
     logoutWebLogin: (sessionToken: string) =>
       call<void>('auth.web.logout', { sessionToken }),
     listOrganizations: () => call<Organization[]>('core.org.list'),
@@ -319,13 +341,14 @@ export function createCoreApiClient(config: GatewayClientConfig = {}) {
     listRosterStudents: () => call<RosterStudentItem[]>('core.roster.students'),
     unbindStudentIdentity: (input: { userId: string; reason: string }) =>
       call<unknown>('core.user.unbind', input),
-    listScopeMembers: (input: { scopeType: 'organization' | 'course'; scopeId: string }) =>
+    listScopeMembers: (input: { scopeType: PermissionScopeType; scopeId: string }) =>
       call<ScopeMemberWithGrants[]>('core.permission.members', input),
     grantMemberPermissions: (input: {
       userId: string;
-      scopeType: 'organization' | 'course';
+      scopeType: PermissionScopeType;
       scopeId: string;
       permissions: string[];
+      presetKey?: string;
       expiresAt?: number | null;
       reason?: string;
     }) => call<PermissionGrant>('core.permission.grant', input),

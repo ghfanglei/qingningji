@@ -1,47 +1,58 @@
-import { claimStudentIdentity, silentLogin } from '../../utils/coreApi';
+import { bindWechat, setCachedSessionProfile } from '../../utils/coreApi';
 
 Page({
   data: {
-    studentNo: '',
-    name: '',
+    accountNo: '',
+    password: '',
     submitting: false,
     errorText: '',
   },
 
-  onStudentNoInput(e: WechatMiniprogram.Input) {
-    this.setData({ studentNo: e.detail.value.trim(), errorText: '' });
+  onAccountNoInput(e: WechatMiniprogram.Input) {
+    this.setData({ accountNo: e.detail.value.trim(), errorText: '' });
   },
 
-  onNameInput(e: WechatMiniprogram.Input) {
-    this.setData({ name: e.detail.value.trim(), errorText: '' });
+  onPasswordInput(e: WechatMiniprogram.Input) {
+    this.setData({ password: e.detail.value, errorText: '' });
   },
 
-  async onSubmitClaim() {
-    const { studentNo, name, submitting } = this.data;
+  async onSubmitBind() {
+    const { accountNo, password, submitting } = this.data;
     if (submitting) return;
-    if (!studentNo || !name) {
-      this.setData({ errorText: '请输入完整的学号和姓名' });
+    if (!accountNo || !password) {
+      this.setData({ errorText: '请输入学号/工号和登录密码' });
       return;
     }
 
     this.setData({ submitting: true, errorText: '' });
     try {
-      let userId = wx.getStorageSync('qingning_user_id') as string;
-      if (!userId) {
-        const login = await silentLogin();
-        userId = login.user.id;
-        wx.setStorageSync('qingning_user_id', userId);
+      const res = await bindWechat(accountNo, password);
+      setCachedSessionProfile(res.sessionProfile);
+
+      if (res.mustChangePassword) {
+        wx.showModal({
+          title: '绑定成功',
+          content: '当前使用的是初始密码，建议前往「我的」页面及时修改密码。',
+          confirmText: '去修改',
+          cancelText: '稍后再说',
+          success: (modalRes) => {
+            if (modalRes.confirm) {
+              wx.switchTab({ url: '/pages/profile/profile' });
+            } else {
+              wx.reLaunch({ url: '/pages/index/index' });
+            }
+          },
+        });
+        return;
       }
 
-      const claimed = await claimStudentIdentity(userId, studentNo, name);
-      wx.setStorageSync('qingning_user_id', claimed.user.id);
-      wx.showToast({ title: '身份认领成功', icon: 'success' });
+      wx.showToast({ title: '账号绑定成功', icon: 'success' });
       setTimeout(() => {
         wx.reLaunch({ url: '/pages/index/index' });
       }, 600);
     } catch (err) {
       this.setData({
-        errorText: err instanceof Error ? err.message : '认领失败，请核对学号与姓名',
+        errorText: err instanceof Error ? err.message : '绑定失败，请核对账号与密码',
       });
     } finally {
       this.setData({ submitting: false });

@@ -1,4 +1,21 @@
-import { writeAuditLog, type CourseStatus, type OrgCreationRequestStatus } from '@qingning/shared';
+import {
+  writeAuditLog,
+  type CourseStatus,
+  type OrgCreationRequestStatus,
+  type PermissionScopeType,
+} from '@qingning/shared';
+import {
+  adminResetPassword,
+  bindWechat,
+  changePassword,
+  getSessionProfile,
+  listAdminUsers,
+  listAuditLogs,
+  loginByPassword,
+  loginByWechat,
+  unbindWechat,
+  type WechatAuthContext,
+} from './auth-service';
 import {
   archiveCourse,
   bindCourseOrg,
@@ -18,12 +35,13 @@ import {
   submitOrgCreationRequest,
   updateOrganization,
 } from './org-service';
-import { assertWebAdminAccess } from './permission-context';
+import { requireActiveUser } from './permission-context';
 import {
   grantMemberPermissions,
   listScopeMembersWithGrants,
   revokePermissionGrant,
 } from './permission-service';
+import { verifySessionToken } from './session-token';
 import {
   claimStudentIdentity,
   commitRosterImport,
@@ -37,14 +55,17 @@ import { silentLogin, type SilentLoginContext } from './silent-login';
 import { getStudentDailyTodos } from './todo-service';
 import { createWebLoginService } from './web-login';
 
+export * from './auth-service';
 export * from './course-service';
 export * from './db';
 export * from './init-collections';
 export * from './mini-program-code';
 export * from './org-service';
+export * from './password';
 export * from './permission-context';
 export * from './permission-service';
 export * from './roster-service';
+export * from './session-token';
 export * from './silent-login';
 export * from './todo-service';
 export * from './web-login';
@@ -52,7 +73,7 @@ export * from './web-login';
 export interface SvcCoreEvent {
   action?: string;
   payload?: Record<string, unknown>;
-  wxContext?: SilentLoginContext;
+  wxContext?: SilentLoginContext & WechatAuthContext;
   userId?: string;
 }
 
@@ -65,44 +86,133 @@ export function createSvcCoreHandler(db: CoreDatabase) {
   const webLogin = createWebLoginService({
     database: db,
     createQrCode: qrGenerator ? (scene) => qrGenerator(scene) : undefined,
-    authorizeUser: (userId) => assertWebAdminAccess(db, userId).then(() => undefined),
+    authorizeUser: (userId) => requireActiveUser(db, userId).then(() => undefined),
   });
 
   return async (event: SvcCoreEvent = {}) => {
     const payload = event.payload ?? {};
 
     switch (event.action) {
+      case 'auth.loginByPassword': {
+        const result = await loginByPassword(db, {
+          accountNo: String(payload.accountNo ?? ''),
+          password: String(payload.password ?? ''),
+        });
+        return { ok: true, data: result };
+      }
+      case 'auth.loginByWechat': {
+        const result = await loginByWechat(db, event.wxContext ?? {});
+        return { ok: true, data: result };
+      }
+      case 'auth.bindWechat': {
+        const result = await bindWechat(
+          db,
+          {
+            accountNo: String(payload.accountNo ?? ''),
+            password: String(payload.password ?? ''),
+          },
+          event.wxContext ?? {}
+        );
+        return { ok: true, data: result };
+      }
+      case 'auth.unbindWechat': {
+        const actorId = String(event.userId ?? '');
+        const result = await unbindWechat(db, actorId, {
+          targetUserId: payload.targetUserId ? String(payload.targetUserId) : undefined,
+          reason: payload.reason ? String(payload.reason) : undefined,
+        });
+        return { ok: true, data: result };
+      }
+      case 'auth.changePassword': {
+        const actorId = String(event.userId ?? '');
+        const result = await changePassword(db, actorId, {
+          oldPassword: payload.oldPassword !== undefined ? String(payload.oldPassword) : undefined,
+          newPassword: String(payload.newPassword ?? ''),
+        });
+        return { ok: true, data: result };
+      }
+      case 'admin.resetPassword': {
+        const actorId = String(event.userId ?? '');
+        const result = await adminResetPassword(db, actorId, {
+          targetUserId: String(payload.targetUserId ?? ''),
+          newPassword: payload.newPassword !== undefined ? String(payload.newPassword) : undefined,
+          reason: payload.reason ? String(payload.reason) : undefined,
+        });
+        return { ok: true, data: result };
+      }
+      case 'auth.getSessionProfile': {
+        const actorId = String(event.userId ?? '');
+        const profile = await getSessionProfile(db, actorId);
+        return { ok: true, data: profile };
+      }
+      case 'admin.users.list': {
+        const actorId = String(event.userId ?? '');
+        const users = await listAdminUsers(db, actorId);
+        return { ok: true, data: users };
+      }
+      case 'admin.auditLogs': {
+        const actorId = String(event.userId ?? '');
+        const logs = await listAuditLogs(
+          db,
+          actorId,
+          payload.limit !== undefined ? Number(payload.limit) : 100
+        );
+        return { ok: true, data: logs };
+      }
       case 'auth.silentLogin': {
         const result = await silentLogin(db, event.wxContext ?? {});
         return { ok: true, data: result };
       }
+      case 'auth.qrCreate':
       case 'auth.web.start': {
         const result = await webLogin.start();
         return { ok: true, data: result };
       }
+      case 'auth.qrConfirm':
       case 'auth.web.confirm': {
+        const confirmUserId = String(event.userId ?? payload.userId ?? '');
         const result = await webLogin.confirm({
           challengeId: String(payload.challengeId ?? ''),
-          userId: String(event.userId ?? payload.userId ?? ''),
+          userId: confirmUserId,
         });
         await writeAuditLog(db, {
-          actorId: String(event.userId ?? payload.userId ?? 'unknown'),
+          actorId: confirmUserId || 'unknown',
           action: 'auth.web.confirm',
           scopeType: 'platform',
           scopeId: 'platform',
           targetId: String(payload.challengeId ?? ''),
         });
-        return { ok: true, data: result };
+        const sessionProfile = await getSessionProfile(db, confirmUserId);
+        return { ok: true, data: { ...result, sessionProfile } };
       }
+      case 'auth.qrPoll':
       case 'auth.web.poll': {
         const result = await webLogin.poll({
           challengeId: String(payload.challengeId ?? ''),
           verifier: String(payload.verifier ?? ''),
         });
+        if (result.status === 'confirmed' && result.sessionToken) {
+          const auth = await webLogin.authenticate(result.sessionToken);
+          const sessionProfile = await getSessionProfile(db, auth.userId);
+          return {
+            ok: true,
+            data: {
+              ...result,
+              token: result.sessionToken,
+              sessionProfile,
+            },
+          };
+        }
         return { ok: true, data: result };
       }
       case 'auth.web.authenticate': {
-        const result = await webLogin.authenticate(String(payload.sessionToken ?? ''));
+        const token = String(payload.sessionToken ?? '');
+        if (token.startsWith('v2.')) {
+          const verified = verifySessionToken(token);
+          await requireActiveUser(db, verified.userId);
+          return { ok: true, data: verified };
+        }
+        const result = await webLogin.authenticate(token);
         return { ok: true, data: result };
       }
       case 'auth.web.logout': {
@@ -267,11 +377,18 @@ export function createSvcCoreHandler(db: CoreDatabase) {
       }
       case 'core.permission.grant': {
         const actorId = String(event.userId ?? '');
+        const scopeType: PermissionScopeType =
+          payload.scopeType === 'platform'
+            ? 'platform'
+            : payload.scopeType === 'course'
+              ? 'course'
+              : 'organization';
         const grant = await grantMemberPermissions(db, actorId, {
           userId: String(payload.userId ?? ''),
-          scopeType: payload.scopeType === 'course' ? 'course' : 'organization',
+          scopeType,
           scopeId: String(payload.scopeId ?? ''),
           permissions: Array.isArray(payload.permissions) ? payload.permissions.map(String) : [],
+          presetKey: payload.presetKey ? String(payload.presetKey) : undefined,
           expiresAt:
             payload.expiresAt === null || payload.expiresAt === undefined
               ? null
@@ -290,8 +407,14 @@ export function createSvcCoreHandler(db: CoreDatabase) {
       }
       case 'core.permission.members': {
         const actorId = String(event.userId ?? '');
+        const scopeType: PermissionScopeType =
+          payload.scopeType === 'platform'
+            ? 'platform'
+            : payload.scopeType === 'course'
+              ? 'course'
+              : 'organization';
         const members = await listScopeMembersWithGrants(db, actorId, {
-          scopeType: payload.scopeType === 'course' ? 'course' : 'organization',
+          scopeType,
           scopeId: String(payload.scopeId ?? ''),
         });
         return { ok: true, data: members };

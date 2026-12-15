@@ -1,63 +1,57 @@
-import { PERMISSION_CODES, QINGNING_UI_TOKENS, type PermissionGrant } from '@qingning/shared';
+import {
+  PERMISSION_CODES,
+  QINGNING_UI_TOKENS,
+  ROLE_PRESETS,
+  type PermissionGrant,
+  type PermissionScopeType,
+} from '@qingning/shared';
 import type { ScopeMemberWithGrants } from '../core/api';
 import { el, mountChildren } from '../core/dom';
 
 export interface PermissionModalProps {
-  scopeType: 'organization' | 'course';
+  scopeType: PermissionScopeType;
   scopeId: string;
   scopeName: string;
   members: ScopeMemberWithGrants[];
   selectedMemberId: string | null;
+  selectedPresetKey?: string | null;
   selectedPermissions: string[];
   expiresOption: string;
   loading: boolean;
 }
 
-export const PERMISSION_PRESETS: Record<string, { label: string; permissions: string[] }> = {
-  study_rep: {
-    label: '学习委员',
-    permissions: [
-      PERMISSION_CODES.COURSE_READ,
-      PERMISSION_CODES.TASK_READ,
-      PERMISSION_CODES.TASK_GRADE,
-      PERMISSION_CODES.TASK_RETURN,
-      PERMISSION_CODES.STATS_READ,
-    ],
-  },
-  checkin_rep: {
-    label: '考勤委员',
-    permissions: [
-      PERMISSION_CODES.COURSE_READ,
-      PERMISSION_CODES.CHECKIN_SESSION_CREATE,
-      PERMISSION_CODES.CHECKIN_SESSION_READ,
-      PERMISSION_CODES.CHECKIN_LEAVE_REVIEW,
-      PERMISSION_CODES.CHECKIN_RECORD_CORRECT,
-      PERMISSION_CODES.STATS_READ,
-    ],
-  },
-  club_officer: {
-    label: '社团干事',
-    permissions: [
-      PERMISSION_CODES.ORG_READ,
-      PERMISSION_CODES.ORG_MEMBER_MANAGE,
-      PERMISSION_CODES.CHECKIN_SESSION_CREATE,
-      PERMISSION_CODES.CHECKIN_SESSION_READ,
-      PERMISSION_CODES.TASK_CREATE,
-      PERMISSION_CODES.TASK_READ,
-    ],
-  },
-};
+export const PERMISSION_PRESETS: Record<
+  string,
+  { label: string; scopeTypes: readonly PermissionScopeType[]; permissions: string[] }
+> = Object.fromEntries(
+  Object.entries(ROLE_PRESETS).map(([key, def]) => [
+    key,
+    { label: def.label, scopeTypes: def.scopeTypes, permissions: [...def.permissions] },
+  ])
+);
 
 const ASSIGNABLE_PERMISSION_GROUPS: Array<{ group: string; items: Array<{ code: string; label: string }> }> = [
   {
+    group: '平台管理',
+    items: [
+      { code: PERMISSION_CODES.PLATFORM_ORG_REQUEST_REVIEW, label: '审核建组申请' },
+      { code: PERMISSION_CODES.PLATFORM_DEVICE_REVIEW, label: '审核考勤设备' },
+      { code: PERMISSION_CODES.PLATFORM_USER_UNBIND, label: '强制解绑微信' },
+      { code: PERMISSION_CODES.PLATFORM_ADMIN_MANAGE, label: '平台用户管理' },
+    ],
+  },
+  {
     group: '组织与课程',
     items: [
+      { code: PERMISSION_CODES.ORG_CREATE, label: '创建组织' },
       { code: PERMISSION_CODES.ORG_READ, label: '查看组织' },
       { code: PERMISSION_CODES.ORG_UPDATE, label: '编辑组织' },
       { code: PERMISSION_CODES.ORG_MEMBER_MANAGE, label: '管理成员' },
       { code: PERMISSION_CODES.ORG_PERMISSION_GRANT, label: '组织转授' },
+      { code: PERMISSION_CODES.COURSE_CREATE, label: '创建课程' },
       { code: PERMISSION_CODES.COURSE_READ, label: '查看课程' },
       { code: PERMISSION_CODES.COURSE_UPDATE, label: '编辑课程' },
+      { code: PERMISSION_CODES.COURSE_ARCHIVE, label: '归档课程' },
       { code: PERMISSION_CODES.COURSE_PERMISSION_GRANT, label: '课程转授' },
     ],
   },
@@ -149,18 +143,23 @@ export function renderPermissionModal(container: HTMLElement, props: PermissionM
           el(
             'div',
             { style: 'display: flex; gap: 8px; flex-wrap: wrap;' },
-            Object.entries(PERMISSION_PRESETS).map(([key, preset]) =>
-              el(
-                'button',
-                {
-                  type: 'button',
-                  'data-action': 'apply-perm-preset',
-                  'data-preset': key,
-                  style: `padding: 6px 12px; border-radius: 999px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-size: 12px; font-weight: 600; cursor: pointer;`,
-                },
-                [preset.label]
-              )
-            )
+            Object.entries(PERMISSION_PRESETS)
+              .filter(([, preset]) => preset.scopeTypes.includes(props.scopeType))
+              .map(([key, preset]) => {
+                const isActivePreset = props.selectedPresetKey === key;
+                return el(
+                  'button',
+                  {
+                    type: 'button',
+                    'data-action': 'apply-perm-preset',
+                    'data-preset': key,
+                    style: isActivePreset
+                      ? `padding: 6px 12px; border-radius: 999px; border: 2px solid ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; background: ${QINGNING_UI_TOKENS.colors.primary}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-size: 12px; font-weight: 700; cursor: pointer;`
+                      : `padding: 6px 12px; border-radius: 999px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-size: 12px; font-weight: 600; cursor: pointer;`,
+                  },
+                  [preset.label]
+                );
+              })
           ),
         ]),
         el(

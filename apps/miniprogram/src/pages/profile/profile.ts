@@ -1,7 +1,11 @@
 import {
+  changePassword,
+  clearCachedSessionProfile,
   confirmWebLogin,
   getMyScope,
-  silentLogin,
+  loginByWechat,
+  setCachedSessionProfile,
+  unbindWechat,
   type MpCourse,
   type MpOrganization,
   type MpUser,
@@ -21,6 +25,12 @@ Page({
     reminders: [] as MpLearningDashboard['reminders'],
     scanning: false,
     webChallengeInput: '',
+    showPwdForm: false,
+    oldPassword: '',
+    newPassword: '',
+    pwdSubmitting: false,
+    canManageCheckin: false,
+    canManageTask: false,
     errorText: '',
   },
 
@@ -31,21 +41,30 @@ Page({
 
   async loadProfile() {
     try {
-      const login = await silentLogin();
-      wx.setStorageSync('qingning_user_id', login.user.id);
+      const login = await loginByWechat();
+      if (!login.bound) {
+        clearCachedSessionProfile();
+        this.setData({ user: null, organizations: [], courses: [] });
+        return;
+      }
+
+      const profile = login.sessionProfile;
+      setCachedSessionProfile(profile);
       const [scope, dashboard] = await Promise.all([
-        getMyScope(login.user.id),
-        getStudentLearningDashboard(login.user.id).catch(() => ({
+        getMyScope(profile.user.id),
+        getStudentLearningDashboard(profile.user.id).catch(() => ({
           courses: [] as MpCourseLearningStatus[],
           reminders: [] as MpLearningDashboard['reminders'],
         })),
       ]);
       this.setData({
-        user: scope.user,
+        user: profile.user,
         organizations: scope.organizations,
         courses: scope.courses,
         dashboardCourses: dashboard.courses,
         reminders: dashboard.reminders,
+        canManageCheckin: profile.capabilities.includes('checkin:manage'),
+        canManageTask: profile.capabilities.includes('task:manage'),
         errorText: '',
       });
     } catch (err) {
@@ -57,6 +76,76 @@ Page({
 
   onGoClaim() {
     wx.navigateTo({ url: '/pages/claim/claim' });
+  },
+
+  onTogglePwdForm() {
+    this.setData({ showPwdForm: !this.data.showPwdForm, errorText: '' });
+  },
+
+  onOldPasswordInput(e: WechatMiniprogram.Input) {
+    this.setData({ oldPassword: e.detail.value, errorText: '' });
+  },
+
+  onNewPasswordInput(e: WechatMiniprogram.Input) {
+    this.setData({ newPassword: e.detail.value, errorText: '' });
+  },
+
+  async onSubmitChangePassword() {
+    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
+    const { oldPassword, newPassword, pwdSubmitting } = this.data;
+    if (!userId || pwdSubmitting) return;
+    if (newPassword.length < 6) {
+      this.setData({ errorText: '新密码长度至少为 6 位' });
+      return;
+    }
+
+    this.setData({ pwdSubmitting: true, errorText: '' });
+    try {
+      const res = await changePassword(
+        userId,
+        oldPassword.trim() ? oldPassword : undefined,
+        newPassword
+      );
+      setCachedSessionProfile(res.sessionProfile);
+      this.setData({
+        user: res.sessionProfile.user,
+        showPwdForm: false,
+        oldPassword: '',
+        newPassword: '',
+      });
+      wx.showToast({ title: '密码修改成功', icon: 'success' });
+    } catch (err) {
+      this.setData({
+        errorText: err instanceof Error ? err.message : '修改密码失败',
+      });
+    } finally {
+      this.setData({ pwdSubmitting: false });
+    }
+  },
+
+  onUnbindWechat() {
+    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
+    if (!userId) return;
+
+    wx.showModal({
+      title: '确认解绑微信',
+      content: '解绑后需重新输入账号与密码方可登录此小程序，是否继续？',
+      success: async (modalRes) => {
+        if (!modalRes.confirm) return;
+        try {
+          await unbindWechat(userId);
+          clearCachedSessionProfile();
+          wx.showToast({ title: '已解绑微信', icon: 'success' });
+          setTimeout(() => {
+            wx.reLaunch({ url: '/pages/claim/claim' });
+          }, 500);
+        } catch (err) {
+          this.setData({
+            errorText: err instanceof Error ? err.message : '解绑失败',
+          });
+        }
+      },
+    });
   },
 
   onWebChallengeInput(e: WechatMiniprogram.Input) {

@@ -12,6 +12,7 @@ import {
   type User,
 } from '@qingning/shared';
 import type { CoreDatabase } from './db';
+import { deriveInitialStudentPassword, hashPassword } from './password';
 import { loadPermissionContext, requireActiveUser } from './permission-context';
 
 export interface RosterImportRowInput {
@@ -305,12 +306,18 @@ export async function commitRosterImport(
     let student = studentByNo.get(row.studentNo);
     if (!student) {
       const userId = newId('usr');
+      const initialPassword = deriveInitialStudentPassword(row.studentNo);
+      const { passwordHash, passwordSalt } = hashPassword(initialPassword);
       student = {
         id: userId,
+        accountNo: row.studentNo,
         studentNo: row.studentNo,
         name: row.name,
         baseRole: 'student',
         status: 'active',
+        passwordHash,
+        passwordSalt,
+        mustChangePassword: true,
         createdAt: ts,
         updatedAt: ts,
       };
@@ -320,6 +327,13 @@ export async function commitRosterImport(
       studentByNo.set(row.studentNo, student);
       createdUserIds.push(userId);
     } else {
+      if (!student.accountNo) {
+        await db.collection('users').doc(student.id).update({
+          data: { accountNo: row.studentNo, updatedAt: ts },
+        });
+        student = { ...student, accountNo: row.studentNo, updatedAt: ts };
+        studentByNo.set(row.studentNo, student);
+      }
       mergedUserIds.add(student.id);
     }
 
