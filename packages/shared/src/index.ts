@@ -6,3 +6,4 @@ export * from './permissions/sessionProfile';
 export * from './audit/writeAuditLog';
 export * from './validators/index';
 export * from './ui/tokens';
+export * from './security/internalAuth';

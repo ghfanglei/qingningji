@@ -1,4 +1,10 @@
-import type { PermissionScopeType, TaskCategory } from '@qingning/shared';
+import {
+  resolveRequestActor,
+  type InternalAuthToken,
+  type PermissionScopeType,
+  type ServerRuntimeContext,
+  type TaskCategory,
+} from '@qingning/shared';
 import type { TaskDatabase } from './db';
 import { exportFiveInOneReport } from './export-service';
 import {
@@ -27,22 +33,40 @@ export * from './task-service';
 export interface SvcTaskEvent {
   action?: string;
   payload?: Record<string, unknown>;
+  /** 仅作类型声明兼容，服务端严禁信任客户端传入的 userId */
   userId?: string;
+  /** 仅作类型声明兼容，服务端严禁信任客户端传入的 wxContext */
   wxContext?: {
     unionId?: string;
     miniProgramOpenId?: string;
   };
+  _internalAuth?: InternalAuthToken;
 }
 
 export function createSvcTaskHandler(
   db: TaskDatabase,
   signTempUrl: TemporaryUrlSigner = async (fileId) => `https://temp-preview.local/${fileId}`
 ) {
-  return async (event: SvcTaskEvent = {}) => {
-    const payload = event.payload ?? {};
-    const actorId = String(event.userId ?? '');
+  return async (event: SvcTaskEvent = {}, runtimeContext: ServerRuntimeContext = {}) => {
+    const action = typeof event.action === 'string' ? event.action.trim() : '';
+    if (!action) {
+      return {
+        ok: true,
+        service: 'svc-task',
+        timestamp: Date.now(),
+      };
+    }
 
-    switch (event.action) {
+    const payload = event.payload ?? {};
+    const { actorId } = await resolveRequestActor(db, {
+      action,
+      internalAuth: event._internalAuth,
+      serverWxContext: runtimeContext.wxContext,
+      internalAuthSecret: runtimeContext.internalAuthSecret,
+      now: runtimeContext.now ? runtimeContext.now() : undefined,
+    });
+
+    switch (action) {
       case 'task.create': {
         const task = await createTask(db, actorId, {
           category: payload.category === 'homework' ? 'homework' : 'training',
@@ -180,10 +204,13 @@ export async function main(event: SvcTaskEvent = {}) {
     });
     return res.fileList?.[0]?.tempFileURL ?? '';
   };
-  const rawWxContext = cloud.getWXContext();
-  const wxContext = event.wxContext ?? {
-    unionId: rawWxContext.FROM_UNIONID || rawWxContext.UNIONID,
-    miniProgramOpenId: rawWxContext.FROM_OPENID || rawWxContext.OPENID,
-  };
-  return createSvcTaskHandler(db, signUrl)({ ...event, wxContext });
+  const rawWxContext = cloud.getWXContext() ?? {};
+  return createSvcTaskHandler(db, signUrl)(event, {
+    wxContext: {
+      FROM_UNIONID: rawWxContext.FROM_UNIONID,
+      UNIONID: rawWxContext.UNIONID,
+      FROM_OPENID: rawWxContext.FROM_OPENID,
+      OPENID: rawWxContext.OPENID,
+    },
+  });
 }

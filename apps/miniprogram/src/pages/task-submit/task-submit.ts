@@ -1,5 +1,5 @@
 import { uploadCloudFile } from '../../services/cloud';
-import { silentLogin } from '../../utils/coreApi';
+import { getCachedSessionProfile } from '../../utils/coreApi';
 import { registerPrivateFile, submitTaskWork } from '../../utils/taskApi';
 
 Page({
@@ -29,7 +29,8 @@ Page({
   },
 
   onChooseFile() {
-    const userId = (wx.getStorageSync('qingning_user_id') as string) || 'anon';
+    const profile = getCachedSessionProfile();
+    const pathPrefix = profile?.user.id || 'member';
     wx.chooseMessageFile({
       count: 3,
       type: 'file',
@@ -41,10 +42,10 @@ Page({
           }
           try {
             const uploadRes = await uploadCloudFile({
-              cloudPath: `task-submissions/${this.data.taskId}/${userId}/${Date.now()}_${f.name}`,
+              cloudPath: `task-submissions/${this.data.taskId}/${pathPrefix}/${Date.now()}_${f.name}`,
               filePath: f.path,
             });
-            await registerPrivateFile(userId, {
+            await registerPrivateFile({
               fileId: uploadRes.fileID,
               fileName: f.name,
               sizeBytes: f.size,
@@ -77,15 +78,8 @@ Page({
 
     this.setData({ submitting: true, errorText: '' });
     try {
-      let userId = wx.getStorageSync('qingning_user_id') as string;
-      if (!userId) {
-        const login = await silentLogin();
-        userId = login.user.id;
-        wx.setStorageSync('qingning_user_id', userId);
-      }
-
-      const idempotencyKey = `mp_${taskId}_${userId}_${Date.now()}`;
-      await submitTaskWork(userId, {
+      const idempotencyKey = `mp_${taskId}_${Date.now()}`;
+      await submitTaskWork({
         taskId,
         textContent: textContent.trim() || undefined,
         linkUrl: linkUrl.trim() || undefined,

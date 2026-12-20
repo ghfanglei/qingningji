@@ -1,119 +1,101 @@
-<view class="profile-page">
-  <view class="card">
-    <view class="title">{{user && (user.name || user.accountNo) ? (user.name || user.accountNo) : '未绑定用户'}}</view>
-    <view class="meta" wx:if="{{user && (user.accountNo || user.studentNo)}}">
-      账号：{{user.accountNo || user.studentNo}} ｜ 角色：{{user.baseRole}}
-    </view>
-    <view class="meta" wx:else>
-      <text>尚未绑定学号/工号身份</text>
-      <button class="claim-btn" bindtap="onGoClaim">前往绑定</button>
-    </view>
-
-    <view wx:if="{{user}}" style="display: flex; gap: 12rpx; margin-top: 12rpx; flex-wrap: wrap;">
-      <button class="claim-btn" bindtap="onTogglePwdForm">
-        {{showPwdForm ? '收起改密' : '修改密码'}}
-      </button>
-      <button class="claim-btn" style="background: #fef2f2; color: #b91c1c;" bindtap="onUnbindWechat">
-        解绑微信
-      </button>
+<view class="mp-page">
+  <view class="mp-card">
+    <view class="profile-head">
+      <view>
+        <view class="mp-title">{{user && (user.name || user.accountNo) ? (user.name || user.accountNo) : '未绑定账号'}}</view>
+        <view class="mp-meta" wx:if="{{user && (user.accountNo || user.studentNo)}}">
+          账号 {{user.accountNo || user.studentNo}} · {{roleLabel}} · 微信已绑定
+        </view>
+      </view>
+      <text wx:if="{{user}}" class="mp-badge">{{roleLabel}}</text>
     </view>
 
-    <view wx:if="{{showPwdForm}}" style="margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #DCE5D1;">
+    <view wx:if="{{!user}}" class="mp-mt-sm">
+      <button class="mp-btn-primary" bindtap="onGoClaim">绑定微信</button>
+    </view>
+
+    <view wx:if="{{user}}" class="btn-group">
+      <button class="mp-btn-accent" loading="{{scanning}}" disabled="{{scanning}}" bindtap="onScanWebLogin">
+        扫码登录电脑端
+      </button>
+      <view class="btn-row">
+        <button class="mp-btn-ghost" bindtap="onTogglePwdForm">
+          {{showPwdForm ? '收起' : '修改密码'}}
+        </button>
+        <button class="mp-btn-danger" bindtap="onUnbindWechat">解绑微信</button>
+      </view>
+    </view>
+
+    <view wx:if="{{showPwdForm}}" class="pwd-box">
       <input
-        class="web-code-input"
-        style="margin-bottom: 10rpx;"
+        class="mp-input field-gap"
         password="true"
         placeholder="原密码（首次改密可留空）"
         value="{{oldPassword}}"
         bindinput="onOldPasswordInput"
       />
       <input
-        class="web-code-input"
-        style="margin-bottom: 10rpx;"
+        class="mp-input field-gap"
         password="true"
         placeholder="新密码（至少 6 位）"
         value="{{newPassword}}"
         bindinput="onNewPasswordInput"
       />
       <button
-        class="web-code-btn"
+        class="mp-btn-primary"
         loading="{{pwdSubmitting}}"
         disabled="{{pwdSubmitting}}"
         bindtap="onSubmitChangePassword"
       >
-        确认修改密码
+        修改密码
       </button>
     </view>
 
-    <button
-      class="scan-btn"
-      loading="{{scanning}}"
-      disabled="{{scanning}}"
-      bindtap="onScanWebLogin"
-    >
-      扫码登录 Web 管理后台
-    </button>
-
-    <view class="web-code-row">
+    <view wx:if="{{user}}" class="web-code-row">
       <input
-        class="web-code-input"
-        placeholder="或粘贴 Web 登录确认码"
+        class="mp-input code-input"
+        placeholder="输入电脑端确认码"
         value="{{webChallengeInput}}"
         bindinput="onWebChallengeInput"
       />
       <button
-        class="web-code-btn"
+        class="mp-btn-ghost code-btn"
         loading="{{scanning}}"
         disabled="{{scanning}}"
         bindtap="onConfirmWebCode"
       >
-        确认登录
+        登录
       </button>
     </view>
   </view>
 
-  <view wx:if="{{errorText}}" class="error-box">{{errorText}}</view>
+  <view wx:if="{{errorText}}" class="mp-error">{{errorText}}</view>
 
-  <view class="section">
-    <view class="section-title">我的学习状态看板</view>
-    <view wx:if="{{reminders.length > 0}}" class="card">
-      <view class="meta" style="color: #B91C1C; font-weight: 600;">
-        待办提醒（{{reminders.length}} 项待交或被退回）
-      </view>
-      <view wx:for="{{reminders}}" wx:key="taskId" class="meta">
-        [{{item.reason === 'returned' ? '被退回' : '待提交'}}] {{item.title}}
-      </view>
-    </view>
-    <view wx:if="{{dashboardCourses.length === 0}}" class="empty-tip">暂无课程学习统计</view>
-    <view wx:for="{{dashboardCourses}}" wx:key="courseId" class="card">
-      <view class="row-name">{{item.courseName}}（{{item.semester}}）</view>
-      <view class="meta">
-        出勤率：{{item.attendance.ratePercent}}%（准时 {{item.attendance.onTime}} / 迟到 {{item.attendance.late}} / 请假 {{item.attendance.leave}} / 缺勤 {{item.attendance.absent}}）
-      </view>
-      <view class="meta">
-        实训：完成 {{item.training.completed}}/{{item.training.total}}（{{item.training.completionRatePercent}}%）｜ 均分 {{item.training.avgScore !== null ? item.training.avgScore : '暂无'}}
-      </view>
-      <view class="meta">
-        作业：完成 {{item.homework.completed}}/{{item.homework.total}}（{{item.homework.completionRatePercent}}%）｜ 均分 {{item.homework.avgScore !== null ? item.homework.avgScore : '暂无'}}
+  <view class="mp-card" wx:if="{{dashboardCourses.length > 0}}">
+    <view class="mp-subtitle mp-mb-sm">学情概览</view>
+    <view wx:for="{{dashboardCourses}}" wx:key="courseId" class="course-row">
+      <view class="row-name">{{item.courseName}} · {{item.semester}}</view>
+      <view class="mp-meta">
+        出勤率 {{item.attendance.ratePercent}}% · 实训 {{item.training.completed}}/{{item.training.total}} · 作业 {{item.homework.completed}}/{{item.homework.total}}
       </view>
     </view>
   </view>
 
-  <view class="section">
-    <view class="section-title">所属组织（{{organizations.length}}）</view>
-    <view wx:if="{{organizations.length === 0}}" class="empty-tip">暂无所属组织</view>
-    <view wx:for="{{organizations}}" wx:key="id" class="row-card">
+  <view class="mp-card">
+    <view class="mp-subtitle mp-mb-sm">班级与名单（{{organizations.length}}）</view>
+    <view wx:if="{{organizations.length === 0}}" class="mp-meta">暂无所属班级</view>
+    <view wx:for="{{organizations}}" wx:key="id" class="info-row">
       <text class="row-name">{{item.name}}</text>
-      <text class="row-tag">{{item.category}}</text>
+      <text class="mp-badge">{{item.category}}</text>
     </view>
   </view>
 
-  <view class="section">
-    <view class="section-title">关联课程（{{courses.length}}）</view>
-    <view wx:if="{{courses.length === 0}}" class="empty-tip">暂无关联课程</view>
-    <view wx:for="{{courses}}" wx:key="id" class="row-card">
+  <view class="mp-card">
+    <view class="mp-subtitle mp-mb-sm">我的课程（{{courses.length}}）</view>
+    <view wx:if="{{courses.length === 0}}" class="mp-meta">暂无关联课程</view>
+    <view wx:for="{{courses}}" wx:key="id" class="info-row">
       <text class="row-name">{{item.name}}</text>
-      <text class="row-tag">{{item.semester}}</text>
+      <text class="mp-muted">{{item.semester}}</text>
     </view>
   </view>
 </view>

@@ -21,6 +21,13 @@ interface WechatSiManager {
   stop: () => void;
 }
 
+function formatMpRole(role?: string): string {
+  if (role === 'system_admin') return '管理员';
+  if (role === 'teacher') return '教师';
+  if (role === 'student') return '学生';
+  return '成员';
+}
+
 Page({
   voiceManager: null as WechatSiManager | null,
 
@@ -28,6 +35,7 @@ Page({
     loading: true,
     bound: false,
     user: null as MpUser | null,
+    roleLabel: '',
     isTeacher: false,
     canManageCheckin: false,
     canManageTask: false,
@@ -97,11 +105,12 @@ Page({
       const profile = login.sessionProfile;
       setCachedSessionProfile(profile);
 
-      const todos = await getDailyTodos(profile.user.id);
+      const todos = await getDailyTodos();
       this.setData({
         loading: false,
         bound: true,
         user: profile.user,
+        roleLabel: formatMpRole(profile.user.baseRole),
         isTeacher: profile.user.baseRole === 'teacher',
         canManageCheckin: profile.capabilities.includes('checkin:manage'),
         canManageTask: profile.capabilities.includes('task:manage'),
@@ -148,11 +157,10 @@ Page({
   },
 
   async submitAgentText(text: string) {
-    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
-    if (!userId) return;
+    if (!this.data.bound) return;
     this.setData({ agentLoading: true, errorText: '' });
     try {
-      const reply = await sendVoiceAgentChat(userId, text);
+      const reply = await sendVoiceAgentChat(text);
       this.setData({ agentReply: reply, agentLoading: false });
     } catch (err) {
       this.setData({
@@ -163,12 +171,11 @@ Page({
   },
 
   async onConfirmDraft() {
-    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
     const draftId = this.data.agentReply?.card?.data?.draft?.id;
-    if (!userId || !draftId) return;
+    if (!this.data.bound || !draftId) return;
     this.setData({ agentLoading: true });
     try {
-      const res = await confirmVoiceAgentDraft(userId, draftId);
+      const res = await confirmVoiceAgentDraft(draftId);
       this.setData({
         agentLoading: false,
         agentReply: {

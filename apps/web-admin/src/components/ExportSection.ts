@@ -1,9 +1,5 @@
-import { QINGNING_UI_TOKENS, type Organization } from '@qingning/shared';
-import type {
-  CheckinSessionItem,
-  CourseWithOrgs,
-  TaskDefinitionItem,
-} from '../core/api';
+import type { Organization } from '@qingning/shared';
+import type { CheckinSessionItem, CourseWithOrgs, TaskDefinitionItem } from '../core/api';
 import { el, mountChildren } from '../core/dom';
 
 export interface ExportSectionProps {
@@ -14,111 +10,72 @@ export interface ExportSectionProps {
   loading: boolean;
 }
 
-/**
- * 渲染「五合一综合 Excel 导出」视图。
- */
 export function renderExportSection(container: HTMLElement, props: ExportSectionProps): void {
   const trainings = props.tasks.filter((t) => t.category === 'training');
   const homeworks = props.tasks.filter((t) => t.category === 'homework');
 
-  const checkboxList = (
-    name: string,
-    title: string,
-    items: Array<{ id: string; label: string }>
-  ) =>
-    el(
-      'div',
-      {
-        style: `padding: 12px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 8px; background: #ffffff;`,
-      },
-      [
-        el('div', { style: 'font-size: 13px; font-weight: 700; margin-bottom: 8px;' }, [title]),
-        items.length === 0
-          ? el('div', { style: `font-size: 12px; color: ${QINGNING_UI_TOKENS.colors.textSecondary};` }, [
-              '暂无可选项',
-            ])
-          : el(
-              'div',
-              { style: 'display: grid; gap: 6px; max-height: 180px; overflow-y: auto;' },
-              items.map((item) =>
-                el('label', { style: 'display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;' }, [
-                  el('input', { type: 'checkbox', name, value: item.id, checked: true }),
-                  item.label,
-                ])
-              )
-            ),
-      ]
-    );
-
-  const form = el(
-    'form',
-    {
-      'data-form': 'export-five-in-one',
-      style: 'display: grid; gap: 14px;',
-    },
-    [
-      el('div', { style: 'display: grid; grid-template-columns: 1fr 1fr; gap: 10px;' }, [
-        el(
-          'select',
-          {
-            name: 'courseId',
-            style: `padding: 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 6px; background: #ffffff;`,
-          },
-          [
-            el('option', { value: '' }, ['不限课程（按组织或所选场次）']),
-            ...props.courses.map((c) => el('option', { value: c.id }, [`${c.name} (${c.semester})`])),
-          ]
-        ),
-        el(
-          'select',
-          {
-            name: 'orgId',
-            style: `padding: 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 6px; background: #ffffff;`,
-          },
-          [
-            el('option', { value: '' }, ['按所选场次自动汇总学生']),
-            ...props.organizations.map((o) => el('option', { value: o.id }, [o.name])),
-          ]
-        ),
-      ]),
-      el('div', { style: 'display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;' }, [
-        checkboxList(
-          'checkinSessionIds',
-          '1. 多选考勤场次',
-          props.sessions.map((s) => ({ id: s.id, label: s.title }))
-        ),
-        checkboxList(
-          'trainingTaskIds',
-          '2. 多选实训任务',
-          trainings.map((t) => ({ id: t.id, label: t.title }))
-        ),
-        checkboxList(
-          'homeworkTaskIds',
-          '3. 多选作业任务',
-          homeworks.map((h) => ({ id: h.id, label: h.title }))
-        ),
-      ]),
-      el('div', { style: 'display: flex; justify-content: flex-end;' }, [
-        el(
-          'button',
-          {
-            type: 'submit',
-            disabled: props.loading,
-            style: `padding: 10px 20px; border-radius: 8px; border: none; background: ${QINGNING_UI_TOKENS.colors.primary}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-weight: 700; cursor: pointer;`,
-          },
-          ['导出五合一综合 Excel (.xlsx)']
-        ),
-      ]),
-    ]
-  );
+  const checklist = (name: string, title: string, items: Array<{ id: string; label: string }>) =>
+    el('div', { className: 'qn-subbox' }, [
+      el('div', { className: 'qn-subtitle qn-mb-sm' }, [title]),
+      items.length === 0
+        ? el('div', { className: 'qn-muted' }, ['暂无可选项'])
+        : el(
+            'div',
+            { className: 'qn-stack-sm qn-scroll-list' },
+            items.map((item) =>
+              el('label', { className: 'qn-check-label' }, [
+                el('input', { type: 'checkbox', name, value: item.id, checked: true }),
+                item.label,
+              ])
+            )
+          ),
+    ]);
 
   mountChildren(container, [
-    el('h2', { style: `margin: 0 0 6px; font-size: 18px; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen};` }, [
-      '五合一综合 Excel 导出引擎',
+    el('section', { className: 'qn-panel' }, [
+      el('div', { className: 'qn-panel-head' }, [
+        el('h2', { className: 'qn-subtitle' }, ['综合报表导出']),
+      ]),
+      el('form', { 'data-form': 'export-five-in-one', className: 'qn-stack' }, [
+        el('div', { className: 'qn-grid-2' }, [
+          el('label', { className: 'qn-field' }, [
+            '按课程筛选',
+            el('select', { name: 'courseId', className: 'qn-select' }, [
+              el('option', { value: '' }, ['全部课程']),
+              ...props.courses.map((c) => el('option', { value: c.id }, [c.name])),
+            ]),
+          ]),
+          el('label', { className: 'qn-field' }, [
+            '按班级筛选',
+            el('select', { name: 'orgId', className: 'qn-select' }, [
+              el('option', { value: '' }, ['全部班级']),
+              ...props.organizations.map((o) => el('option', { value: o.id }, [o.name])),
+            ]),
+          ]),
+        ]),
+        el('div', { className: 'qn-grid-3' }, [
+          checklist(
+            'checkinSessionIds',
+            '考勤记录',
+            props.sessions.map((s) => ({ id: s.id, label: s.title }))
+          ),
+          checklist(
+            'trainingTaskIds',
+            '实训任务',
+            trainings.map((t) => ({ id: t.id, label: t.title }))
+          ),
+          checklist(
+            'homeworkTaskIds',
+            '作业任务',
+            homeworks.map((t) => ({ id: t.id, label: t.title }))
+          ),
+        ]),
+        el('div', { className: 'qn-row-end' }, [
+          el('button', { type: 'submit', className: 'qn-btn-primary', disabled: props.loading }, [
+            '导出 Excel 报表',
+          ]),
+        ]),
+      ]),
     ]),
-    el('p', { style: `margin: 0 0 14px; font-size: 13px; color: ${QINGNING_UI_TOKENS.colors.textSecondary};` }, [
-      '导出单一 .xlsx 工作簿，包含：逐人综合总览、考勤与请假明细、实训提交与得分明细、作业提交与得分明细、统计口径与导出时间说明。',
-    ]),
-    form,
   ]);
 }

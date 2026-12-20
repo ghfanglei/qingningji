@@ -7,12 +7,14 @@ import {
   requirePermission,
   writeAuditLog,
   type AuditLog,
+  type BaseRole,
   type Course,
   type Organization,
   type PermissionGrant,
   type SafeUser,
   type SessionProfile,
   type User,
+  type UserStatus,
 } from '@qingning/shared';
 import type { CoreDatabase } from './db';
 import { deriveInitialStudentPassword, hashPassword, verifyPassword } from './password';
@@ -614,4 +616,194 @@ export async function listAuditLogs(
 
   const res = await db.collection('auditLogs').where({}).limit(Math.min(limit, 200)).get();
   return (res.data as AuditLog[]).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+const VALID_BASE_ROLES: ReadonlySet<BaseRole> = new Set([
+  'student',
+  'teacher',
+  'system_admin',
+]);
+
+function toSafeUser(user: User): SafeUser {
+  const { passwordHash: _ph, passwordSalt: _ps, ...safe } = user;
+  return safe;
+}
+
+/**
+ * 管理员创建账号（教师 / 管理员 / 学生）：严格校验 system_admin、accountNo 唯一，
+ * 未传初始密码默认取账号后 6 位（不足 6 位取完整账号），标记 mustChangePassword = true，并写审计日志。
+ */
+export async function adminCreateUser(
+  db: CoreDatabase,
+  actorId: string,
+  input: {
+    accountNo: string;
+    name: string;
+    baseRole: BaseRole;
+    initialPassword?: string;
+  },
+  now: () => number = Date.now
+): Promise<SafeUser> {
+  const ts = now();
+  const ctx = await loadPermissionContext(db, actorId, { now: ts });
+  if (!ctx.user || ctx.user.baseRole !== 'system_admin') {
+    throw new PermissionDeniedError('仅系统管理员可执行创建账号操作', 403, 'ADMIN_ONLY');
+  }
+  const actor = ctx.user;
+  requirePermission(ctx, {
+    permission: PERMISSION_CODES.PLATFORM_ADMIN_MANAGE,
+    scopeType: 'platform',
+    scopeId: 'platform',
+    isWrite: true,
+  });
+
+  const accountNo = assertNonEmptyString(input.accountNo, 'accountNo');
+  const name = assertNonEmptyString(input.name, 'name');
+  if (!VALID_BASE_ROLES.has(input.baseRole)) {
+    throw new Error('baseRole 必须为 student、teacher 或 system_admin');
+  }
+
+  const existing = await findUserByAccountNo(db, accountNo);
+  if (existing) {
+    throw new PermissionDeniedError(
+      `账号 ${accountNo} 已存在，请勿重复创建`,
+      403,
+      'ACCOUNT_ALREADY_EXISTS'
+    );
+  }
+
+  const rawPassword =
+    input.initialPassword !== undefined && input.initialPassword.trim().length > 0
+      ? input.initialPassword.trim()
+      : deriveInitialStudentPassword(accountNo);
+
+  const { passwordHash, passwordSalt } = hashPassword(rawPassword);
+  const userId = newId('usr');
+  const newUser: User = {
+    id: userId,
+    accountNo,
+    ...(input.baseRole === 'student' ? { studentNo: accountNo } : {}),
+    name,
+    baseRole: input.baseRole,
+    status: 'active',
+    passwordHash,
+    passwordSalt,
+    mustChangePassword: true,
+    createdAt: ts,
+    updatedAt: ts,
+  };
+
+  await db
+    .collection('users')
+    .doc(userId)
+    .set({ data: newUser as unknown as Record<string, unknown> });
+
+  await writeAuditLog(db, {
+    actorId: actor.id,
+    action: 'admin.users.create',
+    scopeType: 'platform',
+    scopeId: 'platform',
+    targetId: userId,
+    after: {
+      accountNo,
+      name,
+      baseRole: input.baseRole,
+      status: 'active',
+      mustChangePassword: true,
+    },
+    createdAt: ts,
+  });
+
+  return toSafeUser(newUser);
+}
+
+/**
+ * 管理员启用/禁用账号（active / disabled）：
+ * 严格校验 system_admin，禁止禁用自己或最后一个活跃管理员，并写审计日志。
+ */
+export async function adminUpdateUserStatus(
+  db: CoreDatabase,
+  actorId: string,
+  input: {
+    targetUserId: string;
+    status: UserStatus;
+    reason?: string;
+  },
+  now: () => number = Date.now
+): Promise<SafeUser> {
+  const ts = now();
+  const ctx = await loadPermissionContext(db, actorId, { now: ts });
+  if (!ctx.user || ctx.user.baseRole !== 'system_admin') {
+    throw new PermissionDeniedError('仅系统管理员可执行账号启停操作', 403, 'ADMIN_ONLY');
+  }
+  const actor = ctx.user;
+  requirePermission(ctx, {
+    permission: PERMISSION_CODES.PLATFORM_ADMIN_MANAGE,
+    scopeType: 'platform',
+    scopeId: 'platform',
+    isWrite: true,
+  });
+
+  const targetUserId = assertNonEmptyString(input.targetUserId, 'targetUserId');
+  if (input.status !== 'active' && input.status !== 'disabled') {
+    throw new Error('status 必须为 active 或 disabled');
+  }
+
+  const targetRes = await db.collection('users').doc(targetUserId).get();
+  const target = targetRes.data as User | undefined;
+  if (!target) {
+    throw new Error(`User ${targetUserId} not found`);
+  }
+
+  if (input.status === 'disabled') {
+    if (target.id === actor.id) {
+      throw new PermissionDeniedError('不能禁用当前登录账号', 403, 'CANNOT_DISABLE_SELF');
+    }
+
+    if (target.baseRole === 'system_admin' && target.status === 'active') {
+      const adminsRes = await db
+        .collection('users')
+        .where({ baseRole: 'system_admin', status: 'active' })
+        .limit(100)
+        .get();
+      const otherActiveAdmins = (adminsRes.data as User[]).filter(
+        (u) => u.id !== target.id && u.status === 'active'
+      );
+      if (otherActiveAdmins.length === 0) {
+        throw new PermissionDeniedError(
+          '不能禁用最后一个活跃的系统管理员',
+          403,
+          'CANNOT_DISABLE_LAST_ADMIN'
+        );
+      }
+    }
+  }
+
+  const beforeStatus = target.status;
+  await db.collection('users').doc(targetUserId).update({
+    data: {
+      status: input.status,
+      updatedAt: ts,
+    },
+  });
+
+  const updatedUser: User = {
+    ...target,
+    status: input.status,
+    updatedAt: ts,
+  };
+
+  await writeAuditLog(db, {
+    actorId: actor.id,
+    action: 'admin.users.updateStatus',
+    scopeType: 'platform',
+    scopeId: 'platform',
+    targetId: targetUserId,
+    before: { status: beforeStatus },
+    after: { status: input.status },
+    reason: input.reason?.trim() || (input.status === 'disabled' ? '管理员禁用账号' : '管理员启用账号'),
+    createdAt: ts,
+  });
+
+  return toSafeUser(updatedUser);
 }

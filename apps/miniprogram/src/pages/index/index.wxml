@@ -1,93 +1,122 @@
-<view class="container">
-  <view class="header-card">
-    <view class="title">今日待办</view>
-    <view wx:if="{{bound && user}}" class="identity-badge">
-      {{user.name || user.accountNo}}（{{user.accountNo || user.studentNo || user.baseRole}}）· 已加入 {{orgCount}} 个组织 / {{courseCount}} 门课程
+<view class="mp-page">
+  <view class="mp-card">
+    <view class="mp-title">待办</view>
+    <view wx:if="{{bound && user}}" class="mp-meta">
+      {{user.name || user.accountNo}} · {{roleLabel}} · {{orgCount}} 个班级 · {{courseCount}} 门课程
     </view>
-    <view wx:elif="{{!loading}}" class="claim-prompt">
-      <view class="prompt-text">尚未绑定账号身份，请使用学号/工号与密码完成绑定。</view>
-      <button class="claim-btn" bindtap="onGoClaim">前往绑定账号</button>
-    </view>
-  </view>
-
-  <view wx:if="{{errorText}}" class="error-banner">{{errorText}}</view>
-
-  <view wx:if="{{bound && (canManageCheckin || canManageTask)}}" class="section">
-    <view class="section-title">受托管理工作台</view>
-    <view wx:if="{{canManageCheckin}}" class="item-card" bindtap="onGoCheckin">
-      <view class="item-name">考勤管理工作台</view>
-      <view class="item-meta">您拥有考勤管理权限，可发起考勤、审批请假与更正记录</view>
-    </view>
-    <view wx:if="{{canManageTask}}" class="item-card" bindtap="onGoTasks">
-      <view class="item-name">实训与作业管理</view>
-      <view class="item-meta">您拥有任务管理权限，可查看提交与协助批改</view>
+    <view wx:elif="{{!loading}}" class="bind-box">
+      <view class="mp-meta">请先绑定账号以同步待办与考勤</view>
+      <button class="mp-btn-primary bind-btn" bindtap="onGoClaim">绑定微信</button>
     </view>
   </view>
 
-  <view wx:if="{{bound && user}}" class="section">
-    <view class="section-title">待打卡考勤（{{pendingCheckins.length}}）</view>
-    <view wx:if="{{pendingCheckins.length === 0}}" class="empty-tip" bindtap="onGoCheckin">
-      暂无进行中的考勤，点击前往「考勤打卡」查看历史或请假
-    </view>
-    <view wx:for="{{pendingCheckins}}" wx:key="id" class="item-card" bindtap="onGoCheckin">
-      <view class="item-name">{{item.title}}</view>
-      <view class="item-meta">{{item.location || '请进入考勤页扫描信标打卡'}}</view>
-    </view>
-  </view>
+  <view wx:if="{{errorText}}" class="mp-error">{{errorText}}</view>
 
-  <view wx:if="{{bound && user}}" class="section">
-    <view class="section-title">待完成实训与作业（{{pendingTasks.length}}）</view>
-    <view wx:if="{{pendingTasks.length === 0}}" class="empty-tip" bindtap="onGoTasks">
-      暂无待交实训与作业，点击前往「实训与作业」查看详情
+  <!-- 教师专属静音语音指令卡（说话转文字 -> 确认卡 -> 发起考勤，零音频外放） -->
+  <view wx:if="{{isTeacher}}" class="mp-card">
+    <view class="voice-head">
+      <text class="mp-subtitle">语音指令</text>
+      <text class="mp-muted">静音文字确认</text>
     </view>
-    <view wx:for="{{pendingTasks}}" wx:key="id" class="item-card" bindtap="onGoTasks">
-      <view class="item-name">{{item.title}}</view>
-      <view class="item-meta">{{item.category === 'training' ? '实训' : '作业'}}</view>
-    </view>
-  </view>
-
-  <!-- 教师专属 Voice-in, UI-out 静音语音助教浮窗 -->
-  <view wx:if="{{isTeacher}}" class="voice-fab" bindtap="onToggleVoicePanel">
-    {{voiceOpen ? '收起助教' : '语音助教'}}
-  </view>
-
-  <view wx:if="{{isTeacher && voiceOpen}}" class="header-card" style="margin-top: 20rpx;">
-    <view class="section-title">青柠教师助教（Voice-in · 静音卡片确认）</view>
     <button
-      class="claim-btn"
+      class="mp-btn-accent voice-hold-btn"
+      disabled="{{agentLoading}}"
       bindtouchstart="onStartRecord"
       bindtouchend="onStopRecord"
     >
-      {{recording ? '正在聆听，松开结束…' : '按住说话（查未到 / 查未交 / 发考勤）'}}
+      {{recording ? '松开结束识别…' : '按住说话'}}
     </button>
-    <view style="display: flex; gap: 10rpx; margin-top: 14rpx;">
+    <view class="voice-input-row">
       <input
-        style="flex: 1; padding: 12rpx; border: 1rpx solid #DCE5D1; border-radius: 8rpx; background: #F7FAF3; font-size: 26rpx;"
-        placeholder="或输入指令"
+        class="mp-input voice-input"
+        placeholder="输入指令，如：发起考勤 / 查未交名单"
         value="{{voiceText}}"
         bindinput="onVoiceTextInput"
       />
-      <button class="claim-btn" style="margin-top: 0;" loading="{{agentLoading}}" bindtap="onSendVoiceText">发送</button>
+      <button
+        class="mp-btn-primary voice-send-btn"
+        loading="{{agentLoading}}"
+        disabled="{{agentLoading}}"
+        bindtap="onSendVoiceText"
+      >
+        发送
+      </button>
     </view>
 
-    <view wx:if="{{agentReply}}" style="margin-top: 16rpx; padding: 16rpx; background: #F7FAF3; border-radius: 10rpx;">
-      <view class="item-meta" style="color: #175238; white-space: pre-wrap;">{{agentReply.text}}</view>
+    <view wx:if="{{agentReply}}" class="reply-box">
+      <view class="reply-text">{{agentReply.text}}</view>
       <button
         wx:if="{{agentReply.card && agentReply.card.tool === 'draft_checkin_session'}}"
-        class="claim-btn"
-        style="margin-top: 12rpx;"
+        class="mp-btn-accent reply-btn"
+        loading="{{agentLoading}}"
+        disabled="{{agentLoading}}"
         bindtap="onConfirmDraft"
       >
-        确认发布考勤
+        发起考勤
       </button>
-      <button
-        wx:if="{{agentReply.qqNoticeText}}"
-        class="claim-btn"
-        style="margin-top: 12rpx; background: #175238; color: #ffffff;"
-        bindtap="onCopyQqNotice"
-      >
-        一键复制 QQ 群文案
-      </button>
+      <view wx:if="{{agentReply.qqNoticeText}}" class="notice-card">
+        <view class="notice-head">
+          <text class="mp-subtitle">群通知</text>
+          <button class="mp-btn-ghost copy-btn" bindtap="onCopyQqNotice">复制</button>
+        </view>
+        <view class="mp-meta">{{agentReply.qqNoticeText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 学生受托班级管理快捷入口 -->
+  <view wx:if="{{bound && !isTeacher && (canManageCheckin || canManageTask)}}" class="mp-card">
+    <view class="section-head">
+      <text class="mp-subtitle">班级权限</text>
+      <text class="mp-badge">协助管理</text>
+    </view>
+    <view wx:if="{{canManageCheckin}}" class="list-row" bindtap="onGoCheckin">
+      <view>
+        <view class="row-title">考勤管理</view>
+        <view class="mp-meta">发起考勤、查看名单与补签</view>
+      </view>
+      <text class="row-link">进入</text>
+    </view>
+    <view wx:if="{{canManageTask}}" class="list-row" bindtap="onGoTasks">
+      <view>
+        <view class="row-title">任务管理</view>
+        <view class="mp-meta">查看班级实训与作业进度</view>
+      </view>
+      <text class="row-link">进入</text>
+    </view>
+  </view>
+
+  <view wx:if="{{bound && user}}" class="mp-card">
+    <view class="section-head">
+      <text class="mp-subtitle">考勤</text>
+      <text class="mp-badge">{{pendingCheckins.length}}</text>
+    </view>
+    <view wx:if="{{pendingCheckins.length === 0}}" class="mp-meta empty-row" bindtap="onGoCheckin">
+      暂无待签到考勤，点击前往考勤页
+    </view>
+    <view wx:for="{{pendingCheckins}}" wx:key="id" class="list-row" bindtap="onGoCheckin">
+      <view>
+        <view class="row-title">{{item.title}}</view>
+        <view class="mp-meta">{{item.location || '前往考勤页立即签到'}}</view>
+      </view>
+      <text class="row-link">立即签到</text>
+    </view>
+  </view>
+
+  <view wx:if="{{bound && user}}" class="mp-card">
+    <view class="section-head">
+      <text class="mp-subtitle">任务</text>
+      <text class="mp-badge">{{pendingTasks.length}}</text>
+    </view>
+    <view wx:if="{{pendingTasks.length === 0}}" class="mp-meta empty-row" bindtap="onGoTasks">
+      暂无待交任务
+    </view>
+    <view wx:for="{{pendingTasks}}" wx:key="id" class="list-row" bindtap="onGoTasks">
+      <view>
+        <view class="row-title">{{item.title}}</view>
+        <view class="mp-meta">{{item.category === 'training' ? '实训' : '作业'}}</view>
+      </view>
+      <text class="row-link">查看</text>
     </view>
   </view>
 </view>

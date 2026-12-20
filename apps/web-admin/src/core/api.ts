@@ -1,5 +1,6 @@
 import type {
   AuditLog,
+  BaseRole,
   Course,
   OrgCreationRequest,
   Organization,
@@ -7,6 +8,7 @@ import type {
   PermissionScopeType,
   SafeUser,
   SessionProfile,
+  UserStatus,
 } from '@qingning/shared';
 
 export interface CourseWithOrgs extends Course {
@@ -196,6 +198,50 @@ export interface AiReviewQueueResponse {
   highConfidence: TaskParticipantItem[];
 }
 
+export interface StudentTaskListItem extends TaskDefinitionItem {
+  myParticipant: TaskParticipantItem | null;
+}
+
+export interface StudentCourseLearningStatus {
+  courseId: string;
+  courseName: string;
+  semester: string;
+  attendance: {
+    total: number;
+    onTime: number;
+    late: number;
+    leave: number;
+    absent: number;
+    ratePercent: number;
+  };
+  training: {
+    total: number;
+    completed: number;
+    returned: number;
+    pending: number;
+    completionRatePercent: number;
+    avgScore: number | null;
+  };
+  homework: {
+    total: number;
+    completed: number;
+    returned: number;
+    pending: number;
+    completionRatePercent: number;
+    avgScore: number | null;
+  };
+}
+
+export interface StudentLearningDashboard {
+  courses: StudentCourseLearningStatus[];
+  reminders: Array<{
+    taskId: string;
+    title: string;
+    category: 'training' | 'homework';
+    reason: 'pending' | 'returned';
+  }>;
+}
+
 export interface GatewayClientConfig {
   endpoint?: string;
   getToken?: () => string | null;
@@ -213,11 +259,20 @@ export class ApiError extends Error {
   }
 }
 
+function resolveDefaultEndpoint(): string {
+  const envUrl =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_API_GATEWAY_URL?.trim()
+      : '';
+  if (envUrl) {
+    return envUrl;
+  }
+  const winUrl = (globalThis as { __QINGNING_API_URL__?: string }).__QINGNING_API_URL__?.trim();
+  return winUrl || '/api';
+}
+
 export function createCoreApiClient(config: GatewayClientConfig = {}) {
-  const endpoint =
-    config.endpoint ??
-    (globalThis as { __QINGNING_API_URL__?: string }).__QINGNING_API_URL__ ??
-    '/api';
+  const endpoint = config.endpoint ?? resolveDefaultEndpoint();
 
   const getToken =
     config.getToken ??
@@ -280,6 +335,17 @@ export function createCoreApiClient(config: GatewayClientConfig = {}) {
       call<{ unbound: true; userId: string }>('auth.unbindWechat', input),
     adminResetPassword: (input: { targetUserId: string; newPassword?: string; reason?: string }) =>
       call<{ reset: true; userId: string; mustChangePassword: true }>('admin.resetPassword', input),
+    adminCreateUser: (input: {
+      accountNo: string;
+      name: string;
+      baseRole: BaseRole;
+      initialPassword?: string;
+    }) => call<SafeUser>('admin.users.create', input),
+    adminUpdateUserStatus: (input: {
+      targetUserId: string;
+      status: UserStatus;
+      reason?: string;
+    }) => call<SafeUser>('admin.users.updateStatus', input),
     listAdminUsers: () => call<SafeUser[]>('admin.users.list'),
     listAuditLogs: (limit = 100) => call<AuditLog[]>('admin.auditLogs', { limit }),
     startWebLogin: () =>
@@ -395,6 +461,16 @@ export function createCoreApiClient(config: GatewayClientConfig = {}) {
     }) => call<LeaveRequestItem>('checkin.leave.review', input),
     listTasks: (category?: 'training' | 'homework') =>
       call<TaskDefinitionItem[]>('task.list', category ? { category } : {}),
+    listMyTasks: (category?: 'training' | 'homework') =>
+      call<StudentTaskListItem[]>('task.mine', category ? { category } : {}),
+    submitTaskWork: (input: {
+      taskId: string;
+      textContent?: string;
+      linkUrl?: string;
+      attachments?: Array<{ fileId: string; fileName: string; sizeBytes: number }>;
+      idempotencyKey?: string;
+    }) => call<unknown>('task.submit', input),
+    getStudentLearningDashboard: () => call<StudentLearningDashboard>('task.studentDashboard'),
     createTask: (input: {
       category: 'training' | 'homework';
       title: string;

@@ -1,3 +1,4 @@
+import { signInternalAuth } from '@qingning/shared';
 import { createApiGateway, type GatewayRequest, type GatewayResponse } from './router';
 
 export * from './router';
@@ -84,6 +85,7 @@ export async function main(event: HttpTriggerEvent = {}) {
         data: {
           action: 'auth.web.authenticate',
           payload: { sessionToken: token },
+          _internalAuth: signInternalAuth('auth.web.authenticate', ''),
         },
       });
       const result = res.result as
@@ -100,7 +102,7 @@ export async function main(event: HttpTriggerEvent = {}) {
         data: {
           action: req.route,
           payload: req.payload ?? {},
-          ...(ctx.userId ? { userId: ctx.userId } : {}),
+          _internalAuth: signInternalAuth(req.route, ctx.userId),
         },
       });
       return res.result;

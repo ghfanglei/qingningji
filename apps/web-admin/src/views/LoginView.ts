@@ -1,5 +1,6 @@
-import { QINGNING_UI_TOKENS, type SessionProfile } from '@qingning/shared';
+import type { SessionProfile } from '@qingning/shared';
 import type { CoreApiClient } from '../core/api';
+import { ICP_FOOTER_TEXT } from '../core/copy';
 import { el, mountChildren } from '../core/dom';
 
 export interface LoginViewHandle {
@@ -15,108 +16,71 @@ export function mountLoginView(
   let destroyed = false;
   let activeTab: 'password' | 'qr' = 'password';
 
-  const tabPasswordBtn = el('button', { type: 'button' }, ['账号密码登录']) as HTMLButtonElement;
-  const tabQrBtn = el('button', { type: 'button' }, ['小程序扫码登录']) as HTMLButtonElement;
+  const tabPasswordBtn = el(
+    'button',
+    { type: 'button', className: 'qn-segmented-item is-active' },
+    ['密码登录']
+  ) as HTMLButtonElement;
+  const tabQrBtn = el('button', { type: 'button', className: 'qn-segmented-item' }, [
+    '微信扫码',
+  ]) as HTMLButtonElement;
 
   const accountInput = el('input', {
     type: 'text',
-    placeholder: '学号 / 工号 / 管理员账号',
+    className: 'qn-input',
+    placeholder: '请输入账号',
     autocomplete: 'username',
-    style: `width: 100%; padding: 10px 12px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 8px; box-sizing: border-box; font-size: 14px;`,
   }) as HTMLInputElement;
 
   const passwordInput = el('input', {
     type: 'password',
-    placeholder: '请输入登录密码（学生初始密码为学号后 6 位）',
+    className: 'qn-input',
+    placeholder: '请输入密码',
     autocomplete: 'current-password',
-    style: `width: 100%; padding: 10px 12px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 8px; box-sizing: border-box; font-size: 14px;`,
   }) as HTMLInputElement;
 
-  const pwdErrorText = el('div', {
-    style: 'min-height: 18px; font-size: 12px; color: #b91c1c; text-align: left;',
-  });
+  const pwdErrorText = el('div', { className: 'qn-text-danger' });
 
   const submitPwdBtn = el(
     'button',
-    {
-      type: 'submit',
-      style: `width: 100%; padding: 10px 16px; border: none; border-radius: 8px; background: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;`,
-    },
-    ['登录工作台']
+    { type: 'submit', className: 'qn-btn-primary qn-btn-block' },
+    ['登录']
   ) as HTMLButtonElement;
 
-  const passwordForm = el(
-    'form',
-    { style: 'display: grid; gap: 12px; margin-top: 16px; text-align: left;' },
-    [
-      el('label', { style: 'display: grid; gap: 6px; font-size: 13px;' }, [
-        el('span', { style: 'font-weight: 600;' }, ['账号']),
-        accountInput,
-      ]),
-      el('label', { style: 'display: grid; gap: 6px; font-size: 13px;' }, [
-        el('span', { style: 'font-weight: 600;' }, ['密码']),
-        passwordInput,
-      ]),
-      pwdErrorText,
-      submitPwdBtn,
-    ]
-  );
+  const passwordForm = el('form', { className: 'qn-stack qn-mt-md' }, [
+    el('label', { className: 'qn-field' }, ['账号', accountInput]),
+    el('label', { className: 'qn-field' }, ['密码', passwordInput]),
+    pwdErrorText,
+    submitPwdBtn,
+  ]);
 
-  const statusText = el(
-    'p',
-    {
-      style: `margin: 12px 0 0; font-size: 13px; color: ${QINGNING_UI_TOKENS.colors.textSecondary};`,
-    },
-    ['正在生成登录码...']
-  );
+  const statusText = el('p', { className: 'qn-secondary' }, ['正在生成二维码…']);
+  const codeBox = el('div', { className: 'qn-qr-box' });
+  const refreshBtn = el('button', { type: 'button', className: 'qn-btn-ghost qn-btn-sm' }, [
+    '刷新二维码',
+  ]);
 
-  const codeBox = el('div', {
-    style:
-      'margin: 16px auto; width: 220px; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed #cfe0d6; border-radius: 10px; background: #f8fbf9; padding: 12px; box-sizing: border-box;',
-  });
+  const qrPanel = el('div', { className: 'qn-qr-panel qn-hidden' }, [
+    codeBox,
+    statusText,
+    el('div', { className: 'qn-mt-md' }, [refreshBtn]),
+  ]);
 
-  const refreshBtn = el(
-    'button',
-    {
-      type: 'button',
-      style: `margin-top: 14px; padding: 8px 18px; border-radius: 6px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: #ffffff; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; cursor: pointer; font-size: 13px;`,
-    },
-    ['刷新登录码']
-  );
+  const card = el('section', { className: 'qn-login-card' }, [
+    el('div', { className: 'qn-row qn-mb-sm' }, [
+      el('span', { className: 'qn-brand-mark' }),
+      el('h1', { className: 'qn-title' }, ['青柠集']),
+    ]),
+    el('p', { className: 'qn-secondary qn-mb-md' }, ['登录账号进入教学与班级工作台']),
+    el('div', { className: 'qn-segmented qn-segmented-full' }, [tabPasswordBtn, tabQrBtn]),
+    passwordForm,
+    qrPanel,
+  ]);
 
-  const qrPanel = el('div', { style: 'display: none;' }, [codeBox, statusText, refreshBtn]);
-
-  const card = el(
-    'section',
-    {
-      style: `max-width: 440px; margin: 48px auto; background: #ffffff; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 12px; padding: 28px 24px; text-align: center;`,
-    },
-    [
-      el(
-        'h2',
-        {
-          style: `margin: 0 0 8px; font-size: 20px; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen};`,
-        },
-        ['青柠集统一登录']
-      ),
-      el(
-        'p',
-        {
-          style: `margin: 0 0 16px; font-size: 13px; color: ${QINGNING_UI_TOKENS.colors.textSecondary}; line-height: 1.6;`,
-        },
-        ['支持管理员、授课教师与学生登录；系统将根据身份与授权自动进入对应工作台。']
-      ),
-      el(
-        'div',
-        {
-          style: `display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; border-radius: 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border};`,
-        },
-        [tabPasswordBtn, tabQrBtn]
-      ),
-      passwordForm,
-      qrPanel,
-    ]
-  );
+  const page = el('div', { className: 'qn-login-page' }, [
+    el('main', { className: 'qn-login-main' }, [card]),
+    el('footer', { className: 'qn-footer' }, [ICP_FOOTER_TEXT]),
+  ]);
 
   function stopPolling() {
     if (pollTimer !== null) {
@@ -126,15 +90,10 @@ export function mountLoginView(
   }
 
   function syncTabs() {
-    const activeStyle = `padding: 8px 10px; border-radius: 6px; border: none; background: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; color: #ffffff; font-size: 13px; font-weight: 600; cursor: pointer;`;
-    const idleStyle = `padding: 8px 10px; border-radius: 6px; border: none; background: transparent; color: ${QINGNING_UI_TOKENS.colors.textSecondary}; font-size: 13px; cursor: pointer;`;
-
-    tabPasswordBtn.setAttribute('style', activeTab === 'password' ? activeStyle : idleStyle);
-    tabQrBtn.setAttribute('style', activeTab === 'qr' ? activeStyle : idleStyle);
-
-    passwordForm.style.display = activeTab === 'password' ? 'grid' : 'none';
-    qrPanel.style.display = activeTab === 'qr' ? 'block' : 'none';
-
+    tabPasswordBtn.className = `qn-segmented-item${activeTab === 'password' ? ' is-active' : ''}`;
+    tabQrBtn.className = `qn-segmented-item${activeTab === 'qr' ? ' is-active' : ''}`;
+    passwordForm.classList.toggle('qn-hidden', activeTab !== 'password');
+    qrPanel.classList.toggle('qn-hidden', activeTab !== 'qr');
     if (activeTab === 'qr') {
       void startChallenge();
     } else {
@@ -144,36 +103,29 @@ export function mountLoginView(
 
   async function startChallenge() {
     stopPolling();
-    statusText.textContent = '正在获取登录码...';
-    codeBox.innerHTML = '';
+    statusText.textContent = '正在生成二维码…';
+    mountChildren(codeBox, []);
 
     try {
       const challenge = await api.startWebLogin();
       if (destroyed || activeTab !== 'qr') return;
 
       if (challenge.qrCodeDataUrl) {
-        const img = el('img', {
-          src: challenge.qrCodeDataUrl,
-          alt: '微信小程序登录码',
-          style: 'width: 192px; height: 192px; display: block;',
-        });
-        mountChildren(codeBox, [img]);
+        mountChildren(codeBox, [
+          el('img', {
+            src: challenge.qrCodeDataUrl,
+            alt: '微信扫码登录',
+            className: 'qn-qr-img',
+          }),
+        ]);
       } else {
         mountChildren(codeBox, [
-          el('div', { style: 'font-size: 12px; color: #5f7367; margin-bottom: 6px;' }, [
-            '登录确认码（在小程序「我的」输入）',
-          ]),
-          el(
-            'div',
-            {
-              style: `font-family: monospace; font-size: 15px; font-weight: 700; word-break: break-all; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen};`,
-            },
-            [challenge.challengeId]
-          ),
+          el('div', { className: 'qn-muted qn-mb-sm' }, ['在小程序「我的」输入确认码']),
+          el('div', { className: 'qn-mono-code' }, [challenge.challengeId]),
         ]);
       }
 
-      statusText.textContent = '等待小程序确认授权...';
+      statusText.textContent = '请使用微信扫码确认登录';
 
       pollTimer = window.setInterval(async () => {
         if (destroyed || activeTab !== 'qr') return;
@@ -189,13 +141,11 @@ export function mountLoginView(
           }
         } catch (err) {
           stopPolling();
-          statusText.textContent =
-            err instanceof Error ? err.message : '登录校验失败，请刷新重试';
+          statusText.textContent = err instanceof Error ? err.message : '二维码已失效，请刷新';
         }
       }, 2000);
     } catch (err) {
-      statusText.textContent =
-        err instanceof Error ? `无法连接登录服务：${err.message}` : '无法连接登录服务';
+      statusText.textContent = err instanceof Error ? err.message : '无法连接登录服务';
     }
   }
 
@@ -220,18 +170,17 @@ export function mountLoginView(
 
     pwdErrorText.textContent = '';
     submitPwdBtn.disabled = true;
-    submitPwdBtn.textContent = '登录中...';
-
+    submitPwdBtn.textContent = '登录中…';
     try {
       const res = await api.loginByPassword({ accountNo, password });
       if (!destroyed) {
         onSuccess(res.token, res.sessionProfile);
       }
     } catch (err) {
-      pwdErrorText.textContent = err instanceof Error ? err.message : '登录失败，请重试';
+      pwdErrorText.textContent = err instanceof Error ? err.message : '账号或密码错误';
     } finally {
       submitPwdBtn.disabled = false;
-      submitPwdBtn.textContent = '登录工作台';
+      submitPwdBtn.textContent = '登录';
     }
   });
 
@@ -239,14 +188,14 @@ export function mountLoginView(
     void startChallenge();
   });
 
-  mountChildren(container, [card]);
+  mountChildren(container, [page]);
   syncTabs();
 
   return {
     destroy() {
       destroyed = true;
       stopPolling();
-      card.remove();
+      page.remove();
     },
   };
 }

@@ -16,9 +16,17 @@ import {
   type MpLearningDashboard,
 } from '../../utils/taskApi';
 
+function formatMpRole(role?: string): string {
+  if (role === 'system_admin') return '管理员';
+  if (role === 'teacher') return '教师';
+  if (role === 'student') return '学生';
+  return '成员';
+}
+
 Page({
   data: {
     user: null as MpUser | null,
+    roleLabel: '',
     organizations: [] as MpOrganization[],
     courses: [] as MpCourse[],
     dashboardCourses: [] as MpCourseLearningStatus[],
@@ -51,14 +59,15 @@ Page({
       const profile = login.sessionProfile;
       setCachedSessionProfile(profile);
       const [scope, dashboard] = await Promise.all([
-        getMyScope(profile.user.id),
-        getStudentLearningDashboard(profile.user.id).catch(() => ({
+        getMyScope(),
+        getStudentLearningDashboard().catch(() => ({
           courses: [] as MpCourseLearningStatus[],
           reminders: [] as MpLearningDashboard['reminders'],
         })),
       ]);
       this.setData({
         user: profile.user,
+        roleLabel: formatMpRole(profile.user.baseRole),
         organizations: scope.organizations,
         courses: scope.courses,
         dashboardCourses: dashboard.courses,
@@ -91,9 +100,8 @@ Page({
   },
 
   async onSubmitChangePassword() {
-    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
     const { oldPassword, newPassword, pwdSubmitting } = this.data;
-    if (!userId || pwdSubmitting) return;
+    if (!this.data.user || pwdSubmitting) return;
     if (newPassword.length < 6) {
       this.setData({ errorText: '新密码长度至少为 6 位' });
       return;
@@ -102,7 +110,6 @@ Page({
     this.setData({ pwdSubmitting: true, errorText: '' });
     try {
       const res = await changePassword(
-        userId,
         oldPassword.trim() ? oldPassword : undefined,
         newPassword
       );
@@ -124,8 +131,7 @@ Page({
   },
 
   onUnbindWechat() {
-    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
-    if (!userId) return;
+    if (!this.data.user) return;
 
     wx.showModal({
       title: '确认解绑微信',
@@ -133,7 +139,7 @@ Page({
       success: async (modalRes) => {
         if (!modalRes.confirm) return;
         try {
-          await unbindWechat(userId);
+          await unbindWechat();
           clearCachedSessionProfile();
           wx.showToast({ title: '已解绑微信', icon: 'success' });
           setTimeout(() => {
@@ -153,9 +159,8 @@ Page({
   },
 
   async onConfirmWebCode() {
-    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
     const challengeId = this.data.webChallengeInput.trim();
-    if (!userId || this.data.scanning) return;
+    if (!this.data.user || this.data.scanning) return;
     if (!challengeId) {
       this.setData({ errorText: '请输入 Web 登录确认码' });
       return;
@@ -163,7 +168,7 @@ Page({
 
     this.setData({ scanning: true, errorText: '' });
     try {
-      await confirmWebLogin(userId, challengeId);
+      await confirmWebLogin(challengeId);
       this.setData({ webChallengeInput: '' });
       wx.showToast({ title: 'Web 端已确认登录', icon: 'success' });
     } catch (err) {
@@ -176,8 +181,7 @@ Page({
   },
 
   async onScanWebLogin() {
-    const userId = this.data.user?.id || (wx.getStorageSync('qingning_user_id') as string);
-    if (!userId || this.data.scanning) return;
+    if (!this.data.user || this.data.scanning) return;
 
     this.setData({ scanning: true, errorText: '' });
     try {
@@ -195,7 +199,7 @@ Page({
         throw new Error('未识别到有效的 Web 登录二维码');
       }
 
-      await confirmWebLogin(userId, challengeId);
+      await confirmWebLogin(challengeId);
       wx.showToast({ title: 'Web 端已确认登录', icon: 'success' });
     } catch (err) {
       this.setData({

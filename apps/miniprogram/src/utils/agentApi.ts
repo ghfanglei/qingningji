@@ -21,13 +21,11 @@ export interface MpAgentReply {
 
 async function callSvcAgent<T>(
   action: string,
-  payload: Record<string, unknown> = {},
-  userId?: string
+  payload: Record<string, unknown> = {}
 ): Promise<T> {
   const res = await callCommand('svc-agent', {
     action,
     payload,
-    ...(userId ? { userId } : {}),
   });
   const result = res.result as { ok?: boolean; data?: T; message?: string } | undefined;
   if (!result || result.ok === false) {
@@ -36,17 +34,10 @@ async function callSvcAgent<T>(
   return result.data as T;
 }
 
-export function sendVoiceAgentChat(userId: string, message: string): Promise<MpAgentReply> {
-  return callSvcAgent<MpAgentReply>(
-    'agent.chat',
-    { message, channel: 'miniprogram_voice' },
-    userId
-  );
+export function sendVoiceAgentChat(message: string): Promise<MpAgentReply> {
+  return callSvcAgent<MpAgentReply>('agent.chat', { message, channel: 'miniprogram_voice' });
 }
 
-export function confirmVoiceAgentDraft(
-  userId: string,
-  draftId: string
-): Promise<{ qqNoticeText: string }> {
-  return callSvcAgent<{ qqNoticeText: string }>('agent.confirmDraft', { draftId }, userId);
+export function confirmVoiceAgentDraft(draftId: string): Promise<{ qqNoticeText: string }> {
+  return callSvcAgent<{ qqNoticeText: string }>('agent.confirmDraft', { draftId });
 }

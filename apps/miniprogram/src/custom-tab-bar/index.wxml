@@ -7,6 +7,7 @@
     data-index="{{index}}"
     bindtap="switchTab"
   >
+    <view wx:if="{{selected === index}}" class="tab-bar-indicator" />
     <text class="tab-bar-text">{{item.text}}</text>
   </view>
 </view>

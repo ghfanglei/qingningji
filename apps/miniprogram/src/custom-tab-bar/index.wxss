@@ -5,24 +5,35 @@
   bottom: 0;
   display: flex;
   align-items: center;
-  height: 96rpx;
+  height: 100rpx;
   padding-bottom: env(safe-area-inset-bottom);
-  background-color: #ffffff;
-  border-top: 1rpx solid #e3ebe6;
+  background-color: #FFFFFF;
+  border-top: 1px solid #DCE6D5;
   z-index: 999;
 }
 
 .tab-bar-item {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: #4d5e53;
+  color: #4A6356;
   font-size: 26rpx;
 }
 
 .tab-bar-item.is-active {
   color: #175238;
   font-weight: 600;
+}
+
+.tab-bar-indicator {
+  position: absolute;
+  top: 0;
+  left: 28%;
+  right: 28%;
+  height: 6rpx;
+  border-radius: 0 0 6rpx 6rpx;
+  background-color: #9EDB23;
 }

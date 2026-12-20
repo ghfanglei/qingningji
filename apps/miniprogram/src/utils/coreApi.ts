@@ -62,8 +62,8 @@ export interface BindWechatResponse {
 }
 
 const SESSION_PROFILE_KEY = 'qingning_session_profile';
-const USER_ID_KEY = 'qingning_user_id';
 
+/** 本地缓存 sessionProfile 仅用于界面渲染，严禁作为云函数鉴权依据 */
 export function getCachedSessionProfile(): MpSessionProfile | null {
   try {
     const raw = wx.getStorageSync(SESSION_PROFILE_KEY) as MpSessionProfile | undefined;
@@ -75,23 +75,19 @@ export function getCachedSessionProfile(): MpSessionProfile | null {
 
 export function setCachedSessionProfile(profile: MpSessionProfile): void {
   wx.setStorageSync(SESSION_PROFILE_KEY, profile);
-  wx.setStorageSync(USER_ID_KEY, profile.user.id);
 }
 
 export function clearCachedSessionProfile(): void {
   wx.removeStorageSync(SESSION_PROFILE_KEY);
-  wx.removeStorageSync(USER_ID_KEY);
 }
 
 async function callSvcCore<T>(
   action: string,
-  payload: Record<string, unknown> = {},
-  userId?: string
+  payload: Record<string, unknown> = {}
 ): Promise<T> {
   const res = await callCommand('svc-core', {
     action,
     payload,
-    ...(userId ? { userId } : {}),
   });
 
   const result = res.result as { ok?: boolean; data?: T; message?: string } | undefined;
@@ -109,36 +105,30 @@ export function bindWechat(accountNo: string, password: string): Promise<BindWec
   return callSvcCore<BindWechatResponse>('auth.bindWechat', { accountNo, password });
 }
 
-export function unbindWechat(userId: string): Promise<{ unbound: true; userId: string }> {
-  return callSvcCore<{ unbound: true; userId: string }>('auth.unbindWechat', {}, userId);
+export function unbindWechat(): Promise<{ unbound: true; userId: string }> {
+  return callSvcCore<{ unbound: true; userId: string }>('auth.unbindWechat');
 }
 
 export function changePassword(
-  userId: string,
   oldPassword: string | undefined,
   newPassword: string
 ): Promise<{ changed: true; sessionProfile: MpSessionProfile }> {
-  return callSvcCore<{ changed: true; sessionProfile: MpSessionProfile }>(
-    'auth.changePassword',
-    { ...(oldPassword !== undefined ? { oldPassword } : {}), newPassword },
-    userId
-  );
+  return callSvcCore<{ changed: true; sessionProfile: MpSessionProfile }>('auth.changePassword', {
+    ...(oldPassword !== undefined ? { oldPassword } : {}),
+    newPassword,
+  });
 }
 
-export function getSessionProfile(userId: string): Promise<MpSessionProfile> {
-  return callSvcCore<MpSessionProfile>('auth.getSessionProfile', {}, userId);
+export function getSessionProfile(): Promise<MpSessionProfile> {
+  return callSvcCore<MpSessionProfile>('auth.getSessionProfile');
 }
 
 export function silentLogin(): Promise<SilentLoginResponse> {
   return callSvcCore<SilentLoginResponse>('auth.silentLogin');
 }
 
-export function claimStudentIdentity(
-  userId: string,
-  studentNo: string,
-  name: string
-): Promise<MyScopeResponse> {
-  return callSvcCore<MyScopeResponse>('core.user.claim', { studentNo, name }, userId);
+export function claimStudentIdentity(studentNo: string, name: string): Promise<MyScopeResponse> {
+  return callSvcCore<MyScopeResponse>('core.user.claim', { studentNo, name });
 }
 
 export interface MpCheckinSessionSummary {
@@ -162,17 +152,14 @@ export interface DailyTodosResponse {
   pendingTasks: MpTaskSummary[];
 }
 
-export function getMyScope(userId: string): Promise<MyScopeResponse> {
-  return callSvcCore<MyScopeResponse>('core.user.myScope', {}, userId);
+export function getMyScope(): Promise<MyScopeResponse> {
+  return callSvcCore<MyScopeResponse>('core.user.myScope');
 }
 
-export function getDailyTodos(userId: string): Promise<DailyTodosResponse> {
-  return callSvcCore<DailyTodosResponse>('core.todo.daily', {}, userId);
+export function getDailyTodos(): Promise<DailyTodosResponse> {
+  return callSvcCore<DailyTodosResponse>('core.todo.daily');
 }
 
-export function confirmWebLogin(
-  userId: string,
-  challengeId: string
-): Promise<{ status: string }> {
-  return callSvcCore<{ status: string }>('auth.qrConfirm', { challengeId }, userId);
+export function confirmWebLogin(challengeId: string): Promise<{ status: string }> {
+  return callSvcCore<{ status: string }>('auth.qrConfirm', { challengeId });
 }

@@ -1,3 +1,8 @@
+import {
+  resolveRequestActor,
+  type InternalAuthToken,
+  type ServerRuntimeContext,
+} from '@qingning/shared';
 import type { CheckinDatabase } from './db';
 import {
   disableCheckinDevice,
@@ -26,19 +31,37 @@ export * from './session-service';
 export interface SvcCheckinEvent {
   action?: string;
   payload?: Record<string, unknown>;
+  /** 仅作类型声明兼容，服务端严禁信任客户端传入的 userId */
   userId?: string;
+  /** 仅作类型声明兼容，服务端严禁信任客户端传入的 wxContext */
   wxContext?: {
     unionId?: string;
     miniProgramOpenId?: string;
   };
+  _internalAuth?: InternalAuthToken;
 }
 
 export function createSvcCheckinHandler(db: CheckinDatabase) {
-  return async (event: SvcCheckinEvent = {}) => {
-    const payload = event.payload ?? {};
-    const actorId = String(event.userId ?? '');
+  return async (event: SvcCheckinEvent = {}, runtimeContext: ServerRuntimeContext = {}) => {
+    const action = typeof event.action === 'string' ? event.action.trim() : '';
+    if (!action) {
+      return {
+        ok: true,
+        service: 'svc-checkin',
+        timestamp: Date.now(),
+      };
+    }
 
-    switch (event.action) {
+    const payload = event.payload ?? {};
+    const { actorId } = await resolveRequestActor(db, {
+      action,
+      internalAuth: event._internalAuth,
+      serverWxContext: runtimeContext.wxContext,
+      internalAuthSecret: runtimeContext.internalAuthSecret,
+      now: runtimeContext.now ? runtimeContext.now() : undefined,
+    });
+
+    switch (action) {
       case 'checkin.device.register': {
         const device = await registerCheckinDevice(db, actorId, {
           name: String(payload.name ?? ''),
@@ -180,10 +203,13 @@ export async function main(event: SvcCheckinEvent = {}) {
   const cloud = require('wx-server-sdk');
   cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   const db = cloud.database() as CheckinDatabase;
-  const rawWxContext = cloud.getWXContext();
-  const wxContext = event.wxContext ?? {
-    unionId: rawWxContext.FROM_UNIONID || rawWxContext.UNIONID,
-    miniProgramOpenId: rawWxContext.FROM_OPENID || rawWxContext.OPENID,
-  };
-  return createSvcCheckinHandler(db)({ ...event, wxContext });
+  const rawWxContext = cloud.getWXContext() ?? {};
+  return createSvcCheckinHandler(db)(event, {
+    wxContext: {
+      FROM_UNIONID: rawWxContext.FROM_UNIONID,
+      UNIONID: rawWxContext.UNIONID,
+      FROM_OPENID: rawWxContext.FROM_OPENID,
+      OPENID: rawWxContext.OPENID,
+    },
+  });
 }

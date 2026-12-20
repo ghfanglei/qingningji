@@ -1,4 +1,10 @@
 import {
+  resolveRequestActor,
+  signInternalAuth,
+  type InternalAuthToken,
+  type ServerRuntimeContext,
+} from '@qingning/shared';
+import {
   confirmAgentDraft,
   draftCheckinSession,
   getTeacherDailyBrief,
@@ -27,11 +33,14 @@ export * from './llm-client';
 export interface SvcAgentEvent {
   action?: string;
   payload?: Record<string, unknown>;
+  /** 仅作类型声明兼容，服务端严禁信任客户端传入的 userId */
   userId?: string;
+  /** 仅作类型声明兼容，服务端严禁信任客户端传入的 wxContext */
   wxContext?: {
     unionId?: string;
     miniProgramOpenId?: string;
   };
+  _internalAuth?: InternalAuthToken;
 }
 
 export function createSvcAgentHandler(
@@ -50,18 +59,33 @@ export function createSvcAgentHandler(
         name: 'svc-checkin',
         data: {
           action: 'checkin.session.create',
-          userId: input.teacherId,
           payload: input,
+          _internalAuth: signInternalAuth('checkin.session.create', input.teacherId),
         },
       });
       return (res.result?.data ?? res.result ?? {}) as Record<string, unknown>;
     });
 
-  return async (event: SvcAgentEvent = {}) => {
-    const payload = event.payload ?? {};
-    const actorId = String(event.userId ?? '');
+  return async (event: SvcAgentEvent = {}, runtimeContext: ServerRuntimeContext = {}) => {
+    const action = typeof event.action === 'string' ? event.action.trim() : '';
+    if (!action) {
+      return {
+        ok: true,
+        service: 'svc-agent',
+        timestamp: Date.now(),
+      };
+    }
 
-    switch (event.action) {
+    const payload = event.payload ?? {};
+    const { actorId } = await resolveRequestActor(db, {
+      action,
+      internalAuth: event._internalAuth,
+      serverWxContext: runtimeContext.wxContext,
+      internalAuthSecret: runtimeContext.internalAuthSecret,
+      now: runtimeContext.now ? runtimeContext.now() : undefined,
+    });
+
+    switch (action) {
       case 'agent.chat': {
         const reply = await runTeacherAgentChat(db, actorId, {
           message: String(payload.message ?? ''),
@@ -159,10 +183,13 @@ export async function main(event: SvcAgentEvent = {}) {
   const cloud = require('wx-server-sdk');
   cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   const db = cloud.database() as AgentDatabase;
-  const rawWxContext = cloud.getWXContext();
-  const wxContext = event.wxContext ?? {
-    unionId: rawWxContext.FROM_UNIONID || rawWxContext.UNIONID,
-    miniProgramOpenId: rawWxContext.FROM_OPENID || rawWxContext.OPENID,
-  };
-  return createSvcAgentHandler(db)({ ...event, wxContext });
+  const rawWxContext = cloud.getWXContext() ?? {};
+  return createSvcAgentHandler(db)(event, {
+    wxContext: {
+      FROM_UNIONID: rawWxContext.FROM_UNIONID,
+      UNIONID: rawWxContext.UNIONID,
+      FROM_OPENID: rawWxContext.FROM_OPENID,
+      OPENID: rawWxContext.OPENID,
+    },
+  });
 }

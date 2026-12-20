@@ -1,11 +1,19 @@
 import {
+  PermissionDeniedError,
+  resolveRequestActor,
   writeAuditLog,
+  type BaseRole,
   type CourseStatus,
+  type InternalAuthToken,
   type OrgCreationRequestStatus,
   type PermissionScopeType,
+  type ServerRuntimeContext,
+  type UserStatus,
 } from '@qingning/shared';
 import {
+  adminCreateUser,
   adminResetPassword,
+  adminUpdateUserStatus,
   bindWechat,
   changePassword,
   getSessionProfile,
@@ -73,9 +81,23 @@ export * from './web-login';
 export interface SvcCoreEvent {
   action?: string;
   payload?: Record<string, unknown>;
+  /** 仅作类型声明兼容，服务端严禁信任客户端传入的 wxContext */
   wxContext?: SilentLoginContext & WechatAuthContext;
+  /** 仅作类型声明兼容，服务端严禁信任客户端传入的 userId */
   userId?: string;
+  _internalAuth?: InternalAuthToken;
 }
+
+const SVC_CORE_PUBLIC_ACTIONS: ReadonlySet<string> = new Set([
+  'auth.loginByWechat',
+  'auth.bindWechat',
+  'auth.loginByPassword',
+  'auth.qrCreate',
+  'auth.qrPoll',
+  'auth.web.start',
+  'auth.web.poll',
+  'auth.silentLogin',
+]);
 
 export function createSvcCoreHandler(db: CoreDatabase) {
   const appId = process.env.WECHAT_MINIPROGRAM_APP_ID ?? '';
@@ -89,10 +111,27 @@ export function createSvcCoreHandler(db: CoreDatabase) {
     authorizeUser: (userId) => requireActiveUser(db, userId).then(() => undefined),
   });
 
-  return async (event: SvcCoreEvent = {}) => {
-    const payload = event.payload ?? {};
+  return async (event: SvcCoreEvent = {}, runtimeContext: ServerRuntimeContext = {}) => {
+    const action = typeof event.action === 'string' ? event.action.trim() : '';
+    if (!action) {
+      return {
+        ok: true,
+        service: 'svc-core',
+        timestamp: Date.now(),
+      };
+    }
 
-    switch (event.action) {
+    const payload = event.payload ?? {};
+    const { actorId, isInternal, wxContext } = await resolveRequestActor(db, {
+      action,
+      internalAuth: event._internalAuth,
+      serverWxContext: runtimeContext.wxContext,
+      publicActions: SVC_CORE_PUBLIC_ACTIONS,
+      internalAuthSecret: runtimeContext.internalAuthSecret,
+      now: runtimeContext.now ? runtimeContext.now() : undefined,
+    });
+
+    switch (action) {
       case 'auth.loginByPassword': {
         const result = await loginByPassword(db, {
           accountNo: String(payload.accountNo ?? ''),
@@ -101,7 +140,7 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: result };
       }
       case 'auth.loginByWechat': {
-        const result = await loginByWechat(db, event.wxContext ?? {});
+        const result = await loginByWechat(db, wxContext);
         return { ok: true, data: result };
       }
       case 'auth.bindWechat': {
@@ -111,12 +150,11 @@ export function createSvcCoreHandler(db: CoreDatabase) {
             accountNo: String(payload.accountNo ?? ''),
             password: String(payload.password ?? ''),
           },
-          event.wxContext ?? {}
+          wxContext
         );
         return { ok: true, data: result };
       }
       case 'auth.unbindWechat': {
-        const actorId = String(event.userId ?? '');
         const result = await unbindWechat(db, actorId, {
           targetUserId: payload.targetUserId ? String(payload.targetUserId) : undefined,
           reason: payload.reason ? String(payload.reason) : undefined,
@@ -124,7 +162,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: result };
       }
       case 'auth.changePassword': {
-        const actorId = String(event.userId ?? '');
         const result = await changePassword(db, actorId, {
           oldPassword: payload.oldPassword !== undefined ? String(payload.oldPassword) : undefined,
           newPassword: String(payload.newPassword ?? ''),
@@ -132,7 +169,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: result };
       }
       case 'admin.resetPassword': {
-        const actorId = String(event.userId ?? '');
         const result = await adminResetPassword(db, actorId, {
           targetUserId: String(payload.targetUserId ?? ''),
           newPassword: payload.newPassword !== undefined ? String(payload.newPassword) : undefined,
@@ -141,17 +177,32 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: result };
       }
       case 'auth.getSessionProfile': {
-        const actorId = String(event.userId ?? '');
         const profile = await getSessionProfile(db, actorId);
         return { ok: true, data: profile };
       }
       case 'admin.users.list': {
-        const actorId = String(event.userId ?? '');
         const users = await listAdminUsers(db, actorId);
         return { ok: true, data: users };
       }
+      case 'admin.users.create': {
+        const user = await adminCreateUser(db, actorId, {
+          accountNo: String(payload.accountNo ?? ''),
+          name: String(payload.name ?? ''),
+          baseRole: String(payload.baseRole ?? '') as BaseRole,
+          initialPassword:
+            payload.initialPassword !== undefined ? String(payload.initialPassword) : undefined,
+        });
+        return { ok: true, data: user };
+      }
+      case 'admin.users.updateStatus': {
+        const user = await adminUpdateUserStatus(db, actorId, {
+          targetUserId: String(payload.targetUserId ?? ''),
+          status: String(payload.status ?? '') as UserStatus,
+          reason: payload.reason ? String(payload.reason) : undefined,
+        });
+        return { ok: true, data: user };
+      }
       case 'admin.auditLogs': {
-        const actorId = String(event.userId ?? '');
         const logs = await listAuditLogs(
           db,
           actorId,
@@ -160,7 +211,7 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: logs };
       }
       case 'auth.silentLogin': {
-        const result = await silentLogin(db, event.wxContext ?? {});
+        const result = await silentLogin(db, wxContext);
         return { ok: true, data: result };
       }
       case 'auth.qrCreate':
@@ -170,19 +221,18 @@ export function createSvcCoreHandler(db: CoreDatabase) {
       }
       case 'auth.qrConfirm':
       case 'auth.web.confirm': {
-        const confirmUserId = String(event.userId ?? payload.userId ?? '');
         const result = await webLogin.confirm({
           challengeId: String(payload.challengeId ?? ''),
-          userId: confirmUserId,
+          userId: actorId,
         });
         await writeAuditLog(db, {
-          actorId: confirmUserId || 'unknown',
+          actorId: actorId || 'unknown',
           action: 'auth.web.confirm',
           scopeType: 'platform',
           scopeId: 'platform',
           targetId: String(payload.challengeId ?? ''),
         });
-        const sessionProfile = await getSessionProfile(db, confirmUserId);
+        const sessionProfile = await getSessionProfile(db, actorId);
         return { ok: true, data: { ...result, sessionProfile } };
       }
       case 'auth.qrPoll':
@@ -220,7 +270,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true };
       }
       case 'core.org.create': {
-        const actorId = String(event.userId ?? '');
         const org = await createOrganization(db, actorId, {
           name: String(payload.name ?? ''),
           category: String(payload.category ?? ''),
@@ -230,7 +279,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: org };
       }
       case 'core.org.update': {
-        const actorId = String(event.userId ?? '');
         const org = await updateOrganization(db, actorId, {
           orgId: String(payload.orgId ?? ''),
           name: payload.name !== undefined ? String(payload.name) : undefined,
@@ -245,7 +293,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: org };
       }
       case 'core.org.list': {
-        const actorId = String(event.userId ?? '');
         const orgs = await listOrganizations(db, actorId, {
           status:
             payload.status === 'active' || payload.status === 'archived'
@@ -256,7 +303,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: orgs };
       }
       case 'core.orgRequest.submit': {
-        const actorId = String(event.userId ?? '');
         const req = await submitOrgCreationRequest(db, actorId, {
           orgName: String(payload.orgName ?? ''),
           category: String(payload.category ?? ''),
@@ -265,14 +311,12 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: req };
       }
       case 'core.orgRequest.list': {
-        const actorId = String(event.userId ?? '');
         const requests = await listOrgCreationRequests(db, actorId, {
           status: payload.status as OrgCreationRequestStatus | undefined,
         });
         return { ok: true, data: requests };
       }
       case 'core.orgRequest.review': {
-        const actorId = String(event.userId ?? '');
         const decision = payload.decision === 'rejected' ? 'rejected' : 'approved';
         const result = await reviewOrgCreationRequest(db, actorId, {
           requestId: String(payload.requestId ?? ''),
@@ -282,7 +326,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: result };
       }
       case 'core.course.create': {
-        const actorId = String(event.userId ?? '');
         const course = await createCourse(db, actorId, {
           name: String(payload.name ?? ''),
           semester: String(payload.semester ?? ''),
@@ -293,7 +336,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: course };
       }
       case 'core.course.update': {
-        const actorId = String(event.userId ?? '');
         const course = await updateCourse(db, actorId, {
           courseId: String(payload.courseId ?? ''),
           name: payload.name !== undefined ? String(payload.name) : undefined,
@@ -305,7 +347,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: course };
       }
       case 'core.course.archive': {
-        const actorId = String(event.userId ?? '');
         const course = await archiveCourse(db, actorId, {
           courseId: String(payload.courseId ?? ''),
           reason: payload.reason ? String(payload.reason) : undefined,
@@ -313,7 +354,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: course };
       }
       case 'core.course.list': {
-        const actorId = String(event.userId ?? '');
         const courses = await listCourses(db, actorId, {
           semester: payload.semester ? String(payload.semester) : undefined,
           status: payload.status as CourseStatus | undefined,
@@ -322,7 +362,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: courses };
       }
       case 'core.course.bindOrg': {
-        const actorId = String(event.userId ?? '');
         const binding = await bindCourseOrg(db, actorId, {
           courseId: String(payload.courseId ?? ''),
           orgId: String(payload.orgId ?? ''),
@@ -330,7 +369,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: binding };
       }
       case 'core.course.unbindOrg': {
-        const actorId = String(event.userId ?? '');
         const result = await unbindCourseOrg(db, actorId, {
           courseId: String(payload.courseId ?? ''),
           orgId: String(payload.orgId ?? ''),
@@ -338,24 +376,20 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: result };
       }
       case 'core.roster.preview': {
-        const actorId = String(event.userId ?? '');
         const rows = Array.isArray(payload.rows) ? (payload.rows as RosterImportRowInput[]) : [];
         const preview = await previewRosterImport(db, actorId, rows);
         return { ok: true, data: preview };
       }
       case 'core.roster.commit': {
-        const actorId = String(event.userId ?? '');
         const rows = Array.isArray(payload.rows) ? (payload.rows as RosterImportRowInput[]) : [];
         const result = await commitRosterImport(db, actorId, rows);
         return { ok: true, data: result };
       }
       case 'core.roster.students': {
-        const actorId = String(event.userId ?? '');
         const students = await listRosterStudents(db, actorId);
         return { ok: true, data: students };
       }
       case 'core.user.claim': {
-        const actorId = String(event.userId ?? '');
         const result = await claimStudentIdentity(db, actorId, {
           studentNo: String(payload.studentNo ?? ''),
           name: String(payload.name ?? ''),
@@ -363,7 +397,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: result };
       }
       case 'core.user.unbind': {
-        const actorId = String(event.userId ?? '');
         const result = await unbindStudentIdentity(db, actorId, {
           userId: String(payload.userId ?? ''),
           reason: String(payload.reason ?? ''),
@@ -371,12 +404,10 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: result };
       }
       case 'core.user.myScope': {
-        const actorId = String(event.userId ?? '');
         const result = await getMyOrganizationsAndCourses(db, actorId);
         return { ok: true, data: result };
       }
       case 'core.permission.grant': {
-        const actorId = String(event.userId ?? '');
         const scopeType: PermissionScopeType =
           payload.scopeType === 'platform'
             ? 'platform'
@@ -398,7 +429,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: grant };
       }
       case 'core.permission.revoke': {
-        const actorId = String(event.userId ?? '');
         const grant = await revokePermissionGrant(db, actorId, {
           grantId: String(payload.grantId ?? ''),
           reason: payload.reason ? String(payload.reason) : undefined,
@@ -406,7 +436,6 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: grant };
       }
       case 'core.permission.members': {
-        const actorId = String(event.userId ?? '');
         const scopeType: PermissionScopeType =
           payload.scopeType === 'platform'
             ? 'platform'
@@ -420,11 +449,20 @@ export function createSvcCoreHandler(db: CoreDatabase) {
         return { ok: true, data: members };
       }
       case 'core.todo.daily': {
-        const actorId = String(event.userId ?? '');
         const todos = await getStudentDailyTodos(db, actorId);
         return { ok: true, data: todos };
       }
       case 'initCollections': {
+        if (!isInternal) {
+          const actor = await requireActiveUser(db, actorId);
+          if (actor.baseRole !== 'system_admin') {
+            throw new PermissionDeniedError(
+              '仅系统管理员或内部授权服务可执行 initCollections',
+              403,
+              'INIT_COLLECTIONS_FORBIDDEN'
+            );
+          }
+        }
         const dbWithCreate = db as CoreDatabase & {
           createCollection?: (name: string) => Promise<unknown>;
         };
@@ -457,10 +495,13 @@ export async function main(event: SvcCoreEvent = {}) {
   const cloud = require('wx-server-sdk');
   cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
   const db = cloud.database() as CoreDatabase;
-  const rawWxContext = cloud.getWXContext();
-  const wxContext = event.wxContext ?? {
-    unionId: rawWxContext.FROM_UNIONID || rawWxContext.UNIONID,
-    miniProgramOpenId: rawWxContext.FROM_OPENID || rawWxContext.OPENID,
-  };
-  return createSvcCoreHandler(db)({ ...event, wxContext });
+  const rawWxContext = cloud.getWXContext() ?? {};
+  return createSvcCoreHandler(db)(event, {
+    wxContext: {
+      FROM_UNIONID: rawWxContext.FROM_UNIONID,
+      UNIONID: rawWxContext.UNIONID,
+      FROM_OPENID: rawWxContext.FROM_OPENID,
+      OPENID: rawWxContext.OPENID,
+    },
+  });
 }

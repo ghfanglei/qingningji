@@ -3,6 +3,7 @@ import { callCommand } from '../services/cloud';
 export interface MpTaskParticipant {
   latestVersion: number;
   status: 'not_submitted' | 'submitted' | 'returned' | 'graded';
+  preserveOnTimeOnResubmit?: boolean;
   finalScore?: number;
   returnReason?: string;
   feedback?: string;
@@ -60,13 +61,11 @@ export interface MpLearningDashboard {
 
 async function callSvcTask<T>(
   action: string,
-  payload: Record<string, unknown> = {},
-  userId?: string
+  payload: Record<string, unknown> = {}
 ): Promise<T> {
   const res = await callCommand('svc-task', {
     action,
     payload,
-    ...(userId ? { userId } : {}),
   });
   const result = res.result as { ok?: boolean; data?: T; message?: string } | undefined;
   if (!result || result.ok === false) {
@@ -75,30 +74,30 @@ async function callSvcTask<T>(
   return result.data as T;
 }
 
-export function listMyTasks(userId: string, category?: 'training' | 'homework'): Promise<MpTaskItem[]> {
-  return callSvcTask<MpTaskItem[]>('task.mine', category ? { category } : {}, userId);
+export function listMyTasks(category?: 'training' | 'homework'): Promise<MpTaskItem[]> {
+  return callSvcTask<MpTaskItem[]>('task.mine', category ? { category } : {});
 }
 
-export function submitTaskWork(
-  userId: string,
-  input: {
-    taskId: string;
-    textContent?: string;
-    linkUrl?: string;
-    attachments?: Array<{ fileId: string; fileName: string; sizeBytes: number }>;
-    idempotencyKey?: string;
-  }
-): Promise<unknown> {
-  return callSvcTask('task.submit', input, userId);
+export function submitTaskWork(input: {
+  taskId: string;
+  textContent?: string;
+  linkUrl?: string;
+  attachments?: Array<{ fileId: string; fileName: string; sizeBytes: number }>;
+  idempotencyKey?: string;
+}): Promise<unknown> {
+  return callSvcTask('task.submit', input);
 }
 
-export function registerPrivateFile(
-  userId: string,
-  input: { fileId: string; fileName: string; sizeBytes: number; scopeType: string; scopeId: string }
-): Promise<unknown> {
-  return callSvcTask('task.file.register', input, userId);
+export function registerPrivateFile(input: {
+  fileId: string;
+  fileName: string;
+  sizeBytes: number;
+  scopeType: string;
+  scopeId: string;
+}): Promise<unknown> {
+  return callSvcTask('task.file.register', input);
 }
 
-export function getStudentLearningDashboard(userId: string): Promise<MpLearningDashboard> {
-  return callSvcTask<MpLearningDashboard>('task.studentDashboard', {}, userId);
+export function getStudentLearningDashboard(): Promise<MpLearningDashboard> {
+  return callSvcTask<MpLearningDashboard>('task.studentDashboard');
 }

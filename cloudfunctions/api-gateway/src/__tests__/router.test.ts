@@ -56,4 +56,31 @@ describe('api-gateway Bearer 鉴权与路由分发', () => {
       route: 'checkin.session.create',
     });
   });
+
+  it('admin.users.create / admin.users.updateStatus 与 task.mine / task.submit / task.studentDashboard 正常路由', async () => {
+    const cases: Array<[string, string]> = [
+      ['admin.users.create', 'svc-core'],
+      ['admin.users.updateStatus', 'svc-core'],
+      ['task.mine', 'svc-task'],
+      ['task.submit', 'svc-task'],
+      ['task.studentDashboard', 'svc-task'],
+    ];
+
+    for (const [route, expectedService] of cases) {
+      const unauth = await gateway({ route });
+      expect(unauth.statusCode).toBe(401);
+
+      const ok = await gateway({
+        route,
+        headers: { Authorization: 'Bearer valid-token' },
+      });
+      expect(ok.statusCode).toBe(200);
+      expect(ok.data).toEqual({
+        targetService: expectedService,
+        userId: 'user-web-1',
+        authType: 'web_session',
+        route,
+      });
+    }
+  });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PermissionDeniedError,
+  signInternalAuth,
   type AuditLog,
   type OrgMember,
   type PermissionGrant,
@@ -403,29 +404,39 @@ describe('svc-core 多课程管理、N:N 组织绑定与归档锁定', () => {
     const { db } = createInMemoryCoreDb();
     await seedUsers(db);
     const handler = createSvcCoreHandler(db);
+    const secret = 'vitest-internal-secret';
 
-    const orgRes = (await handler({
-      action: 'core.org.create',
-      userId: 'usr_teacher_a',
-      payload: { name: '网关测试班', category: '教学班级' },
-    })) as { ok: boolean; data: { id: string } };
+    const orgRes = (await handler(
+      {
+        action: 'core.org.create',
+        _internalAuth: signInternalAuth('core.org.create', 'usr_teacher_a', { secret }),
+        payload: { name: '网关测试班', category: '教学班级' },
+      },
+      { internalAuthSecret: secret }
+    )) as { ok: boolean; data: { id: string } };
     expect(orgRes.ok).toBe(true);
 
-    const courseRes = (await handler({
-      action: 'core.course.create',
-      userId: 'usr_teacher_a',
-      payload: {
-        name: '网关测试课',
-        semester: '2026-2027-1',
-        orgIds: [orgRes.data.id],
+    const courseRes = (await handler(
+      {
+        action: 'core.course.create',
+        _internalAuth: signInternalAuth('core.course.create', 'usr_teacher_a', { secret }),
+        payload: {
+          name: '网关测试课',
+          semester: '2026-2027-1',
+          orgIds: [orgRes.data.id],
+        },
       },
-    })) as { ok: boolean; data: { id: string } };
+      { internalAuthSecret: secret }
+    )) as { ok: boolean; data: { id: string } };
     expect(courseRes.ok).toBe(true);
 
-    const listRes = (await handler({
-      action: 'core.course.list',
-      userId: 'usr_teacher_a',
-    })) as { ok: boolean; data: Array<{ id: string; boundOrgs: Array<{ id: string }> }> };
+    const listRes = (await handler(
+      {
+        action: 'core.course.list',
+        _internalAuth: signInternalAuth('core.course.list', 'usr_teacher_a', { secret }),
+      },
+      { internalAuthSecret: secret }
+    )) as { ok: boolean; data: Array<{ id: string; boundOrgs: Array<{ id: string }> }> };
     expect(listRes.ok).toBe(true);
     expect(listRes.data[0].boundOrgs[0].id).toBe(orgRes.data.id);
   });

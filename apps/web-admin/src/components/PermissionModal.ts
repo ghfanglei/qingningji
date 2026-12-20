@@ -1,11 +1,11 @@
 import {
   PERMISSION_CODES,
-  QINGNING_UI_TOKENS,
   ROLE_PRESETS,
   type PermissionGrant,
   type PermissionScopeType,
 } from '@qingning/shared';
 import type { ScopeMemberWithGrants } from '../core/api';
+import { formatRoleLabel } from '../core/copy';
 import { el, mountChildren } from '../core/dom';
 
 export interface PermissionModalProps {
@@ -30,49 +30,76 @@ export const PERMISSION_PRESETS: Record<
   ])
 );
 
-const ASSIGNABLE_PERMISSION_GROUPS: Array<{ group: string; items: Array<{ code: string; label: string }> }> = [
+const PERMISSION_LABELS: Record<string, string> = {
+  [PERMISSION_CODES.PLATFORM_ORG_REQUEST_REVIEW]: '审核建班申请',
+  [PERMISSION_CODES.PLATFORM_DEVICE_REVIEW]: '审核蓝牙设备',
+  [PERMISSION_CODES.PLATFORM_USER_UNBIND]: '解绑微信',
+  [PERMISSION_CODES.PLATFORM_ADMIN_MANAGE]: '管理账号',
+  [PERMISSION_CODES.ORG_CREATE]: '新建班级',
+  [PERMISSION_CODES.ORG_READ]: '查看班级',
+  [PERMISSION_CODES.ORG_UPDATE]: '编辑班级',
+  [PERMISSION_CODES.ORG_MEMBER_MANAGE]: '管理名单',
+  [PERMISSION_CODES.ORG_PERMISSION_GRANT]: '班级分配权限',
+  [PERMISSION_CODES.COURSE_CREATE]: '新建课程',
+  [PERMISSION_CODES.COURSE_READ]: '查看课程',
+  [PERMISSION_CODES.COURSE_UPDATE]: '编辑课程',
+  [PERMISSION_CODES.COURSE_ARCHIVE]: '归档课程',
+  [PERMISSION_CODES.COURSE_PERMISSION_GRANT]: '课程分配权限',
+  [PERMISSION_CODES.CHECKIN_SESSION_CREATE]: '发起考勤',
+  [PERMISSION_CODES.CHECKIN_SESSION_READ]: '查看考勤',
+  [PERMISSION_CODES.CHECKIN_LEAVE_REVIEW]: '审批请假',
+  [PERMISSION_CODES.CHECKIN_RECORD_CORRECT]: '补签与更正',
+  [PERMISSION_CODES.TASK_CREATE]: '发布任务',
+  [PERMISSION_CODES.TASK_READ]: '查看任务',
+  [PERMISSION_CODES.TASK_GRADE]: '任务评分',
+  [PERMISSION_CODES.TASK_RETURN]: '退回修改',
+  [PERMISSION_CODES.STATS_READ]: '查看统计',
+  [PERMISSION_CODES.STATS_EXPORT]: '导出报表',
+};
+
+const ASSIGNABLE_PERMISSION_GROUPS: Array<{ group: string; codes: string[] }> = [
   {
-    group: '平台管理',
-    items: [
-      { code: PERMISSION_CODES.PLATFORM_ORG_REQUEST_REVIEW, label: '审核建组申请' },
-      { code: PERMISSION_CODES.PLATFORM_DEVICE_REVIEW, label: '审核考勤设备' },
-      { code: PERMISSION_CODES.PLATFORM_USER_UNBIND, label: '强制解绑微信' },
-      { code: PERMISSION_CODES.PLATFORM_ADMIN_MANAGE, label: '平台用户管理' },
+    group: '账号与平台',
+    codes: [
+      PERMISSION_CODES.PLATFORM_ORG_REQUEST_REVIEW,
+      PERMISSION_CODES.PLATFORM_DEVICE_REVIEW,
+      PERMISSION_CODES.PLATFORM_USER_UNBIND,
+      PERMISSION_CODES.PLATFORM_ADMIN_MANAGE,
     ],
   },
   {
-    group: '组织与课程',
-    items: [
-      { code: PERMISSION_CODES.ORG_CREATE, label: '创建组织' },
-      { code: PERMISSION_CODES.ORG_READ, label: '查看组织' },
-      { code: PERMISSION_CODES.ORG_UPDATE, label: '编辑组织' },
-      { code: PERMISSION_CODES.ORG_MEMBER_MANAGE, label: '管理成员' },
-      { code: PERMISSION_CODES.ORG_PERMISSION_GRANT, label: '组织转授' },
-      { code: PERMISSION_CODES.COURSE_CREATE, label: '创建课程' },
-      { code: PERMISSION_CODES.COURSE_READ, label: '查看课程' },
-      { code: PERMISSION_CODES.COURSE_UPDATE, label: '编辑课程' },
-      { code: PERMISSION_CODES.COURSE_ARCHIVE, label: '归档课程' },
-      { code: PERMISSION_CODES.COURSE_PERMISSION_GRANT, label: '课程转授' },
+    group: '班级与课程',
+    codes: [
+      PERMISSION_CODES.ORG_CREATE,
+      PERMISSION_CODES.ORG_READ,
+      PERMISSION_CODES.ORG_UPDATE,
+      PERMISSION_CODES.ORG_MEMBER_MANAGE,
+      PERMISSION_CODES.ORG_PERMISSION_GRANT,
+      PERMISSION_CODES.COURSE_CREATE,
+      PERMISSION_CODES.COURSE_READ,
+      PERMISSION_CODES.COURSE_UPDATE,
+      PERMISSION_CODES.COURSE_ARCHIVE,
+      PERMISSION_CODES.COURSE_PERMISSION_GRANT,
     ],
   },
   {
-    group: '考勤与请假',
-    items: [
-      { code: PERMISSION_CODES.CHECKIN_SESSION_CREATE, label: '发起考勤' },
-      { code: PERMISSION_CODES.CHECKIN_SESSION_READ, label: '查看考勤' },
-      { code: PERMISSION_CODES.CHECKIN_LEAVE_REVIEW, label: '审批请假' },
-      { code: PERMISSION_CODES.CHECKIN_RECORD_CORRECT, label: '考勤更正' },
+    group: '考勤',
+    codes: [
+      PERMISSION_CODES.CHECKIN_SESSION_CREATE,
+      PERMISSION_CODES.CHECKIN_SESSION_READ,
+      PERMISSION_CODES.CHECKIN_LEAVE_REVIEW,
+      PERMISSION_CODES.CHECKIN_RECORD_CORRECT,
     ],
   },
   {
-    group: '实训、作业与统计',
-    items: [
-      { code: PERMISSION_CODES.TASK_CREATE, label: '发布任务' },
-      { code: PERMISSION_CODES.TASK_READ, label: '查看任务' },
-      { code: PERMISSION_CODES.TASK_GRADE, label: '任务评分' },
-      { code: PERMISSION_CODES.TASK_RETURN, label: '退回修改' },
-      { code: PERMISSION_CODES.STATS_READ, label: '查看统计' },
-      { code: PERMISSION_CODES.STATS_EXPORT, label: '导出报表' },
+    group: '任务与统计',
+    codes: [
+      PERMISSION_CODES.TASK_CREATE,
+      PERMISSION_CODES.TASK_READ,
+      PERMISSION_CODES.TASK_GRADE,
+      PERMISSION_CODES.TASK_RETURN,
+      PERMISSION_CODES.STATS_READ,
+      PERMISSION_CODES.STATS_EXPORT,
     ],
   },
 ];
@@ -83,10 +110,10 @@ function getGrantStatus(grant: PermissionGrant, now = Date.now()): { label: stri
   return { label: '生效中', active: true };
 }
 
-/**
- * 渲染组织/课程成员列表与「组合权限分配」弹窗。
- */
-export function renderPermissionModal(container: HTMLElement, props: PermissionModalProps | null): void {
+export function renderPermissionModal(
+  container: HTMLElement,
+  props: PermissionModalProps | null
+): void {
   if (!props) {
     mountChildren(container, []);
     return;
@@ -97,16 +124,10 @@ export function renderPermissionModal(container: HTMLElement, props: PermissionM
 
   const memberList =
     props.members.length === 0
-      ? el(
-          'div',
-          {
-            style: `padding: 20px; text-align: center; border: 1px dashed ${QINGNING_UI_TOKENS.colors.border}; border-radius: 8px; font-size: 13px; color: ${QINGNING_UI_TOKENS.colors.textSecondary};`,
-          },
-          ['当前作用域下暂无成员，请先通过「名册导入」将学生加入关联组织。']
-        )
+      ? el('div', { className: 'qn-empty' }, ['当前范围暂无成员，请先导入名单'])
       : el(
           'div',
-          { style: 'display: grid; gap: 8px; max-height: 220px; overflow-y: auto; margin-bottom: 16px;' },
+          { className: 'qn-stack-sm qn-scroll-list qn-mb-md' },
           props.members.map((member) => {
             const isSelected = selectedMember?.userId === member.userId;
             const activeCount = member.grants.filter((g) => getGrantStatus(g).active).length;
@@ -114,18 +135,16 @@ export function renderPermissionModal(container: HTMLElement, props: PermissionM
               'button',
               {
                 type: 'button',
+                className: `${isSelected ? 'qn-btn-accent' : 'qn-btn-ghost'} qn-btn-choice`,
                 'data-action': 'select-perm-member',
                 'data-user-id': member.userId,
-                style: isSelected
-                  ? `text-align: left; padding: 10px 12px; border-radius: 8px; border: 2px solid ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; cursor: pointer; display: flex; justify-content: space-between; align-items: center;`
-                  : `text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: #ffffff; cursor: pointer; display: flex; justify-content: space-between; align-items: center;`,
               },
               [
-                el('span', {}, [
-                  `${member.name}${member.studentNo ? `（${member.studentNo}）` : ''} · ${member.roleLabel ?? member.baseRole}`,
+                el('span', { className: 'qn-num' }, [
+                  `${member.name}${member.studentNo ? ` · ${member.studentNo}` : ''} · ${member.roleLabel ?? formatRoleLabel(member.baseRole)}`,
                 ]),
-                el('span', { style: 'font-size: 12px; color: #4A6356;' }, [
-                  activeCount > 0 ? `${activeCount} 条有效授权` : '无附加权限',
+                el('span', { className: 'qn-muted' }, [
+                  activeCount > 0 ? `${activeCount} 条权限` : '未授权',
                 ]),
               ]
             );
@@ -135,78 +154,75 @@ export function renderPermissionModal(container: HTMLElement, props: PermissionM
   const selectedSet = new Set(props.selectedPermissions);
 
   const grantEditor = selectedMember
-    ? el('div', {}, [
-        el('div', { style: 'margin-bottom: 12px;' }, [
-          el('div', { style: 'font-size: 13px; font-weight: 600; margin-bottom: 8px;' }, [
-            `为「${selectedMember.name}」快速套用预设（勾选后仍可自由增减）：`,
-          ]),
+    ? el('div', { className: 'qn-stack' }, [
+        el('div', {}, [
+          el('div', { className: 'qn-subtitle qn-mb-sm' }, ['角色模板']),
           el(
             'div',
-            { style: 'display: flex; gap: 8px; flex-wrap: wrap;' },
+            { className: 'qn-row' },
             Object.entries(PERMISSION_PRESETS)
               .filter(([, preset]) => preset.scopeTypes.includes(props.scopeType))
-              .map(([key, preset]) => {
-                const isActivePreset = props.selectedPresetKey === key;
-                return el(
+              .map(([key, preset]) =>
+                el(
                   'button',
                   {
                     type: 'button',
+                    className:
+                      props.selectedPresetKey === key
+                        ? 'qn-btn-accent qn-btn-sm'
+                        : 'qn-btn-ghost qn-btn-sm',
                     'data-action': 'apply-perm-preset',
                     'data-preset': key,
-                    style: isActivePreset
-                      ? `padding: 6px 12px; border-radius: 999px; border: 2px solid ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; background: ${QINGNING_UI_TOKENS.colors.primary}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-size: 12px; font-weight: 700; cursor: pointer;`
-                      : `padding: 6px 12px; border-radius: 999px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-size: 12px; font-weight: 600; cursor: pointer;`,
                   },
                   [preset.label]
-                );
-              })
+                )
+              )
           ),
         ]),
-        el(
-          'div',
-          { style: 'display: grid; gap: 10px; margin-bottom: 14px;' },
-          ASSIGNABLE_PERMISSION_GROUPS.map((grp) =>
-            el(
-              'div',
-              {
-                style: `padding: 10px 12px; border-radius: 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: #ffffff;`,
-              },
-              [
-                el('div', { style: 'font-size: 12px; font-weight: 700; margin-bottom: 6px;' }, [
-                  grp.group,
-                ]),
+        el('div', {}, [
+          el('div', { className: 'qn-subtitle qn-mb-sm' }, ['权限项']),
+          el(
+            'div',
+            { className: 'qn-stack-sm' },
+            ASSIGNABLE_PERMISSION_GROUPS.map((grp) =>
+              el('div', { className: 'qn-subbox' }, [
+                el('div', { className: 'qn-subtitle qn-mb-sm' }, [grp.group]),
                 el(
                   'div',
-                  { style: 'display: flex; flex-wrap: wrap; gap: 10px;' },
-                  grp.items.map((item) =>
-                    el('label', { style: 'display: inline-flex; align-items: center; gap: 4px; font-size: 12px; cursor: pointer;' }, [
+                  { className: 'qn-row' },
+                  grp.codes.map((code) =>
+                    el('label', { className: 'qn-check-label' }, [
                       el('input', {
                         type: 'checkbox',
                         'data-action': 'toggle-perm-code',
-                        'data-code': item.code,
-                        checked: selectedSet.has(item.code),
+                        'data-code': code,
+                        checked: selectedSet.has(code),
                       }),
-                      item.label,
+                      PERMISSION_LABELS[code] ?? code,
                     ])
                   )
                 ),
-              ]
+              ])
             )
-          )
-        ),
-        el('div', { style: 'display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px;' }, [
-          el('label', { style: 'display: flex; align-items: center; gap: 8px; font-size: 13px;' }, [
-            '有效期：',
+          ),
+        ]),
+        el('div', { className: 'qn-row-between' }, [
+          el('label', { className: 'qn-row' }, [
+            '有效期',
             el(
               'select',
               {
+                className: 'qn-select qn-select-auto',
                 'data-action': 'change-perm-expiry',
-                style: `padding: 6px 10px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 6px;`,
               },
               [
-                el('option', { value: 'semester', selected: props.expiresOption === 'semester' }, ['本学期末（120天）']),
-                el('option', { value: '30d', selected: props.expiresOption === '30d' }, ['30 天内有效']),
-                el('option', { value: 'forever', selected: props.expiresOption === 'forever' }, ['长期有效（需手动回收）']),
+                el('option', { value: 'semester', selected: props.expiresOption === 'semester' }, [
+                  '本学期（120 天）',
+                ]),
+                el('option', { value: '30d', selected: props.expiresOption === '30d' }, ['30 天']),
+                el('option', { value: 'forever', selected: props.expiresOption === 'forever' }, [
+                  '长期有效',
+                ]),
               ]
             ),
           ]),
@@ -214,96 +230,70 @@ export function renderPermissionModal(container: HTMLElement, props: PermissionM
             'button',
             {
               type: 'button',
+              className: 'qn-btn-primary',
               'data-action': 'submit-perm-grant',
               'data-user-id': selectedMember.userId,
               disabled: props.loading || props.selectedPermissions.length === 0,
-              style: `padding: 8px 16px; border-radius: 6px; border: none; background: ${QINGNING_UI_TOKENS.colors.primary}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-weight: 600; cursor: pointer;`,
             },
-            ['确认授予组合权限']
+            ['分配权限']
           ),
         ]),
         el('div', {}, [
-          el('div', { style: 'font-size: 13px; font-weight: 600; margin-bottom: 8px;' }, [
-            `「${selectedMember.name}」的授权记录`,
-          ]),
+          el('div', { className: 'qn-subtitle qn-mb-sm' }, [`${selectedMember.name} 的已有权限`]),
           selectedMember.grants.length === 0
-            ? el('div', { style: `font-size: 12px; color: ${QINGNING_UI_TOKENS.colors.textSecondary};` }, [
-                '暂无权限授予记录',
-              ])
+            ? el('div', { className: 'qn-muted' }, ['暂无权限记录'])
             : el(
                 'div',
-                { style: 'display: grid; gap: 8px;' },
+                {},
                 selectedMember.grants.map((grant) => {
                   const st = getGrantStatus(grant);
-                  return el(
-                    'div',
-                    {
-                      style: `padding: 8px 12px; border-radius: 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; display: flex; justify-content: space-between; align-items: center; gap: 10px;`,
-                    },
-                    [
-                      el('div', { style: 'font-size: 12px;' }, [
-                        el('div', { style: 'font-weight: 600;' }, [
-                          `[${st.label}] ${grant.permissions.join(', ')}`,
-                        ]),
-                        el('div', { style: `color: ${QINGNING_UI_TOKENS.colors.textSecondary}; margin-top: 2px;` }, [
-                          grant.expiresAt
-                            ? `到期时间：${new Date(grant.expiresAt).toLocaleDateString()}`
-                            : '长期有效',
-                        ]),
+                  const readable = grant.permissions
+                    .map((p) => PERMISSION_LABELS[p] ?? p)
+                    .join('、');
+                  return el('div', { className: 'qn-list-row' }, [
+                    el('div', {}, [
+                      el('div', { className: 'qn-strong' }, [readable]),
+                      el('div', { className: 'qn-muted qn-num' }, [
+                        `${st.label}${grant.expiresAt ? ` · 至 ${new Date(grant.expiresAt).toLocaleDateString()}` : ' · 长期有效'}`,
                       ]),
-                      st.active
-                        ? el(
-                            'button',
-                            {
-                              type: 'button',
-                              'data-action': 'revoke-perm-grant',
-                              'data-grant-id': grant.id,
-                              style: 'padding: 5px 10px; border-radius: 6px; border: 1px solid #fca5a5; background: #fef2f2; color: #b91c1c; font-size: 12px; cursor: pointer;',
-                            },
-                            ['一键回收']
-                          )
-                        : null,
-                    ]
-                  );
+                    ]),
+                    st.active
+                      ? el(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'qn-btn-danger qn-btn-sm',
+                            'data-action': 'revoke-perm-grant',
+                            'data-grant-id': grant.id,
+                          },
+                          ['回收']
+                        )
+                      : null,
+                  ]);
                 })
               ),
         ]),
       ])
     : null;
 
-  const backdrop = el(
-    'div',
-    {
-      'data-role': 'permission-modal',
-      style: 'position: fixed; inset: 0; background: rgba(15, 35, 24, 0.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1000;',
-    },
-    [
-      el(
-        'div',
-        {
-          style: `background: #ffffff; border-radius: 12px; max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border};`,
-        },
-        [
-          el('div', { style: 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;' }, [
-            el('h3', { style: `margin: 0; font-size: 18px; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen};` }, [
-              `组合权限分配 · ${props.scopeName}`,
-            ]),
-            el(
-              'button',
-              {
-                type: 'button',
-                'data-action': 'close-perm-modal',
-                style: `padding: 5px 10px; border-radius: 6px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: #ffffff; cursor: pointer;`,
-              },
-              ['关闭']
-            ),
-          ]),
-          memberList,
-          grantEditor,
-        ]
-      ),
-    ]
-  );
-
-  mountChildren(container, [backdrop]);
+  mountChildren(container, [
+    el('div', { className: 'qn-modal-backdrop', 'data-role': 'permission-modal' }, [
+      el('div', { className: 'qn-modal' }, [
+        el('div', { className: 'qn-panel-head' }, [
+          el('h3', { className: 'qn-title' }, [`分配权限 · ${props.scopeName}`]),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'qn-btn-ghost qn-btn-sm',
+              'data-action': 'close-perm-modal',
+            },
+            ['关闭']
+          ),
+        ]),
+        memberList,
+        grantEditor,
+      ]),
+    ]),
+  ]);
 }

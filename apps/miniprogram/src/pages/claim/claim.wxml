@@ -1,41 +1,39 @@
-<view class="claim-page">
-  <view class="claim-card">
-    <view class="claim-title">账号绑定 · 微信身份校验</view>
-    <view class="claim-desc">
-      请输入学号/工号及登录密码绑定当前微信（学生初始密码为学号后 6 位）。绑定后可免密进入并同步所属组织与课程。
-    </view>
+<view class="mp-page claim-wrap">
+  <view class="mp-card claim-card">
+    <view class="mp-title">绑定账号</view>
+    <view class="mp-meta mp-mb-md">输入账号和密码绑定当前微信</view>
 
-    <view class="field">
-      <text class="label">学号 / 工号</text>
+    <view class="field-box">
+      <text class="field-label">账号</text>
       <input
-        class="input"
+        class="mp-input"
         type="text"
-        placeholder="请输入学号或工号"
+        placeholder="请输入账号"
         value="{{accountNo}}"
         bindinput="onAccountNoInput"
       />
     </view>
 
-    <view class="field">
-      <text class="label">登录密码</text>
+    <view class="field-box">
+      <text class="field-label">密码</text>
       <input
-        class="input"
+        class="mp-input"
         password="true"
-        placeholder="请输入密码（默认学号后 6 位）"
+        placeholder="请输入密码"
         value="{{password}}"
         bindinput="onPasswordInput"
       />
     </view>
 
-    <view wx:if="{{errorText}}" class="error-box">{{errorText}}</view>
+    <view wx:if="{{errorText}}" class="mp-error">{{errorText}}</view>
 
     <button
-      class="submit-btn"
+      class="mp-btn-primary mp-mt-sm"
       loading="{{submitting}}"
       disabled="{{submitting}}"
       bindtap="onSubmitBind"
     >
-      验证并绑定微信
+      绑定微信
     </button>
   </view>
 </view>

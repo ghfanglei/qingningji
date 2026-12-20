@@ -1,31 +1,31 @@
-<view class="page">
-  <view class="card">
-    <view class="title">{{taskTitle}}</view>
+<view class="mp-page">
+  <view class="mp-card">
+    <view class="mp-title mp-mb-sm">{{taskTitle}}</view>
     <textarea
-      class="textarea"
-      placeholder="请输入文字说明或实验总结"
+      class="mp-textarea field-gap"
+      placeholder="填写文字说明或实验总结"
       value="{{textContent}}"
       bindinput="onTextInput"
     />
     <input
-      class="input"
+      class="mp-input field-gap"
       type="text"
-      placeholder="仓库/在线演示链接（选填）"
+      placeholder="外部链接（选填）"
       value="{{linkUrl}}"
       bindinput="onLinkInput"
     />
 
     <view class="files-box">
-      <button class="file-btn" bindtap="onChooseFile">上传文档或代码文件（≤5MB）</button>
-      <view wx:for="{{attachments}}" wx:key="fileId" class="file-item">
-        已附加：{{item.fileName}}
+      <button class="mp-btn-ghost" bindtap="onChooseFile">上传附件（≤5MB）</button>
+      <view wx:for="{{attachments}}" wx:key="fileId" class="mp-meta">
+        已选附件：{{item.fileName}}
       </view>
     </view>
 
-    <view wx:if="{{errorText}}" class="error-box">{{errorText}}</view>
+    <view wx:if="{{errorText}}" class="mp-error">{{errorText}}</view>
 
-    <button class="submit-btn" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
-      提交新版本
+    <button class="mp-btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
+      提交
     </button>
   </view>
 </view>

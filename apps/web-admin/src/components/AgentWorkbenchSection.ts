@@ -1,5 +1,9 @@
-import { QINGNING_UI_TOKENS } from '@qingning/shared';
-import type { AgentChatReply, TeacherDailyBrief } from '../core/api';
+import type {
+  AgentChatReply,
+  AiReviewQueueResponse,
+  TaskDefinitionItem,
+  TeacherDailyBrief,
+} from '../core/api';
 import { el, mountChildren } from '../core/dom';
 
 export interface AgentChatMessage {
@@ -13,41 +17,10 @@ export interface AgentChatMessage {
 export interface AgentWorkbenchProps {
   brief: TeacherDailyBrief | null;
   messages: AgentChatMessage[];
+  tasks: TaskDefinitionItem[];
+  selectedReviewTaskId: string;
+  aiQueue: AiReviewQueueResponse | null;
   loading: boolean;
-}
-
-function renderBriefCard(
-  label: string,
-  value: number,
-  actionText: string,
-  actionTab: string
-): HTMLElement {
-  return el(
-    'div',
-    {
-      style: `background: #ffffff; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;`,
-    },
-    [
-      el('div', {}, [
-        el('div', { style: `font-size: 12px; color: ${QINGNING_UI_TOKENS.colors.textSecondary};` }, [
-          label,
-        ]),
-        el('div', { style: `font-size: 26px; font-weight: 700; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; margin-top: 4px;` }, [
-          String(value),
-        ]),
-      ]),
-      el(
-        'button',
-        {
-          type: 'button',
-          'data-action': 'switch-tab',
-          'data-tab': actionTab,
-          style: `align-self: flex-start; padding: 5px 10px; border-radius: 6px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-size: 12px; font-weight: 600; cursor: pointer;`,
-        },
-        [actionText]
-      ),
-    ]
-  );
 }
 
 function renderDraftCard(card: NonNullable<AgentChatReply['card']>): HTMLElement | null {
@@ -55,7 +28,6 @@ function renderDraftCard(card: NonNullable<AgentChatReply['card']>): HTMLElement
   const data = card.data as {
     draft?: {
       id: string;
-      status: string;
       payload: {
         title: string;
         location: string;
@@ -71,161 +43,304 @@ function renderDraftCard(card: NonNullable<AgentChatReply['card']>): HTMLElement
     {
       'data-form': 'confirm-agent-draft',
       'data-draft-id': draft.id,
-      style: `margin-top: 10px; padding: 12px; border-radius: 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; display: grid; gap: 8px;`,
+      className: 'qn-stack qn-draft-card',
     },
     [
-      el('div', { style: 'font-size: 13px; font-weight: 700;' }, ['预填考勤确认卡片（可微调）']),
-      el('div', { style: 'display: grid; grid-template-columns: 1fr 1fr 120px; gap: 8px;' }, [
-        el('input', {
-          type: 'text',
-          name: 'title',
-          value: draft.payload.title,
-          style: `padding: 6px 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 6px; font-size: 12px;`,
-        }),
-        el('input', {
-          type: 'text',
-          name: 'location',
-          value: draft.payload.location,
-          style: `padding: 6px 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 6px; font-size: 12px;`,
-        }),
-        el('input', {
-          type: 'number',
-          name: 'onTimeGraceMinutes',
-          value: String(draft.payload.onTimeGraceMinutes),
-          style: `padding: 6px 8px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 6px; font-size: 12px;`,
-        }),
+      el('div', { className: 'qn-subtitle' }, ['确认发起考勤']),
+      el('div', { className: 'qn-grid-3' }, [
+        el('label', { className: 'qn-field' }, [
+          '标题',
+          el('input', {
+            type: 'text',
+            name: 'title',
+            className: 'qn-input',
+            value: draft.payload.title,
+          }),
+        ]),
+        el('label', { className: 'qn-field' }, [
+          '地点',
+          el('input', {
+            type: 'text',
+            name: 'location',
+            className: 'qn-input',
+            value: draft.payload.location,
+          }),
+        ]),
+        el('label', { className: 'qn-field' }, [
+          '准时分钟',
+          el('input', {
+            type: 'number',
+            name: 'onTimeGraceMinutes',
+            className: 'qn-input qn-num',
+            value: String(draft.payload.onTimeGraceMinutes),
+          }),
+        ]),
       ]),
-      el('div', { style: 'display: flex; justify-content: flex-end;' }, [
-        el(
-          'button',
-          {
-            type: 'submit',
-            style: `padding: 6px 14px; border-radius: 6px; border: none; background: ${QINGNING_UI_TOKENS.colors.primary}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-weight: 700; font-size: 12px; cursor: pointer;`,
-          },
-          ['确认发布考勤']
-        ),
+      el('div', { className: 'qn-row-end' }, [
+        el('button', { type: 'submit', className: 'qn-btn-accent qn-btn-sm' }, ['发起考勤']),
       ]),
     ]
   );
 }
 
 /**
- * 渲染「青柠助教主工作台」（Web 教师端默认首页）。
+ * AI 助教双栏工作台：
+ * 左栏：今日 4 项核心指标 + 快捷指令 + 对话流 + 80% 预填可编辑确认卡
+ * 右栏：待复核成绩置顶队列（支持改分与批量发布）+ 群通知一键复制卡
  */
 export function renderAgentWorkbenchSection(
   container: HTMLElement,
   props: AgentWorkbenchProps
 ): void {
-  const briefCards = props.brief
-    ? el('div', { style: 'display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;' }, [
-        renderBriefCard('授课中课程', props.brief.activeCourseCount, '管理课程与组织', 'org-course'),
-        renderBriefCard('待审批请假', props.brief.pendingLeaveCount, '前往审批请假', 'checkin'),
-        renderBriefCard('存在未交/退回任务', props.brief.pendingSubmitTaskCount, '查看作业进度', 'homework'),
-        renderBriefCard('已收齐待批任务', props.brief.readyToGradeCount, '进入批改台', 'training'),
-      ])
-    : el(
-        'div',
-        {
-          style: `padding: 16px; border-radius: 10px; border: 1px dashed ${QINGNING_UI_TOKENS.colors.border}; background: #ffffff; margin-bottom: 18px; font-size: 13px; color: ${QINGNING_UI_TOKENS.colors.textSecondary};`,
-        },
-        ['登录后将自动加载今日教学待办简报；也可直接通过下方助教对话查询或发起考勤。']
-      );
-
-  const quickPrompts = el('div', { style: 'display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;' }, [
-    ...[
-      '生成今日待办简报',
-      '帮我发起考勤',
-      '查一下最近考勤谁未到',
-      '查一下未交和被退回名单',
-    ].map((promptText) =>
+  const kpiCards = el('div', { className: 'qn-kpi-grid' }, [
+    el('div', { className: 'qn-kpi-card' }, [
+      el('span', { className: 'qn-secondary' }, ['授课课程']),
+      el('div', { className: 'qn-kpi-value' }, [String(props.brief?.activeCourseCount ?? 0)]),
       el(
         'button',
         {
           type: 'button',
-          'data-action': 'agent-quick-prompt',
-          'data-prompt': promptText,
-          style: `padding: 6px 12px; border-radius: 999px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-size: 12px; cursor: pointer;`,
+          className: 'qn-btn-ghost qn-btn-sm',
+          'data-action': 'switch-tab',
+          'data-tab': 'org-course',
         },
-        [promptText]
-      )
+        ['班级与名单']
+      ),
+    ]),
+    el('div', { className: 'qn-kpi-card' }, [
+      el('span', { className: 'qn-secondary' }, ['待审请假']),
+      el('div', { className: 'qn-kpi-value' }, [String(props.brief?.pendingLeaveCount ?? 0)]),
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'qn-btn-ghost qn-btn-sm',
+          'data-action': 'switch-tab',
+          'data-tab': 'checkin',
+        },
+        ['查看考勤']
+      ),
+    ]),
+    el('div', { className: 'qn-kpi-card' }, [
+      el('span', { className: 'qn-secondary' }, ['未交任务']),
+      el('div', { className: 'qn-kpi-value' }, [String(props.brief?.pendingSubmitTaskCount ?? 0)]),
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'qn-btn-ghost qn-btn-sm',
+          'data-action': 'switch-tab',
+          'data-tab': 'tasks',
+        },
+        ['查看任务']
+      ),
+    ]),
+    el('div', { className: 'qn-kpi-card' }, [
+      el('span', { className: 'qn-secondary' }, ['待批任务']),
+      el('div', { className: 'qn-kpi-value' }, [String(props.brief?.readyToGradeCount ?? 0)]),
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'qn-btn-ghost qn-btn-sm',
+          'data-action': 'switch-tab',
+          'data-tab': 'tasks',
+        },
+        ['进入批改']
+      ),
+    ]),
+  ]);
+
+  const quickPrompts = el('div', { className: 'qn-toolbar' }, [
+    ...['今日待办简报', '帮我发起考勤', '查最近考勤未到名单', '查未交和需修改名单'].map(
+      (promptText) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'qn-btn-ghost qn-btn-sm',
+            'data-action': 'agent-quick-prompt',
+            'data-prompt': promptText,
+          },
+          [promptText]
+        )
     ),
   ]);
 
   const chatStream = el(
     'div',
-    {
-      style: `background: #ffffff; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 10px; padding: 16px; min-height: 220px; display: grid; gap: 12px; margin-bottom: 12px;`,
-    },
+    { className: 'qn-chat-stream' },
     props.messages.length === 0
-      ? [
-          el('div', { style: `font-size: 13px; color: ${QINGNING_UI_TOKENS.colors.textSecondary}; text-align: center; padding: 40px 0;` }, [
-            '点击上方快捷指令或输入教学指令，青柠助教将基于真实数据库返回结果并生成可一键复制的 QQ 群通知文案。',
-          ]),
-        ]
+      ? [el('div', { className: 'qn-empty' }, ['点击上方快捷指令或输入教学指令'])]
       : props.messages.map((msg) =>
           el(
             'div',
-            {
-              style:
-                msg.role === 'user'
-                  ? `justify-self: end; max-width: 80%; padding: 10px 14px; border-radius: 10px; background: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; color: #ffffff; font-size: 13px;`
-                  : `justify-self: start; width: 100%; padding: 12px 14px; border-radius: 10px; background: ${QINGNING_UI_TOKENS.colors.lightBackground}; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; font-size: 13px; box-sizing: border-box;`,
-            },
-            [
-              el('div', { style: 'white-space: pre-wrap;' }, [msg.text]),
-              msg.card ? renderDraftCard(msg.card) : null,
-              msg.qqNoticeText
-                ? el('div', { style: 'margin-top: 10px; display: flex; justify-content: flex-end;' }, [
-                    el(
-                      'button',
-                      {
-                        type: 'button',
-                        'data-action': 'copy-qq-notice',
-                        'data-text': msg.qqNoticeText,
-                        style: `padding: 5px 12px; border-radius: 6px; border: 1px solid ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; background: #ffffff; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-size: 12px; font-weight: 600; cursor: pointer;`,
-                      },
-                      ['一键复制发 QQ 群']
-                    ),
-                  ])
-                : null,
-            ]
+            { className: `qn-chat-bubble ${msg.role === 'user' ? 'is-user' : 'is-assistant'}` },
+            [el('div', {}, [msg.text]), msg.card ? renderDraftCard(msg.card) : null]
           )
         )
   );
 
   const chatInputForm = el(
     'form',
-    {
-      'data-form': 'agent-chat-submit',
-      style: 'display: flex; gap: 10px;',
-    },
+    { 'data-form': 'agent-chat-submit', className: 'qn-row' },
     [
       el('input', {
         type: 'text',
         name: 'message',
-        placeholder: '输入指令，如：发起计科2601班考勤 / 查未交名单…',
+        className: 'qn-input qn-flex-1',
+        placeholder: '输入指令，如：发起考勤 / 查未交名单',
         required: true,
-        style: `flex: 1; padding: 10px 12px; border: 1px solid ${QINGNING_UI_TOKENS.colors.border}; border-radius: 8px; font-size: 13px;`,
       }),
       el(
         'button',
-        {
-          type: 'submit',
-          disabled: props.loading,
-          style: `padding: 10px 18px; border-radius: 8px; border: none; background: ${QINGNING_UI_TOKENS.colors.primary}; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen}; font-weight: 700; cursor: pointer;`,
-        },
-        ['发送给助教']
+        { type: 'submit', className: 'qn-btn-primary', disabled: props.loading },
+        ['发送']
       ),
     ]
   );
 
-  mountChildren(container, [
-    el('h2', { style: `margin: 0 0 12px; font-size: 18px; color: ${QINGNING_UI_TOKENS.colors.deepLeafGreen};` }, [
-      '青柠教师助教主工作台',
+  const leftCol = el('section', { className: 'qn-panel' }, [
+    el('div', { className: 'qn-panel-head' }, [
+      el('h2', { className: 'qn-subtitle' }, ['对话指令']),
     ]),
-    briefCards,
     quickPrompts,
     chatStream,
     chatInputForm,
+  ]);
+
+  const latestNotice =
+    [...props.messages].reverse().find((m) => m.qqNoticeText)?.qqNoticeText ??
+    props.brief?.qqNoticeText ??
+    '';
+
+  const queueItems = props.aiQueue
+    ? [
+        ...props.aiQueue.needsManualReview.map((p) => ({ item: p, status: '需复核' as const })),
+        ...props.aiQueue.highConfidence.map((p) => ({
+          item: p,
+          status: p.status === 'graded' ? ('已发布' as const) : ('建议通过' as const),
+        })),
+      ]
+    : [];
+
+  const reviewQueuePanel = el('section', { className: 'qn-panel' }, [
+    el('div', { className: 'qn-panel-head' }, [
+      el('h2', { className: 'qn-subtitle' }, ['待复核成绩']),
+      props.selectedReviewTaskId
+        ? el(
+            'button',
+            {
+              type: 'button',
+              className: 'qn-btn-accent qn-btn-sm',
+              'data-action': 'start-ai-review',
+              'data-task-id': props.selectedReviewTaskId,
+              disabled: props.loading,
+            },
+            ['生成预评']
+          )
+        : null,
+    ]),
+    props.tasks.length > 0
+      ? el('div', { className: 'qn-toolbar' }, [
+          el(
+            'select',
+            {
+              className: 'qn-select',
+              'data-action': 'select-review-task',
+            },
+            props.tasks.map((t) =>
+              el('option', { value: t.id, selected: t.id === props.selectedReviewTaskId }, [
+                `${t.category === 'training' ? '实训' : '作业'} · ${t.title}`,
+              ])
+            )
+          ),
+        ])
+      : null,
+    queueItems.length === 0
+      ? el('div', { className: 'qn-empty' }, ['暂无待复核成绩'])
+      : el(
+          'form',
+          {
+            'data-form': 'publish-review-queue',
+            'data-task-id': props.selectedReviewTaskId,
+          },
+          [
+            ...queueItems.slice(0, 12).map(({ item, status }) =>
+              el('div', { className: 'qn-list-row' }, [
+                el('div', { className: 'qn-flex-1' }, [
+                  el('div', { className: 'qn-row' }, [
+                    el('span', { className: 'qn-num qn-strong' }, [item.userId]),
+                    el(
+                      'span',
+                      { className: status === '需复核' ? 'qn-badge qn-badge-warn' : 'qn-badge' },
+                      [status]
+                    ),
+                  ]),
+                  el('div', { className: 'qn-muted' }, [
+                    item.aiFeedback ?? item.feedback ?? '无评语',
+                  ]),
+                ]),
+                el('div', { className: 'qn-row' }, [
+                  el('input', {
+                    type: 'hidden',
+                    name: 'userId',
+                    value: item.userId,
+                  }),
+                  el('input', {
+                    type: 'hidden',
+                    name: `feedback_${item.userId}`,
+                    value: item.aiFeedback ?? item.feedback ?? '',
+                  }),
+                  el('input', {
+                    type: 'number',
+                    name: `score_${item.userId}`,
+                    className: 'qn-input qn-input-xs qn-num',
+                    min: '0',
+                    max: '100',
+                    value: String(item.aiSuggestedScore ?? item.rawScore ?? 85),
+                    'aria-label': `${item.userId} 分数`,
+                  }),
+                ]),
+              ])
+            ),
+            el('div', { className: 'qn-row-end qn-mt-md' }, [
+              el(
+                'button',
+                { type: 'submit', className: 'qn-btn-primary qn-btn-sm', disabled: props.loading },
+                ['批量发布成绩']
+              ),
+            ]),
+          ]
+        ),
+  ]);
+
+  const noticePanel = el('section', { className: 'qn-panel' }, [
+    el('div', { className: 'qn-panel-head' }, [
+      el('h2', { className: 'qn-subtitle' }, ['群通知']),
+      latestNotice
+        ? el(
+            'button',
+            {
+              type: 'button',
+              className: 'qn-btn-ghost qn-btn-sm',
+              'data-action': 'copy-qq-notice',
+              'data-text': latestNotice,
+            },
+            ['复制']
+          )
+        : null,
+    ]),
+    latestNotice
+      ? el('div', { className: 'qn-notice-box' }, [latestNotice])
+      : el('div', { className: 'qn-empty' }, ['发起考勤或查询名单后自动生成群通知']),
+  ]);
+
+  mountChildren(container, [
+    kpiCards,
+    el('div', { className: 'qn-dual-grid' }, [
+      leftCol,
+      el('div', {}, [reviewQueuePanel, noticePanel]),
+    ]),
   ]);
 }

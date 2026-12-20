@@ -12,26 +12,33 @@ import {
   type MpSessionDetail,
 } from '../../utils/checkinApi';
 import { uploadCloudFile } from '../../services/cloud';
-import { getMyScope, silentLogin, type MpCourse, type MpOrganization } from '../../utils/coreApi';
+import {
+  clearCachedSessionProfile,
+  getMyScope,
+  loginByWechat,
+  setCachedSessionProfile,
+  type MpCourse,
+  type MpOrganization,
+} from '../../utils/coreApi';
 
 function diagnoseBeaconError(err: unknown): { message: string; needLocationSetting: boolean } {
   const msg = String((err as { errMsg?: string })?.errMsg ?? err ?? '');
   if (/auth deny|authorize|permission/i.test(msg)) {
     return {
-      message: '微信定位权限已被拒绝，请点击下方「前往授权设置」开启定位权限后重试。',
+      message: '请开启微信定位权限后重试',
       needLocationSetting: true,
     };
   }
   if (/11001|bluetooth|available.*false/i.test(msg)) {
-    return { message: '手机蓝牙未开启，请打开系统蓝牙后重新扫描。', needLocationSetting: false };
+    return { message: '请打开手机蓝牙后重试', needLocationSetting: false };
   }
   if (/11002|location/i.test(msg)) {
-    return { message: '手机系统定位服务未开启，请打开 GPS/定位服务后重试。', needLocationSetting: false };
+    return { message: '请打开手机定位服务后重试', needLocationSetting: false };
   }
   if (/11000|unsupport/i.test(msg)) {
-    return { message: '当前设备暂不支持 iBeacon 扫描，请联系老师使用应急补签。', needLocationSetting: false };
+    return { message: '当前设备不支持蓝牙签到，请联系教师补签', needLocationSetting: false };
   }
-  return { message: '现场信标扫描失败，请确认蓝牙和定位已开启并靠近信标。', needLocationSetting: false };
+  return { message: '未检测到蓝牙设备信号，请靠近讲台重试', needLocationSetting: false };
 }
 
 Page({
@@ -89,10 +96,22 @@ Page({
   async initPage() {
     this.setData({ loading: true, errorText: '', needLocationSetting: false });
     try {
-      const login = await silentLogin();
-      const userId = login.user.id;
-      wx.setStorageSync('qingning_user_id', userId);
-      const isTeacher = login.user.baseRole === 'teacher' || login.user.baseRole === 'system_admin';
+      const login = await loginByWechat();
+      if (!login.bound) {
+        clearCachedSessionProfile();
+        this.setData({
+          loading: false,
+          userId: '',
+          isTeacher: false,
+          errorText: '请先绑定账号后再使用考勤功能',
+        });
+        return;
+      }
+      setCachedSessionProfile(login.sessionProfile);
+      const userId = login.sessionProfile.user.id;
+      const isTeacher =
+        login.sessionProfile.user.baseRole === 'teacher' ||
+        login.sessionProfile.user.baseRole === 'system_admin';
       this.setData({
         userId,
         isTeacher,
@@ -113,13 +132,13 @@ Page({
     this.setData({ loading: true, errorText: '' });
     try {
       if (mode === 'student') {
-        const mySessions = await listMyCheckinSessions(userId);
+        const mySessions = await listMyCheckinSessions();
         this.setData({ mySessions, loading: false });
       } else {
         const [devices, scope, teacherSessions] = await Promise.all([
-          listCheckinDevices(userId, 'approved'),
-          getMyScope(userId),
-          listCheckinSessions(userId),
+          listCheckinDevices('approved'),
+          getMyScope(),
+          listCheckinSessions(),
         ]);
         this.setData({
           devices,
@@ -210,7 +229,7 @@ Page({
             major: hit.major,
             minor: hit.minor,
           },
-          successText: '已检测到现场考勤信标，请点击「确认打卡」完成签到！',
+          successText: '信号正常，请点击「立即签到」',
         });
       };
 
@@ -228,7 +247,7 @@ Page({
         if (version !== this.scanVersion) return;
         this.stopBeaconScan();
         this.setData({
-          errorText: '未扫描到目标信标，请靠近讲台并检查手机蓝牙与定位是否开启。',
+          errorText: '未检测到蓝牙设备信号，请靠近讲台并检查蓝牙与定位',
         });
       }, 15000);
     } catch (err) {
@@ -251,12 +270,12 @@ Page({
   },
 
   async onConfirmCheckin() {
-    const { userId, matchedBeacon, submitting } = this.data;
+    const { matchedBeacon, submitting } = this.data;
     if (!matchedBeacon || submitting) return;
 
     this.setData({ submitting: true, errorText: '' });
     try {
-      const res = await submitBeaconCheckin(userId, matchedBeacon);
+      const res = await submitBeaconCheckin(matchedBeacon);
       this.setData({
         matchedBeacon: null,
         successText:
@@ -331,7 +350,7 @@ Page({
         if (uploadRes.fileID) proofFileIds.push(uploadRes.fileID);
       }
 
-      await submitLeaveRequest(userId, {
+      await submitLeaveRequest({
         sessionId: leaveSessionId,
         reason: leaveReason.trim(),
         proofFileIds,
@@ -385,7 +404,7 @@ Page({
 
     const device = devices[selectedDeviceIdx];
     if (!device) {
-      this.setData({ errorText: '暂无已审核通过的可用 iBeacon 设备' });
+      this.setData({ errorText: '暂无可用蓝牙设备' });
       return;
     }
     const course = courses[selectedCourseIdx];
@@ -397,7 +416,7 @@ Page({
 
     const now = Date.now();
     try {
-      await createCheckinSession(userId, {
+      await createCheckinSession({
         title: publishTitle.trim() || '课堂考勤',
         location: publishLocation.trim() || '教室',
         ...(course ? { courseId: course.id } : {}),
@@ -407,7 +426,7 @@ Page({
         onTimeDeadline: now + 10 * 60_000,
         endAt: now + 30 * 60_000,
       });
-      this.setData({ successText: '考勤已发布，学生可立即扫码/近场打卡！' });
+      this.setData({ successText: '考勤已发布' });
       await this.refreshCurrentMode();
     } catch (err) {
       this.setData({ errorText: err instanceof Error ? err.message : '发布考勤失败' });
@@ -417,7 +436,7 @@ Page({
   async onViewDetail(e: WechatMiniprogram.TouchEvent) {
     const sessionId = String(e.currentTarget.dataset.id ?? '');
     try {
-      const detail = await getCheckinSessionDetail(this.data.userId, sessionId);
+      const detail = await getCheckinSessionDetail(sessionId);
       this.setData({ activeDetail: detail });
     } catch (err) {
       this.setData({ errorText: err instanceof Error ? err.message : '加载考勤明细失败' });
@@ -430,14 +449,14 @@ Page({
     if (!sessionId || !targetUserId) return;
 
     try {
-      await manualSupplementCheckin(this.data.userId, {
+      await manualSupplementCheckin({
         sessionId,
         targetUserId,
         status: 'on_time',
-        reason: '教师小程序现场核验到场应急补签',
+        reason: '现场核验补签',
       });
-      const detail = await getCheckinSessionDetail(this.data.userId, sessionId);
-      this.setData({ activeDetail: detail, successText: '已完成应急补签' });
+      const detail = await getCheckinSessionDetail(sessionId);
+      this.setData({ activeDetail: detail, successText: '补签成功' });
     } catch (err) {
       this.setData({ errorText: err instanceof Error ? err.message : '应急补签失败' });
     }
